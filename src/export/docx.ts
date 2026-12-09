@@ -4,6 +4,7 @@ import {
   Footer,
   Header,
   HeadingLevel,
+  ImageRun,
   LevelFormat,
   LineRuleType,
   NumberFormat,
@@ -118,6 +119,22 @@ export async function toDocx(book: Book): Promise<Uint8Array> {
           return [sceneBreak()];
         case "code":
           return block.text.split("\n").map((l) => new Paragraph({ children: [new TextRun({ text: l, font: "Courier New" })] }));
+        case "img": {
+          const img = book.images[block.asset];
+          if (!img) return [];
+          const contentWidth = (size.widthIn - m.inside - m.outside) * 96;
+          const width = Math.max(24, Math.round((contentWidth * block.width) / 100));
+          const height = Math.max(24, Math.round((width * img.height) / img.width));
+          flush = true;
+          return [
+            new Paragraph({
+              children: [new ImageRun({ type: img.ext, data: img.data, transformation: { width, height }, altText: { name: block.asset, title: block.alt, description: block.alt } })],
+              alignment: block.align === "left" ? AlignmentType.LEFT : block.align === "right" ? AlignmentType.RIGHT : AlignmentType.CENTER,
+              spacing: { before: 160, after: 160 },
+              keepNext: false,
+            }),
+          ];
+        }
       }
     });
 

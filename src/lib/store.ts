@@ -112,7 +112,7 @@ interface State {
   sidebarOpen: boolean;
   sidebarWidth: number;
 
-  createBook: (parent: string, title: string, author: string) => Promise<void>;
+  createBook: (parent: string, title: string, author: string, language?: string) => Promise<void>;
   openBook: (root: string) => Promise<void>;
   closeBook: () => Promise<void>;
   updateMeta: (patch: Partial<ProjectMeta>) => void;
@@ -142,8 +142,6 @@ interface State {
   createCanvas: (folderPath: string) => Promise<void>;
   /** Makes a map from a picked image: a folder holding the image and its pins. Opens it. */
   createMap: (folderPath: string, source: string) => Promise<void>;
-  /** Builds the sample book in a new folder inside `parent` and opens it. */
-  createSampleBook: (parent: string) => Promise<void>;
   renameCharacter: (cardId: string, name: string) => Promise<void>;
   rename: (path: string, title: string) => Promise<void>;
   move: (path: string, targetPath: string, position: DropPosition) => Promise<void>;
@@ -309,8 +307,8 @@ export const useStore = create<State>((set, get) => {
 
     addToDictionary: (word) => get().setDictionary([...get().dictionary, word]),
 
-    createBook: async (parent, title, author) => {
-      await load(await project.createProject(parent, title, author));
+    createBook: async (parent, title, author, language) => {
+      await load(await project.createProject(parent, title, author, language));
     },
     openBook: load,
     closeBook: async () => {
@@ -600,10 +598,6 @@ export const useStore = create<State>((set, get) => {
       } catch (e) {
         notify(errorMessage(e));
       }
-    },
-
-    createSampleBook: async (parent) => {
-      await load(await project.createSampleProject(parent));
     },
 
     /** Changes a character's name; their folder is renamed along with it when it carried the old name. */

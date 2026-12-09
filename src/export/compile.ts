@@ -121,5 +121,6 @@ export function compileBook(input: CompileInput): Book {
     body: walk(childrenOf(tree, "Manuscript"), 0),
     wordCount,
     settings: { ...DEFAULT_EXPORT, ...settings },
+    images: {},
   };
 }

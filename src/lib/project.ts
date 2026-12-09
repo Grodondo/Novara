@@ -2,7 +2,6 @@ import { marked } from "marked";
 import { fsApi, type ScanEntry } from "./api";
 import { countWords } from "./mentions";
 import { systemLanguageCode } from "./languages";
-import { SAMPLE_FOLDER, SAMPLE_ROOT_FOLDERS, SAMPLE_TITLE, sampleFiles } from "./sample";
 import { htmlToText } from "./text";
 import { childrenOf, collect, fileNameFor, joinPath, kindOf, sanitizeName, titleOf, uniqueFileName, ROOT_FOLDERS } from "./tree";
 import type { Character, ProjectMeta, TreeNode } from "./types";
@@ -67,26 +66,16 @@ export function buildTree(entries: ScanEntry[], parent = ""): TreeNode[] {
   return nodes.sort((a, b) => rank(a) - rank(b));
 }
 
-export async function createProject(parent: string, title: string, author: string): Promise<string> {
+export async function createProject(parent: string, title: string, author: string, language?: string): Promise<string> {
   const folder = `${sanitizeName(title) || "Untitled Book"}.book`;
   const root = `${parent.replace(/[\\/]+$/, "")}/${folder}`;
   if (await fsApi.exists(root, META_FILE)) throw new Error("A book already exists in that folder.");
 
-  const meta: ProjectMeta = { version: 1, title, author, createdAt: new Date().toISOString(), language: systemLanguageCode() };
+  const meta: ProjectMeta = { version: 1, title, author, createdAt: new Date().toISOString(), language: language ?? systemLanguageCode() };
   await fsApi.writeText(root, META_FILE, json(meta));
   await Promise.all(ROOT_FOLDERS.map((name) => fsApi.makeDir(root, name)));
   await fsApi.makeDir(root, "Manuscript/Chapter 1");
   await fsApi.writeText(root, "Manuscript/Chapter 1/Scene 1.html", "");
-  return root;
-}
-
-/** Writes the sample book into a new folder inside `parent`, never touching an existing one. */
-export async function createSampleProject(parent: string): Promise<string> {
-  const base = parent.replace(/[\\/]+$/, "");
-  let root = `${base}/${SAMPLE_FOLDER}`;
-  for (let n = 2; await fsApi.exists(root, META_FILE); n++) root = `${base}/${SAMPLE_TITLE} (sample ${n}).book`;
-  for (const file of sampleFiles(new Date())) await fsApi.writeText(root, file.path, file.text);
-  await Promise.all(SAMPLE_ROOT_FOLDERS.map((name) => fsApi.makeDir(root, name)));
   return root;
 }
 

@@ -1,11 +1,19 @@
-import { ChevronLeft, List as ListIcon, Maximize, MapPin as PinIcon, Minus, Plus } from "lucide-react";
+import { ChevronLeft, ImagePlus, List as ListIcon, Maximize, MapPin as PinIcon, Minus, Plus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { pickImage } from "../lib/api";
 import { parseMap, PIN_COLORS, type MapData, type MapPin } from "../lib/boards";
 import { buildResolver } from "../lib/links";
 import { useStore } from "../lib/store";
 import { joinPath, parentOf } from "../lib/tree";
 import { Crumbs } from "./Crumbs";
+import { ImageLightbox } from "./ImageLightbox";
 import { useImageUrl } from "./useImageUrl";
+
+/** One of a pin's pictures, filling its box. */
+function PinPicture({ folder, name }: { folder: string; name: string }) {
+  const url = useImageUrl(joinPath(folder, name));
+  return url ? <img src={url} alt="" draggable={false} /> : <span className="pin-picture-loading" />;
+}
 
 const newId = () => crypto.randomUUID();
 
@@ -38,7 +46,20 @@ export function MapView({ path }: { path: string }) {
   const viewRef = useRef(view);
   viewRef.current = view;
   const [selected, setSelected] = useState<string | null>(null);
-  const [editing, setEditing] = useState<string | null>(null);
+  const [editing, setEditingRaw] = useState<string | null>(null);
+  // Pictures imported during this edit; they are deleted again if the edit is abandoned.
+  const addedNow = useRef<string[]>([]);
+  const [lightbox, setLightbox] = useState<{ pin: string; index: number } | null>(null);
+  const addImage = useStore((s) => s.addImage);
+  const discardFile = useStore((s) => s.discardFile);
+  const folder = parentOf(path);
+  const setEditing = (id: string | null) => {
+    if (id === null && addedNow.current.length) {
+      addedNow.current.forEach((name) => void discardFile(joinPath(folder, name)));
+      addedNow.current = [];
+    }
+    setEditingRaw(id);
+  };
   const [draft, setDraft] = useState<MapPin | null>(null);
   const [placing, setPlacing] = useState(false);
   const [listOpen, setListOpen] = useState(false);
@@ -87,9 +108,19 @@ export function MapView({ path }: { path: string }) {
   };
 
   const startEdit = (pin: MapPin) => {
+    if (editing && editing !== pin.id) setEditing(null);
     setSelected(pin.id);
-    setEditing(pin.id);
+    setEditingRaw(pin.id);
     setDraft(pin);
+  };
+
+  const addPinPicture = async () => {
+    const source = await pickImage();
+    if (!source || !draft) return;
+    const name = await addImage(folder, source);
+    if (!name) return;
+    addedNow.current.push(name);
+    setDraft((d) => (d ? { ...d, images: [...(d.images ?? []), name] } : d));
   };
 
   const addPinAt = (clientX: number, clientY: number) => {
@@ -144,6 +175,8 @@ export function MapView({ path }: { path: string }) {
   };
 
   const remove = (id: string) => {
+    // A pin's pictures live in the map's folder, so they go with it.
+    dataRef.current.pins.find((p) => p.id === id)?.images?.forEach((name) => void discardFile(joinPath(folder, name)));
     change((d) => ({ ...d, pins: d.pins.filter((p) => p.id !== id) }));
     setSelected(null);
     setEditing(null);
@@ -199,12 +232,34 @@ export function MapView({ path }: { path: string }) {
               className="pin-form"
               onSubmit={(e) => {
                 e.preventDefault();
-                change((d) => ({ ...d, pins: d.pins.map((p) => (p.id === draft.id ? { ...draft, title: draft.title.trim() || "Untitled pin", target: draft.target?.trim() || undefined } : p)) }));
+                // Pictures taken off the pin are deleted from the map's folder; the ones added now are kept.
+                const kept = draft.images ?? [];
+                (pin.images ?? []).filter((name) => !kept.includes(name)).forEach((name) => void discardFile(joinPath(folder, name)));
+                addedNow.current = [];
+                change((d) => ({
+                  ...d,
+                  pins: d.pins.map((p) =>
+                    p.id === draft.id ? { ...draft, title: draft.title.trim() || "Untitled pin", target: draft.target?.trim() || undefined, images: kept.length ? kept : undefined } : p,
+                  ),
+                }));
                 setEditing(null);
               }}
             >
               <input autoFocus value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} placeholder="Title" aria-label="Pin title" />
               <textarea value={draft.text} onChange={(e) => setDraft({ ...draft, text: e.target.value })} placeholder="Describe this place…" rows={4} aria-label="Pin description" />
+              <div className="pin-pictures">
+                {(draft.images ?? []).map((name) => (
+                  <span key={name} className="pin-thumb">
+                    <PinPicture folder={folder} name={name} />
+                    <button type="button" aria-label={`Remove ${name}`} title="Remove this picture" onClick={() => setDraft({ ...draft, images: (draft.images ?? []).filter((n) => n !== name) })}>
+                      ×
+                    </button>
+                  </span>
+                ))}
+                <button type="button" className="pin-add-picture" onClick={() => void addPinPicture()}>
+                  <ImagePlus size={15} /> Add picture
+                </button>
+              </div>
               <input
                 list="map-targets"
                 value={draft.target ?? ""}
@@ -233,6 +288,15 @@ export function MapView({ path }: { path: string }) {
             </form>
           ) : (
             <>
+              {pin.images && pin.images.length > 0 && (
+                <div className="pin-gallery">
+                  {pin.images.map((name, i) => (
+                    <button key={name} className={i === 0 ? "pin-gallery-main" : "pin-gallery-thumb"} onClick={() => setLightbox({ pin: pin.id, index: i })} title="Enlarge picture" aria-label={`Enlarge ${name}`}>
+                      <PinPicture folder={folder} name={name} />
+                    </button>
+                  ))}
+                </div>
+              )}
               <h3>{pin.title}</h3>
               {pin.text && <p>{pin.text}</p>}
               {pin.target &&
@@ -314,6 +378,14 @@ export function MapView({ path }: { path: string }) {
           </>
         )}
       </aside>
+
+      {lightbox && (() => {
+        const owner = data.pins.find((p) => p.id === lightbox.pin);
+        const names = owner?.images ?? [];
+        return names.length ? (
+          <ImageLightbox paths={names.map((n) => joinPath(folder, n))} index={Math.min(lightbox.index, names.length - 1)} title={owner?.title} onIndex={(i) => setLightbox({ pin: lightbox.pin, index: i })} onClose={() => setLightbox(null)} />
+        ) : null;
+      })()}
     </div>
   );
 }

@@ -1,6 +1,7 @@
-import { FolderOpen, Plus, Settings, Sparkles, X } from "lucide-react";
+import { FolderOpen, Plus, Settings, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { pickFolder } from "../lib/api";
+import { LANGUAGES, systemLanguageCode } from "../lib/languages";
 import { coverColor, folderTitle, forgetBook, loadLibrary, relativeTime, type LibraryBook } from "../lib/library";
 import { useStore } from "../lib/store";
 
@@ -37,15 +38,16 @@ function BookCard({ book, busy, onOpen, onSettings, onForget }: { book: LibraryB
   );
 }
 
-function NewBookForm({ busy, autoFocus, onCreate, onCancel }: { busy: boolean; autoFocus?: boolean; onCreate: (title: string, author: string) => void; onCancel?: () => void }) {
+function NewBookForm({ busy, autoFocus, onCreate, onCancel }: { busy: boolean; autoFocus?: boolean; onCreate: (title: string, author: string, language: string) => void; onCancel?: () => void }) {
   const [title, setTitle] = useState("");
   const [author, setAuthor] = useState("");
+  const [language, setLanguage] = useState(systemLanguageCode);
   return (
     <form
       className="welcome-form"
       onSubmit={(e) => {
         e.preventDefault();
-        if (title.trim()) onCreate(title.trim(), author.trim());
+        if (title.trim()) onCreate(title.trim(), author.trim(), language);
       }}
     >
       <label className="field">
@@ -55,6 +57,16 @@ function NewBookForm({ busy, autoFocus, onCreate, onCancel }: { busy: boolean; a
       <label className="field">
         <span>Author</span>
         <input value={author} onChange={(e) => setAuthor(e.target.value)} placeholder="Your name" />
+      </label>
+      <label className="field">
+        <span>Language of the book</span>
+        <select value={language} onChange={(e) => setLanguage(e.target.value)} title="Spelling, autocorrect and quotation marks follow this. You can change it later in Book settings.">
+          {LANGUAGES.map((l) => (
+            <option key={l.code} value={l.code}>
+              {l.label}
+            </option>
+          ))}
+        </select>
       </label>
       <div className="welcome-form-actions">
         <button type="submit" className="primary" disabled={busy || !title.trim()}>
@@ -72,7 +84,7 @@ function NewBookForm({ busy, autoFocus, onCreate, onCancel }: { busy: boolean; a
 
 /** The home screen: your books as a catalogue. Starting a new book is only the main event when there are none yet. */
 export function Welcome() {
-  const { createBook, createSampleBook, openBook, openDialog } = useStore.getState();
+  const { createBook, openBook, openDialog } = useStore.getState();
   const [books, setBooks] = useState<LibraryBook[] | null>(null);
   const [creating, setCreating] = useState(false);
   const [filter, setFilter] = useState("");
@@ -95,20 +107,15 @@ export function Welcome() {
     }
   };
 
-  const create = (title: string, author: string) =>
+  const create = (title: string, author: string, language: string) =>
     run(async () => {
       const parent = await pickFolder("Choose where to create the book");
-      if (parent) await createBook(parent, title, author);
+      if (parent) await createBook(parent, title, author, language);
     });
   const openFolder = () =>
     run(async () => {
       const folder = await pickFolder("Open a book folder (.book)");
       if (folder) await openBook(folder);
-    });
-  const trySample = () =>
-    run(async () => {
-      const parent = await pickFolder("Choose where to create the sample book");
-      if (parent) await createSampleBook(parent);
     });
 
   if (books === null) return <div className="welcome" />;
@@ -122,15 +129,12 @@ export function Welcome() {
           <p className="eyebrow">Your book, on your computer</p>
           <h1 className="welcome-title">Begin your first book</h1>
           <p className="welcome-lede">Everything is stored in a plain folder you own. No accounts, no cloud.</p>
-          <NewBookForm busy={busy} autoFocus onCreate={(t, a) => void create(t, a)} />
+          <NewBookForm busy={busy} autoFocus onCreate={(t, a, l) => void create(t, a, l)} />
           <div className="welcome-open">
             <h2>Already have one?</h2>
             <div className="welcome-row">
               <button disabled={busy} onClick={() => void openFolder()}>
                 <FolderOpen size={15} /> Open a book folder…
-              </button>
-              <button disabled={busy} className="sample-btn" onClick={() => void trySample()} title="A made-up book with characters, notes, a map and a canvas, to try everything out">
-                <Sparkles size={15} /> Try the sample book…
               </button>
             </div>
             {missing.length > 0 && (
@@ -178,15 +182,12 @@ export function Welcome() {
             <button disabled={busy} onClick={() => void openFolder()}>
               <FolderOpen size={15} /> Open a folder…
             </button>
-            <button disabled={busy} onClick={() => void trySample()} title="A made-up book with characters, notes, a map and a canvas, to try everything out">
-              <Sparkles size={15} /> Sample book
-            </button>
           </div>
         </header>
 
         {creating && (
           <section className="library-new">
-            <NewBookForm busy={busy} autoFocus onCreate={(t, a) => void create(t, a)} onCancel={() => setCreating(false)} />
+            <NewBookForm busy={busy} autoFocus onCreate={(t, a, l) => void create(t, a, l)} onCancel={() => setCreating(false)} />
           </section>
         )}
 

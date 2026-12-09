@@ -19,6 +19,7 @@ import { TitleBar } from "./components/TitleBar";
 import { WordCount } from "./components/WordCount";
 import { Welcome } from "./components/Welcome";
 import { useStore } from "./lib/store";
+import { htmlLang, languageOf } from "./lib/languages";
 
 /** Sections that open as a hub (search, tags) instead of a plain folder listing. */
 const HUBS = ["Notes", "Research", "Places"];
@@ -57,6 +58,12 @@ function Workspace() {
 export default function App() {
   const root = useStore((s) => s.root);
   const dialog = useStore((s) => s.dialog);
+  const language = useStore((s) => s.meta?.language);
+
+  // Text boxes outside the editor (notes on a canvas, pin descriptions…) are checked by the webview in the book's language.
+  useEffect(() => {
+    document.documentElement.lang = language ? htmlLang(languageOf(language)) : navigator.language || "en";
+  }, [language]);
 
   // Make sure pending edits reach the disk before the window closes (e.g. Alt+F4).
   useEffect(() => {

@@ -1,8 +1,11 @@
 import { invoke } from "@tauri-apps/api/core";
 import { save } from "@tauri-apps/plugin-dialog";
+import { fsApi } from "../lib/api";
+import { useStore } from "../lib/store";
 import { sanitizeName } from "../lib/tree";
-import type { Book } from "./ir";
+import { assetsOf, type Book } from "./ir";
 import { toHtml } from "./html";
+import { loadExportImages } from "./images";
 import type { ExportFormat } from "./options";
 import { toMarkdown, toPlainText } from "./text";
 import { toTypst } from "./typst";
@@ -20,15 +23,21 @@ const encoder = new TextEncoder();
 
 /** Typesets the book into the bytes of the chosen format. */
 export async function renderExport(book: Book): Promise<Uint8Array> {
+  const root = useStore.getState().root ?? "";
+  const assets = assetsOf(book.body);
   switch (book.settings.format) {
-    case "pdf":
-      return new Uint8Array(await invoke<ArrayBuffer>("compile_pdf", { source: toTypst(book) }));
+    case "pdf": {
+      // The typesetter reads the pictures straight from the book folder; only the ones that exist are used.
+      const present: string[] = [];
+      for (const asset of assets) if (await fsApi.exists(root, asset).catch(() => false)) present.push(asset);
+      return new Uint8Array(await invoke<ArrayBuffer>("compile_pdf", { source: toTypst(book, new Set(present)), root, images: present }));
+    }
     case "docx":
-      return (await import("./docx")).toDocx(book);
+      return (await import("./docx")).toDocx({ ...book, images: await loadExportImages(root, assets) });
     case "epub":
-      return (await import("./epub")).toEpub(book);
+      return (await import("./epub")).toEpub({ ...book, images: await loadExportImages(root, assets) });
     case "html":
-      return encoder.encode(toHtml(book));
+      return encoder.encode(toHtml({ ...book, images: await loadExportImages(root, assets) }));
     case "md":
       return encoder.encode(toMarkdown(book));
     case "txt":

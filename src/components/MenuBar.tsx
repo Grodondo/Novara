@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { getActiveEditor } from "../editor/editorRef";
 import { changeIndent, clearFormatting, setLineHeight, setParagraphStyle } from "../editor/commands";
+import { insertPickedPicture } from "../editor/pictures";
 import { pickImage } from "../lib/api";
 import { DEFAULT_VIEW } from "../lib/paper";
 import { useStore } from "../lib/store";
@@ -106,9 +107,10 @@ function buildMenus(): { label: string; items: MenuEntry[] }[] {
     {
       label: "Insert",
       items: [
+        { label: "Picture in the text…", disabled: !has, onSelect: () => editor && void insertPickedPicture(editor) },
         { label: "Link to a page or character", shortcut: "[[", disabled: !has, onSelect: run(() => chain().insertContent("[[").run()) },
         { label: "Scene break", disabled: !has, onSelect: run(() => chain().setHorizontalRule().run()) },
-        { label: "Image into this folder…", onSelect: () => void addImage() },
+        { label: "Image file into the sidebar folder…", onSelect: () => void addImage() },
       ],
     },
     {

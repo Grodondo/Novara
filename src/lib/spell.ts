@@ -1,4 +1,5 @@
 import NSpell from "nspell";
+import { languageOf } from "./languages";
 
 type DictionaryText = [aff: string, dic: string];
 
@@ -91,5 +92,5 @@ export function createSpeller(engine: Pick<Engine, "correct" | "suggest">, extra
 }
 
 export async function loadSpeller(code: string, extra: ReadonlySet<string>): Promise<Speller> {
-  return createSpeller(await loadEngine(code), extra);
+  return createSpeller(await loadEngine(languageOf(code).code), extra);
 }

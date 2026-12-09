@@ -7,6 +7,7 @@ import { TextAlign } from "@tiptap/extension-text-align";
 import { TextStyleKit } from "@tiptap/extension-text-style";
 import { useStore } from "../lib/store";
 import { editorFont } from "../lib/fonts";
+import { htmlLang, languageOf } from "../lib/languages";
 import { findNode } from "../lib/tree";
 import { loadSpeller, type Speller } from "../lib/spell";
 import { DEFAULT_TEXT_STYLE } from "../lib/types";
@@ -15,6 +16,8 @@ import { Autocorrect, type AutocorrectStorage } from "./Autocorrect";
 import { CharacterMentions, mentionKey, type MentionStorage } from "./CharacterMentions";
 import { ParagraphFormat } from "./commands";
 import { WikiLink, wikiKey, type WikiLinkStorage } from "./WikiLink";
+import { BookImage } from "./BookImage";
+import { savePastedPicture } from "./pictures";
 import { buildResolver, excerptAround } from "../lib/links";
 import { searchEntries } from "../lib/search";
 import { htmlToText } from "../lib/text";
@@ -119,17 +122,36 @@ export function DocumentEditor({ path }: { path: string }) {
         Placeholder.configure({ placeholder: "Start writing…" }),
         CharacterMentions,
         WikiLink,
+        BookImage,
         SpellCheck,
         Autocorrect,
         PageLayoutExtension,
       ],
       content: useStore.getState().docs[path] ?? "",
       // Our own checker replaces the browser's, so names and the book dictionary are respected.
-      editorProps: { attributes: { spellcheck: "false", class: "prose" } },
+      editorProps: {
+        attributes: { spellcheck: "false", class: "prose", lang: htmlLang(languageOf(meta?.language)) },
+        // A picture on the clipboard (a screenshot, "Copy image") goes into the book and into the text.
+        handlePaste: (view, event) => {
+          const file = Array.from(event.clipboardData?.files ?? []).find((f) => f.type.startsWith("image/"));
+          if (!file) return false;
+          void file.arrayBuffer().then(async (buffer) => {
+            const asset = await savePastedPicture(new Uint8Array(buffer), file.type);
+            const node = asset && view.state.schema.nodes.bookImage?.create({ asset });
+            if (node) view.dispatch(view.state.tr.replaceSelectionWith(node));
+          });
+          return true;
+        },
+      },
       onUpdate: ({ editor }) => setDocText(path, editor.getHTML()),
     },
     [path],
   );
+
+  // The language can change in Book settings; the editor element outlives that.
+  useEffect(() => {
+    editor?.view.dom.setAttribute("lang", htmlLang(languageOf(meta?.language)));
+  }, [editor, meta?.language]);
 
   useEffect(() => {
     setActiveEditor(editor);

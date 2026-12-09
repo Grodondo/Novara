@@ -65,7 +65,7 @@ function blocks(nodes: ArrayLike<Node>): Block[] {
   for (const node of Array.from(nodes)) {
     const el = node.nodeType === 1 ? (node as Element) : null;
     const tag = el?.tagName.toLowerCase();
-    if (!el || !tag || !["p", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "ul", "ol", "hr", "pre", "div"].includes(tag)) {
+    if (!el || !tag || !["p", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "ul", "ol", "hr", "pre", "div", "img"].includes(tag)) {
       loose.push(node);
       continue;
     }
@@ -88,6 +88,13 @@ function blocks(nodes: ArrayLike<Node>): Block[] {
       if (items.length) out.push({ t: "list", ordered: tag === "ol", items });
     } else if (tag === "hr") {
       out.push({ t: "hr" });
+    } else if (tag === "img") {
+      const asset = el.getAttribute("data-asset");
+      if (asset) {
+        const width = Number(el.getAttribute("data-width"));
+        const align = el.getAttribute("data-align");
+        out.push({ t: "img", asset, alt: el.getAttribute("alt") ?? "", width: width >= 5 && width <= 100 ? width : 60, align: align === "left" || align === "right" ? align : "center" });
+      }
     } else if (tag === "pre") {
       out.push({ t: "code", text: el.textContent ?? "" });
     } else {

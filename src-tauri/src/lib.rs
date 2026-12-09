@@ -3,7 +3,7 @@ use std::fs;
 use std::path::{Component, Path, PathBuf};
 
 use serde::Serialize;
-use tauri::ipc::Response;
+use tauri::ipc::{InvokeBody, Request, Response};
 
 mod export;
 
@@ -11,7 +11,7 @@ const MAX_DEPTH: u32 = 32;
 const ORDER_FILE: &str = ".order.json";
 
 /// Resolves `rel` inside the book `root`, rejecting anything that could escape it.
-fn resolve(root: &str, rel: &str) -> Result<PathBuf, String> {
+pub(crate) fn resolve(root: &str, rel: &str) -> Result<PathBuf, String> {
     let rel_path = Path::new(rel);
     let escapes = rel_path.is_absolute()
         || rel_path
@@ -153,6 +153,22 @@ fn import_file(root: String, rel: String, source: String) -> Result<(), String> 
     fs::copy(source, dest).map(|_| ()).map_err(|e| e.to_string())
 }
 
+/// Saves raw bytes (a pasted or dropped picture) into the book. The bytes are the request body; the book
+/// folder and the path inside it arrive percent-encoded in the `root` and `rel` headers.
+#[tauri::command]
+fn write_binary(request: Request<'_>) -> Result<(), String> {
+    let InvokeBody::Raw(bytes) = request.body() else {
+        return Err("expected raw file contents".into());
+    };
+    let header = |name: &str| -> Result<String, String> {
+        let value = request.headers().get(name).and_then(|v| v.to_str().ok()).ok_or(format!("missing {name}"))?;
+        urlencoding::decode(value).map(|s| s.into_owned()).map_err(|e| e.to_string())
+    };
+    let dest = resolve(&header("root")?, &header("rel")?)?;
+    ensure_parent(&dest)?;
+    fs::write(dest, bytes).map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 fn make_dir(root: String, rel: String) -> Result<(), String> {
     fs::create_dir_all(resolve(&root, &rel)?).map_err(|e| e.to_string())
@@ -205,6 +221,7 @@ pub fn run() {
             write_text,
             read_binary,
             import_file,
+            write_binary,
             make_dir,
             move_path,
             remove_path,

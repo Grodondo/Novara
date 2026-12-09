@@ -15,7 +15,17 @@ export type Block =
   | { t: "quote"; c: Block[] }
   | { t: "list"; ordered: boolean; items: Block[][] }
   | { t: "hr" }
-  | { t: "code"; text: string };
+  | { t: "code"; text: string }
+  /** A picture placed in the text: `asset` is its path in the book, `width` a percentage of the text width. */
+  | { t: "img"; asset: string; alt: string; width: number; align: "left" | "center" | "right" };
+
+/** A picture ready for export: bytes in a format every exporter can embed, and its size in pixels. */
+export interface ExportImage {
+  data: Uint8Array;
+  ext: "png" | "jpg" | "gif";
+  width: number;
+  height: number;
+}
 
 /** The compiled manuscript as one linear sequence, so every exporter just walks it. */
 export type BodyItem =
@@ -37,6 +47,22 @@ export interface Book {
   body: BodyItem[];
   wordCount: number;
   settings: ExportSettings;
+  /** Pictures used in the text, by asset path. Filled in just before rendering. */
+  images: Record<string, ExportImage>;
+}
+
+/** Every picture the body refers to. */
+export function assetsOf(body: BodyItem[]): string[] {
+  const found = new Set<string>();
+  const walk = (blocks: Block[]) => {
+    for (const b of blocks) {
+      if (b.t === "img") found.add(b.asset);
+      else if (b.t === "quote") walk(b.c);
+      else if (b.t === "list") b.items.forEach(walk);
+    }
+  };
+  for (const item of body) if (item.k === "blocks") walk(item.blocks);
+  return [...found];
 }
 
 export function inlineText(inlines: Inline[]): string {

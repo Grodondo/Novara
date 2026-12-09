@@ -42,8 +42,11 @@ function mdBlocks(list: Block[], glyph: string): string {
           return glyph;
         case "code":
           return "```\n" + block.text + "\n```";
+        case "img":
+          return "";
       }
     })
+    .filter(Boolean)
     .join("\n\n");
 }
 
@@ -87,8 +90,11 @@ function plainBlocks(list: Block[], glyph: string): string {
           return glyph;
         case "code":
           return block.text;
+        case "img":
+          return "";
       }
     })
+    .filter(Boolean)
     .join("\n\n");
 }
 

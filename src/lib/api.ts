@@ -14,6 +14,9 @@ export const fsApi = {
   writeText: (root: string, rel: string, content: string) => invoke<void>("write_text", { root, rel, content }),
   readBinary: (root: string, rel: string) => invoke<ArrayBuffer>("read_binary", { root, rel }),
   importFile: (root: string, rel: string, source: string) => invoke<void>("import_file", { root, rel, source }),
+  /** Saves bytes (a pasted picture, say) into the book. */
+  writeBinary: (root: string, rel: string, bytes: Uint8Array) =>
+    invoke<void>("write_binary", bytes, { headers: { root: encodeURIComponent(root), rel: encodeURIComponent(rel) } }),
   makeDir: (root: string, rel: string) => invoke<void>("make_dir", { root, rel }),
   move: (root: string, from: string, to: string) => invoke<void>("move_path", { root, from, to }),
   remove: (root: string, rel: string) => invoke<void>("remove_path", { root, rel }),

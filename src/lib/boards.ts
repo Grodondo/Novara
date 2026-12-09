@@ -37,6 +37,8 @@ export interface MapPin {
   /** Page this pin leads to (by name). */
   target?: string;
   color: string;
+  /** Pictures shown in the pin's card: file names in the map's folder. Optional. */
+  images?: string[];
 }
 
 export interface MapData {
@@ -75,7 +77,18 @@ export function parseMap(text: string | undefined): MapData {
     const raw = JSON.parse(text || "{}") as Partial<MapData>;
     const pins = (Array.isArray(raw.pins) ? raw.pins : []).flatMap((p): MapPin[] =>
       p && typeof p.id === "string"
-        ? [{ id: p.id, x: Math.min(1, Math.max(0, num(p.x, 0.5))), y: Math.min(1, Math.max(0, num(p.y, 0.5))), title: str(p.title) ?? "", text: str(p.text) ?? "", target: str(p.target), color: str(p.color) ?? PIN_COLORS[0] }]
+        ? [
+            {
+              id: p.id,
+              x: Math.min(1, Math.max(0, num(p.x, 0.5))),
+              y: Math.min(1, Math.max(0, num(p.y, 0.5))),
+              title: str(p.title) ?? "",
+              text: str(p.text) ?? "",
+              target: str(p.target),
+              color: str(p.color) ?? PIN_COLORS[0],
+              ...(Array.isArray(p.images) && p.images.some((i) => typeof i === "string") ? { images: p.images.filter((i): i is string => typeof i === "string") } : {}),
+            },
+          ]
         : [],
     );
     return { version: 1, image: str(raw.image) ?? "", pins };

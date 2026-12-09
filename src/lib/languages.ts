@@ -81,9 +81,14 @@ export const LANGUAGES: Language[] = [
   { code: "it", label: "Italiano", lang: "it", quotes: "guillemets", replacements: {} },
 ];
 
+/** The supported language for a code. Regional forms (es-ES, pt_BR, en-GB) land on the right dictionary. */
 export function languageOf(code: string | undefined): Language {
-  return LANGUAGES.find((l) => l.code === code) ?? LANGUAGES[0];
+  const tag = (code ?? "").toLowerCase().replace("_", "-");
+  return LANGUAGES.find((l) => l.code === tag) ?? LANGUAGES.find((l) => l.code === tag.split("-")[0]) ?? LANGUAGES[0];
 }
+
+/** The BCP-47 tag for the `lang` attribute, which also steers the browser's own spell checking. */
+export const htmlLang = (language: Language) => (language.region ? `${language.lang}-${language.region.toUpperCase()}` : language.lang);
 
 /** Best guess from the system language, for new books. */
 export function systemLanguageCode(): string {

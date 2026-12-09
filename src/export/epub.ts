@@ -6,6 +6,7 @@ import { CONTENTS_LABEL } from "./typst";
 const XHTML_HEAD = (title: string, lang: string) =>
   `<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="${lang}" xml:lang="${lang}">\n<head><meta charset="utf-8"/><title>${escapeXml(title)}</title><link rel="stylesheet" type="text/css" href="styles.css"/></head>\n<body>\n`;
 const XHTML_FOOT = "\n</body>\n</html>\n";
+const EPUB_MIME = { png: "image/png", jpg: "image/jpeg", gif: "image/gif" } as const;
 
 function bookId(book: Book): string {
   // Stable identifier so re-exporting the same book keeps the same id in e-readers.
@@ -17,7 +18,9 @@ function bookId(book: Book): string {
 export async function toEpub(book: Book, now = new Date()): Promise<Uint8Array> {
   const { meta, settings: s } = book;
   const lang = meta.language.lang;
-  const { sections, toc } = splitSections(book.body, s.sceneBreak);
+  // Each picture becomes a file in the book: images/img-1.png, …
+  const pictures = Object.entries(book.images).map(([asset, img], i) => ({ asset, img, file: `images/img-${i + 1}.${img.ext}`, id: `img${i + 1}` }));
+  const { sections, toc } = splitSections(book.body, s.sceneBreak, (asset) => pictures.find((p) => p.asset === asset)?.file);
 
   interface Item {
     id: string;
@@ -49,6 +52,7 @@ export async function toEpub(book: Book, now = new Date()): Promise<Uint8Array> 
     `<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>`,
     `<item id="css" href="styles.css" media-type="text/css"/>`,
     ...items.map((it) => `<item id="${it.id}" href="${it.file}" media-type="application/xhtml+xml"/>`),
+    ...pictures.map((p) => `<item id="${p.id}" href="${p.file}" media-type="${EPUB_MIME[p.img.ext]}"/>`),
   ].join("\n    ");
   const spine = [
     ...(items.some((it) => it.id === "front") ? [`<itemref idref="front"/>`] : []),
@@ -85,6 +89,7 @@ export async function toEpub(book: Book, now = new Date()): Promise<Uint8Array> 
   zip.file("OEBPS/nav.xhtml", nav);
   zip.file("OEBPS/styles.css", bookCss(book).replace(/max-width: 38em; padding: 2em 1.2em;/, "padding: 0 .5em;"));
   for (const it of items) zip.file(`OEBPS/${it.file}`, `${XHTML_HEAD(it.title, lang)}${it.html}${XHTML_FOOT}`);
+  for (const p of pictures) zip.file(`OEBPS/${p.file}`, p.img.data);
 
   return zip.generateAsync({ type: "uint8array", compression: "DEFLATE", mimeType: "application/epub+zip" });
 }

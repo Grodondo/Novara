@@ -45,7 +45,7 @@ function inlines(list: Inline[]): string {
 const BREAK = (glyph: string) =>
   `#block(width: 100%, above: 1.1em, below: 1.1em, breakable: false)[#align(center)[${text(glyph)}]]\n\n`;
 
-function blocks(list: Block[], glyph: string): string {
+function blocks(list: Block[], glyph: string, available?: ReadonlySet<string>): string {
   return list
     .map((block) => {
       switch (block.t) {
@@ -56,15 +56,20 @@ function blocks(list: Block[], glyph: string): string {
         case "h":
           return `#block(width: 100%, above: 1.4em, below: 0.9em)[#align(${block.align ?? "center"})[#strong[${inlines(block.c)}]]]\n\n`;
         case "quote":
-          return `#pad(left: 1.6em, right: 1em)[#set par(first-line-indent: 0pt)\n${blocks(block.c, glyph)}]\n\n`;
+          return `#pad(left: 1.6em, right: 1em)[#set par(first-line-indent: 0pt)\n${blocks(block.c, glyph, available)}]\n\n`;
         case "list": {
-          const items = block.items.map((item) => `[${blocks(item, glyph)}]`).join(", ");
+          const items = block.items.map((item) => `[${blocks(item, glyph, available)}]`).join(", ");
           return `#${block.ordered ? "enum" : "list"}(tight: true, ${items})\n\n`;
         }
         case "hr":
           return BREAK(glyph);
         case "code":
           return `#block(raw(${typstString(block.text)}, block: true))\n\n`;
+        case "img":
+          // Skipped when the file could not be found, rather than failing the whole book.
+          return available && !available.has(block.asset)
+            ? ""
+            : `#block(width: 100%, above: 0.9em, below: 0.9em, breakable: false)[#align(${block.align})[#image(${typstString(block.asset)}, width: ${block.width}%)]]\n\n`;
       }
     })
     .join("");
@@ -72,7 +77,8 @@ function blocks(list: Block[], glyph: string): string {
 
 const inch = (n: number) => `${Number(n.toFixed(3))}in`;
 
-export function toTypst(book: Book): string {
+/** `available` lists the pictures that could be found; pictures not in it are left out. Omit it to include all. */
+export function toTypst(book: Book, available?: ReadonlySet<string>): string {
   const { meta, body, settings: s } = book;
   const font = fontOf(s.font);
   const size = PAGE_SIZES[s.pageSize];
@@ -165,7 +171,7 @@ ${meta.copyright
   for (const item of body) {
     if (item.k === "heading") parts.push(`#heading(level: ${item.level})[${text(item.text)}]\n\n`);
     else if (item.k === "break") parts.push(BREAK(s.sceneBreak));
-    else parts.push(blocks(item.blocks, s.sceneBreak));
+    else parts.push(blocks(item.blocks, s.sceneBreak, available));
   }
   out.push(parts.join(""));
 

@@ -4,7 +4,8 @@ use tauri::ipc::{InvokeBody, Request, Response};
 use typst_as_lib::{typst_kit_options::TypstKitFontOptions, TypstEngine};
 
 /// Typesets Typst source into PDF bytes. Fonts: the bundled set plus whatever is installed.
-pub fn compile_pdf_source(source: String) -> Result<Vec<u8>, String> {
+/// `files` are pictures the source refers to by path (for example `.assets/map.png`).
+pub fn compile_pdf_source(source: String, files: Vec<(String, Vec<u8>)>) -> Result<Vec<u8>, String> {
     let engine = TypstEngine::builder()
         .main_file(source)
         .search_fonts_with(
@@ -12,6 +13,7 @@ pub fn compile_pdf_source(source: String) -> Result<Vec<u8>, String> {
                 .include_system_fonts(true)
                 .include_embedded_fonts(true),
         )
+        .with_static_file_resolver(files.iter().map(|(name, bytes)| (name.as_str(), bytes.clone())))
         .build();
 
     let document = engine
@@ -21,9 +23,19 @@ pub fn compile_pdf_source(source: String) -> Result<Vec<u8>, String> {
     typst_pdf::pdf(&document, &Default::default()).map_err(|e| format!("Could not write the PDF: {e:?}"))
 }
 
+/// Reads the pictures the book uses from its folder. One that is missing is skipped.
+fn read_book_files(root: &str, rels: &[String]) -> Vec<(String, Vec<u8>)> {
+    rels.iter()
+        .filter_map(|rel| {
+            let path = crate::resolve(root, rel).ok()?;
+            std::fs::read(path).ok().map(|bytes| (rel.clone(), bytes))
+        })
+        .collect()
+}
+
 #[tauri::command]
-pub async fn compile_pdf(source: String) -> Result<Response, String> {
-    tauri::async_runtime::spawn_blocking(move || compile_pdf_source(source))
+pub async fn compile_pdf(source: String, root: String, images: Vec<String>) -> Result<Response, String> {
+    tauri::async_runtime::spawn_blocking(move || compile_pdf_source(source, read_book_files(&root, &images)))
         .await
         .map_err(|e| e.to_string())?
         .map(Response::new)
@@ -90,14 +102,29 @@ mod tests {
 = Chapter One
 #"Hello “world” — it works."
 "#;
-        let pdf = compile_pdf_source(source.to_string()).expect("typesetting failed");
+        let pdf = compile_pdf_source(source.to_string(), vec![]).expect("typesetting failed");
         assert!(pdf.starts_with(b"%PDF"));
         assert!(pdf.len() > 1000);
     }
 
     #[test]
+    fn places_pictures_from_the_book() {
+        // A 1x1 PNG, referenced by a path with a dot folder and a space like the app's own pictures.
+        const PNG: &[u8] = &[
+            0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+            0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4, 0x89, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x44, 0x41, 0x54, 0x78, 0xDA, 0x63, 0x64, 0x60, 0xF8, 0x5F,
+            0x0F, 0x00, 0x02, 0x87, 0x01, 0x80, 0xEB, 0x47, 0xBA, 0x92, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82,
+        ];
+        let source = "#set page(width: 4in, height: 4in)\n#align(center)[#image(\".assets/my pic.png\", width: 50%)]\n";
+        let pdf = compile_pdf_source(source.to_string(), vec![(".assets/my pic.png".to_string(), PNG.to_vec())]).expect("typesetting with a picture failed");
+        assert!(pdf.starts_with(b"%PDF"));
+        // Without the file the same source must fail, so a missing picture is caught by the caller.
+        assert!(compile_pdf_source(source.to_string(), vec![]).is_err());
+    }
+
+    #[test]
     fn reports_typst_errors() {
-        assert!(compile_pdf_source("#unknown-function()".to_string()).is_err());
+        assert!(compile_pdf_source("#unknown-function()".to_string(), vec![]).is_err());
     }
 
     /// Manual check: `BOOK_TYP_DIR=<dir> cargo test compiles_generated_books -- --ignored`
@@ -110,7 +137,7 @@ mod tests {
             let path = entry.unwrap().path();
             if path.extension().and_then(|e| e.to_str()) == Some("typ") {
                 let source = std::fs::read_to_string(&path).unwrap();
-                let pdf = compile_pdf_source(source).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+                let pdf = compile_pdf_source(source, vec![]).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
                 std::fs::write(path.with_extension("pdf"), pdf).unwrap();
             }
         }

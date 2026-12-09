@@ -10,9 +10,10 @@ describe("boards", () => {
     expect(canvas.edges.map((e) => e.id)).toEqual(["e1"]);
   });
 
-  it("clamps pins to the image", () => {
-    const map = parseMap(JSON.stringify({ image: "m.png", pins: [{ id: "p", x: 3, y: -1, title: "Port" }] }));
-    expect(map.pins[0]).toMatchObject({ x: 1, y: 0, title: "Port" });
+  it("clamps pins to the image and keeps their pictures", () => {
+    const map = parseMap(JSON.stringify({ image: "m.png", pins: [{ id: "p", x: 3, y: -1, title: "Port", images: ["a.png", 7, "b.jpg"] }, { id: "q" }] }));
+    expect(map.pins[0]).toMatchObject({ x: 1, y: 0, title: "Port", images: ["a.png", "b.jpg"] });
+    expect(map.pins[1].images).toBeUndefined();
   });
 
   it("collects the pages a board points at", () => {

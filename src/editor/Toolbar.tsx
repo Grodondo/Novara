@@ -1,11 +1,12 @@
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
-import { Link2, PanelLeftOpen, RemoveFormatting } from "lucide-react";
+import { ImagePlus, Link2, PanelLeftOpen, RemoveFormatting } from "lucide-react";
 import { type ReactNode } from "react";
 import { EDITOR_FONTS, FONT_SIZES, editorFont } from "../lib/fonts";
 import { useStore } from "../lib/store";
 import { DEFAULT_TEXT_STYLE } from "../lib/types";
 import { changeIndent, clearFormatting, currentStyle, setFontSize, setLineHeight, setParagraphStyle, type ParagraphStyle } from "./commands";
+import { insertPickedPicture } from "./pictures";
 
 const STYLE_LABELS: Record<ParagraphStyle, string> = { p: "Normal text", h1: "Heading 1", h2: "Heading 2", h3: "Heading 3", quote: "Quote" };
 const LINE_SPACINGS = [1, 1.15, 1.5, 2];
@@ -177,6 +178,9 @@ export function Toolbar({ editor }: { editor: Editor }) {
       </Btn>
       <Btn title="Increase indent" onClick={() => changeIndent(editor, 1)}>
         <span className="glyph indent-in" />
+      </Btn>
+      <Btn title="Insert picture" onClick={() => void insertPickedPicture(editor)}>
+        <ImagePlus size={17} strokeWidth={1.9} />
       </Btn>
       <Divider />
       <Btn title="Clear formatting: back to plain default text (Ctrl+\)" onClick={() => clearFormatting(editor)}>

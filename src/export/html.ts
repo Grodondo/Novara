@@ -29,7 +29,9 @@ export function inlinesToHtml(list: Inline[]): string {
     .join("");
 }
 
-export function blocksToHtml(list: Block[], breakGlyph: string): string {
+export type ImageSrc = (asset: string) => string | undefined;
+
+export function blocksToHtml(list: Block[], breakGlyph: string, imageSrc?: ImageSrc): string {
   return list
     .map((block) => {
       switch (block.t) {
@@ -38,15 +40,19 @@ export function blocksToHtml(list: Block[], breakGlyph: string): string {
         case "h":
           return `<h4${block.align ? ` style="text-align:${block.align}"` : ""}>${inlinesToHtml(block.c)}</h4>`;
         case "quote":
-          return `<blockquote>${blocksToHtml(block.c, breakGlyph)}</blockquote>`;
+          return `<blockquote>${blocksToHtml(block.c, breakGlyph, imageSrc)}</blockquote>`;
         case "list": {
           const tag = block.ordered ? "ol" : "ul";
-          return `<${tag}>${block.items.map((item) => `<li>${blocksToHtml(item, breakGlyph)}</li>`).join("")}</${tag}>`;
+          return `<${tag}>${block.items.map((item) => `<li>${blocksToHtml(item, breakGlyph, imageSrc)}</li>`).join("")}</${tag}>`;
         }
         case "hr":
           return `<p class="break">${escapeXml(breakGlyph)}</p>`;
         case "code":
           return `<pre>${escapeXml(block.text)}</pre>`;
+        case "img": {
+          const src = imageSrc?.(block.asset);
+          return src ? `<figure class="picture ${block.align}"><img src="${escapeXml(src)}" alt="${escapeXml(block.alt)}" style="width:${block.width}%"/></figure>` : "";
+        }
       }
     })
     .join("\n");
@@ -66,7 +72,7 @@ export interface TocEntry {
 }
 
 /** Splits the body at level-1 headings so EPUB can use one file per chapter. */
-export function splitSections(body: BodyItem[], breakGlyph: string): { sections: HtmlSection[]; toc: TocEntry[] } {
+export function splitSections(body: BodyItem[], breakGlyph: string, imageSrc?: ImageSrc): { sections: HtmlSection[]; toc: TocEntry[] } {
   const sections: HtmlSection[] = [];
   const toc: TocEntry[] = [];
   let current: HtmlSection | null = null;
@@ -85,7 +91,7 @@ export function splitSections(body: BodyItem[], breakGlyph: string): { sections:
       current!.html += `<h${item.level} id="${id}">${escapeXml(item.text)}</h${item.level}>\n`;
     } else {
       if (!current) start("", `s${++counter}`);
-      current!.html += item.k === "break" ? `<p class="break">${escapeXml(breakGlyph)}</p>\n` : `${blocksToHtml(item.blocks, breakGlyph)}\n`;
+      current!.html += item.k === "break" ? `<p class="break">${escapeXml(breakGlyph)}</p>\n` : `${blocksToHtml(item.blocks, breakGlyph, imageSrc)}\n`;
     }
   }
   return { sections, toc };
@@ -101,6 +107,7 @@ p { margin: 0; text-align: ${s.justify ? "justify" : "left"}; ${s.indent ? "text
 h1 + p, h2 + p, h3 + p, p.break + p, blockquote p:first-child { text-indent: 0; }
 p.break { text-align: center; text-indent: 0; margin: 1.1em 0; }
 blockquote { margin: 1em 1.6em; } blockquote p { text-indent: 0; }
+figure.picture { margin: 1.2em 0; text-align: center; page-break-inside: avoid; break-inside: avoid; } figure.picture.left { text-align: left; } figure.picture.right { text-align: right; } figure.picture img { max-width: 100%; height: auto; }
 .title-page { text-align: center; margin: 25vh 0 10vh; page-break-after: always; break-after: page; }
 .title-page h1 { margin: 0 0 .3em; font-size: 2.4em; page-break-before: auto; break-before: auto; }
 .title-page .subtitle { font-style: italic; font-size: 1.2em; }
@@ -151,8 +158,22 @@ export function tocHtml(book: Book, toc: TocEntry[], href: (id: string) => strin
   return html + "</ol></nav>";
 }
 
+const MIME = { png: "image/png", jpg: "image/jpeg", gif: "image/gif" } as const;
+
+/** Standard base64 of some bytes, in chunks so large pictures don't overflow the call stack. */
+export function toBase64(bytes: Uint8Array): string {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
+}
+
 export function toHtml(book: Book): string {
-  const { sections, toc } = splitSections(book.body, book.settings.sceneBreak);
+  // The web page is one file, so its pictures travel inside it.
+  const imageSrc: ImageSrc = (asset) => {
+    const img = book.images[asset];
+    return img ? `data:${MIME[img.ext]};base64,${toBase64(img.data)}` : undefined;
+  };
+  const { sections, toc } = splitSections(book.body, book.settings.sceneBreak, imageSrc);
   const toc2 = book.settings.toc ? tocHtml(book, toc, (id) => `#${id}`).replace(' epub:type="toc"', "") : "";
   return `<!doctype html>
 <html lang="${book.meta.language.lang}">
