@@ -1,0 +1,23 @@
+{
+  "name": "Sister Aldith",
+  "aliases": [
+    "Aldith"
+  ],
+  "role": "Informant",
+  "age": "46",
+  "summary": "Keeper of the lantern at Lantern Reach, who sees every ship that passes and writes down all of them.",
+  "appearance": "Pale veil, ink-stained fingers, a lantern-keeper's heavy boots.",
+  "personality": "Serene, precise, and ruthless about what is true.",
+  "backstory": "Joined the lantern order to escape a debt. Found a bigger one.",
+  "notes": "Her logbook can prove where the ledger's ships went.",
+  "color": "#2c7a72",
+  "highlight": true,
+  "image": "Portrait.svg",
+  "gallery": [],
+  "fields": [
+    {
+      "key": "Home",
+      "value": "Lantern Reach"
+    }
+  ]
+}

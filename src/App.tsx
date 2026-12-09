@@ -20,7 +20,7 @@ import { WordCount } from "./components/WordCount";
 import { Welcome } from "./components/Welcome";
 import { useStore } from "./lib/store";
 
-/** Sections that open as a hub (search, tags, graph) instead of a plain folder listing. */
+/** Sections that open as a hub (search, tags) instead of a plain folder listing. */
 const HUBS = ["Notes", "Research", "Places"];
 
 function Workspace() {

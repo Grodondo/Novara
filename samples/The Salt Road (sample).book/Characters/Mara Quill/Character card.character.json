@@ -1,0 +1,24 @@
+{
+  "name": "Mara Quill",
+  "aliases": [
+    "Mara",
+    "Quill"
+  ],
+  "role": "Cartographer and smuggler",
+  "age": "33",
+  "summary": "Draws the only maps of the coast that are actually true, and sells the false ones to the Guild.",
+  "appearance": "Ink to the elbows, a charcoal smear on one cheek, a satchel of rolled vellum she will not put down.",
+  "personality": "Charming, evasive, generous with strangers and miserly with the truth.",
+  "backstory": "Trained under the Guild's mapmakers until she drew a road they wanted left off the map.",
+  "notes": "Her maps are the key to the Salt Road, and she knows it.",
+  "color": "#587a45",
+  "highlight": true,
+  "image": "Portrait.svg",
+  "gallery": [],
+  "fields": [
+    {
+      "key": "Hideout",
+      "value": "The Old Mill"
+    }
+  ]
+}

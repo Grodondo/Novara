@@ -1,19 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
-import { Network, Plus, CalendarDays, ImagePlus, LayoutDashboard, Map as MapIcon } from "lucide-react";
+import { Plus, CalendarDays, ImagePlus, LayoutDashboard, Map as MapIcon } from "lucide-react";
 import { pickImage } from "../lib/api";
 import { parseMap } from "../lib/boards";
-import { excerptAround, SECTION_LABEL, type Section } from "../lib/links";
+import { excerptAround, SECTION_COLOR, SECTION_LABEL, type Section } from "../lib/links";
 import { fuzzyScore } from "../lib/search";
 import { useStore } from "../lib/store";
 import { htmlToText } from "../lib/text";
 import { collect, joinPath, parentOf } from "../lib/tree";
 import { useLinkIndex } from "../lib/useLinks";
 import { Crumbs } from "./Crumbs";
-import { GraphPanel } from "./GraphPanel";
-import { SECTION_COLOR } from "./GraphView";
 import { useImageUrl } from "./useImageUrl";
 
-type Tab = "list" | "graph" | "tags";
+type Tab = "list" | "tags";
 
 /** A map in the gallery: its picture with the number of pins on it. */
 function MapCard({ path, title, pins, onOpen }: { path: string; title: string; pins: number; onOpen: () => void }) {
@@ -37,7 +35,7 @@ const INTRO: Partial<Record<Section, string>> = {
   research: "References, sources and pictures you gather while writing. Link them from your notes and scenes.",
 };
 
-/** The home of the Notes and Research sections: search, tags, a list of pages and the graph of how they connect. */
+/** The home of the Notes, Places and Research sections: search, tags and a list of pages. */
 export function NotesHub({ path }: { path: string }) {
   const section: Section = path === "Research" ? "research" : path === "Places" ? "places" : "notes";
   const docs = useStore((s) => s.docs);
@@ -61,7 +59,6 @@ export function NotesHub({ path }: { path: string }) {
   // Tag clicks and menu items elsewhere can ask this page to open in a certain way.
   useEffect(() => {
     if (!hubFilter) return;
-    if (hubFilter.tab) setTab(hubFilter.tab);
     if (hubFilter.everything !== undefined) setEverything(hubFilter.everything);
     setTag(hubFilter.tag ?? null);
     setHubFilter(null);
@@ -115,61 +112,51 @@ export function NotesHub({ path }: { path: string }) {
   );
 
   return (
-    <div className={`page-scroll${tab === "graph" ? " hub-full" : ""}`}>
-      <div className={`folder-page hub${tab === "graph" ? " hub-graph" : ""}`}>
+    <div className="page-scroll">
+      <div className="folder-page hub">
         <Crumbs />
-        {tab !== "graph" && (
-          <>
-            <p className="eyebrow">Section</p>
-            <h1 className="folder-title">{SECTION_LABEL[section]}</h1>
-            <p className="muted">{INTRO[section]}</p>
+        <p className="eyebrow">Section</p>
+        <h1 className="folder-title">{SECTION_LABEL[section]}</h1>
+        <p className="muted">{INTRO[section]}</p>
 
-            <div className="folder-actions">
-              <button className="primary" onClick={() => void newNote()}>
-                <Plus size={15} /> {section === "places" ? "New place" : "New note"}
-              </button>
-              {section === "notes" && (
-                <button onClick={() => void openDailyNote()}>
-                  <CalendarDays size={15} /> Today’s note
-                </button>
-              )}
-              {section === "notes" && (
-                <button onClick={() => void createCanvas(path)}>
-                  <LayoutDashboard size={15} /> New canvas
-                </button>
-              )}
-              {section === "places" && (
-                <button onClick={() => void addMap()}>
-                  <MapIcon size={15} /> New map…
-                </button>
-              )}
-              {section === "research" && (
-                <button onClick={() => void addPicture()}>
-                  <ImagePlus size={15} /> Add image…
-                </button>
-              )}
-              {section === "places" && (
-                <button onClick={() => void addPicture()}>
-                  <ImagePlus size={15} /> Add image…
-                </button>
-              )}
-            </div>
-            {section === "places" && maps.length > 0 && tab === "list" && !query && !tag && (
-              <section className="map-gallery" aria-label="Maps">
-                {maps.map((m) => (
-                  <MapCard key={m.path} path={m.path} title={m.title} pins={m.pins} onOpen={() => open(m.path)} />
-                ))}
-              </section>
-            )}
-          </>
+        <div className="folder-actions">
+          <button className="primary" onClick={() => void newNote()}>
+            <Plus size={15} /> {section === "places" ? "New place" : "New note"}
+          </button>
+          {section === "notes" && (
+            <button onClick={() => void openDailyNote()}>
+              <CalendarDays size={15} /> Today’s note
+            </button>
+          )}
+          {section === "notes" && (
+            <button onClick={() => void createCanvas(path)}>
+              <LayoutDashboard size={15} /> New canvas
+            </button>
+          )}
+          {section === "places" && (
+            <button onClick={() => void addMap()}>
+              <MapIcon size={15} /> New map…
+            </button>
+          )}
+          {section !== "notes" && (
+            <button onClick={() => void addPicture()}>
+              <ImagePlus size={15} /> Add image…
+            </button>
+          )}
+        </div>
+        {section === "places" && maps.length > 0 && tab === "list" && !query && !tag && (
+          <section className="map-gallery" aria-label="Maps">
+            {maps.map((m) => (
+              <MapCard key={m.path} path={m.path} title={m.title} pins={m.pins} onOpen={() => open(m.path)} />
+            ))}
+          </section>
         )}
 
         <div className="hub-bar">
           <div className="seg" role="tablist">
-            {(["list", "graph", "tags"] as Tab[]).map((t) => (
+            {(["list", "tags"] as Tab[]).map((t) => (
               <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>
-                {t === "graph" && <Network size={14} />}
-                {t === "list" ? "Pages" : t === "graph" ? "Graph" : "Tags"}
+                {t === "list" ? "Pages" : "Tags"}
               </button>
             ))}
           </div>
@@ -249,12 +236,6 @@ export function NotesHub({ path }: { path: string }) {
               ))}
             </div>
           ))}
-
-        {tab === "graph" && (
-          <div className="graph-box">
-            <GraphPanel section={everything ? null : section} />
-          </div>
-        )}
       </div>
     </div>
   );

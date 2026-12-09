@@ -1,8 +1,8 @@
 {
-  "name": "book-writing-app",
+  "name": "novara",
   "private": true,
   "version": "0.1.0",
-  "description": "A local-first, open-source book writing app.",
+  "description": "Novara: a local-first, open-source book writing app.",
   "license": "Apache-2.0",
   "type": "module",
   "scripts": {
@@ -12,11 +12,11 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "icons": "tauri icon branding/icon.png --fit contain",
+    "sample": "node scripts/export-sample.mjs",
     "tauri": "tauri"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.13.0",
-    "@types/d3-force": "^3.0.10",
     "@types/nspell": "^2.1.6",
     "@types/react": "^18.3.32",
     "@types/react-dom": "^18.3.7",
@@ -39,7 +39,6 @@
     "@tiptap/react": "^3.35.2",
     "@tiptap/starter-kit": "^3.35.2",
     "@tiptap/suggestion": "^3.35.2",
-    "d3-force": "^3.0.1",
     "dictionary-de": "^3.0.0",
     "dictionary-en": "^4.0.0",
     "dictionary-en-gb": "^3.0.0",

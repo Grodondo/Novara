@@ -1,0 +1,34 @@
+{
+  "name": "Elena Marsh",
+  "aliases": [
+    "Ellie",
+    "the Marsh girl"
+  ],
+  "role": "Protagonist",
+  "age": "29",
+  "summary": "A salt-pan inspector who finds a ledger that was never meant to be read.",
+  "appearance": "Weather-browned, sharp-eyed, hair tied back with tarred twine. Wears her late father's coat, two sizes too big.",
+  "personality": "Stubborn, dryly funny, counts everything. Hates being thanked and hates owing even more.",
+  "backstory": "Raised in the salt pans of Saltmere after her father drowned. Learned to read tides before she learned to read books.",
+  "notes": "Her arc: from keeping accounts to taking sides.",
+  "color": "#2f5d8a",
+  "highlight": true,
+  "image": "Portrait.svg",
+  "gallery": [
+    "Travelling coat.svg"
+  ],
+  "fields": [
+    {
+      "key": "Home",
+      "value": "Saltmere"
+    },
+    {
+      "key": "Carries",
+      "value": "A brass tide-gauge"
+    },
+    {
+      "key": "Fear",
+      "value": "Deep water"
+    }
+  ]
+}

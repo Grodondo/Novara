@@ -1,0 +1,23 @@
+{
+  "name": "Wren",
+  "aliases": [
+    "the stowaway"
+  ],
+  "role": "Ally",
+  "age": "12",
+  "summary": "A stowaway child who knows every hiding place on the docks and has never once been caught.",
+  "appearance": "Small, quick, wrapped in a hooded coat made from two other coats.",
+  "personality": "Fearless in action, terrified of being left behind.",
+  "backstory": "Nobody knows. Wren tells a different story every time.",
+  "notes": "Never explain where Wren sleeps. Let the reader guess.",
+  "color": "#7d4f7d",
+  "highlight": true,
+  "image": "Portrait.svg",
+  "gallery": [],
+  "fields": [
+    {
+      "key": "Talent",
+      "value": "Hearing a lie"
+    }
+  ]
+}

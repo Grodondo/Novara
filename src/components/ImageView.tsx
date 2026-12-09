@@ -8,7 +8,7 @@ import { useImageUrl } from "./useImageUrl";
 export function ImageView({ path }: { path: string }) {
   const node = useStore((s) => findNode(s.tree, path));
   const card = useStore((s) => s.characters.find((c) => parentOf(c.id) === parentOf(path)));
-  const updateCharacter = useStore((s) => s.updateCharacter);
+  const setPortrait = useStore((s) => s.setPortrait);
   const url = useImageUrl(path);
   const [dimensions, setDimensions] = useState<string>("");
 
@@ -26,7 +26,7 @@ export function ImageView({ path }: { path: string }) {
         <div className="image-frame">{url ? <img src={url} alt={node.name} onLoad={(e) => setDimensions(`${e.currentTarget.naturalWidth} × ${e.currentTarget.naturalHeight} px`)} /> : <p className="muted">Loading…</p>}</div>
         {card && (
           <div className="folder-actions">
-            <button className="primary" disabled={isPortrait} onClick={() => updateCharacter({ ...card, image: node.name, gallery: [...card.gallery.filter((g) => g !== node.name), ...(card.image && card.image !== node.name ? [card.image] : [])] })}>
+            <button className="primary" disabled={isPortrait} onClick={() => void setPortrait(card.id, node.name, true)}>
               {isPortrait ? `Portrait of ${card.name}` : `Use as ${card.name}'s portrait`}
             </button>
           </div>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 460" width="800" height="460">
+  <rect width="800" height="460" fill="#f6efdc"/>
+  <g fill="none" stroke="#2b2620" stroke-width="2.5" stroke-linecap="round">
+    <path d="M40 330h720M40 330l30 60h660l30-60"/>
+    <path d="M120 330v-40h140v40M340 330v-40h140v40M560 330v-40h140v40" fill="#d8c9a6"/>
+    <path d="M60 260q40-24 80 0t80 0 80 0 80 0 80 0 80 0 80 0 80 0" stroke="#4f86a0"/>
+    <path d="M190 280l20-60M410 280l20-60M630 280l20-60" stroke-dasharray="5 6"/>
+  </g>
+  <g font-family="Georgia, serif" font-style="italic" font-size="20" fill="#3a2d1f"><text x="120" y="190">1. Sea water floods the first pan</text><text x="340" y="150">2. Sun and wind draw the water off</text><text x="560" y="190">3. Salt is raked from the last pan</text></g>
+</svg>

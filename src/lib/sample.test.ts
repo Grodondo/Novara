@@ -1,9 +1,11 @@
 // @vitest-environment happy-dom
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseCanvas, parseMap } from "./boards";
 import { buildLinkIndex } from "./links";
 import { buildTree, emptyCharacter } from "./project";
-import { sampleFiles } from "./sample";
+import { SAMPLE_FOLDER, sampleFiles } from "./sample";
 import { collect } from "./tree";
 import type { Character } from "./types";
 import type { ScanEntry } from "./api";
@@ -24,7 +26,7 @@ function toEntries(paths: string[]): ScanEntry[] {
 }
 
 describe("sample book", () => {
-  const files = sampleFiles(new Date("2026-12-09T10:00:00Z"));
+  const files = sampleFiles();
   const tree = buildTree(toEntries(files.map((f) => f.path)));
   const text = (path: string) => files.find((f) => f.path === path)?.text ?? "";
   const characters = collect(tree, "character").map((n) => ({ ...emptyCharacter(n.path, n.title), ...(JSON.parse(text(n.path)) as Partial<Character>), id: n.path }));
@@ -43,12 +45,20 @@ describe("sample book", () => {
     expect([...index.unresolved.values()].map((u) => u.target)).toEqual([]);
   });
 
-  it("keeps the map and canvas readable", () => {
+  it("keeps the board files readable", () => {
     const map = parseMap(boards["Places/Map of the Salt Coast/Map.map.json"]);
     expect(map.pins.length).toBeGreaterThanOrEqual(5);
     expect(files.some((f) => f.path === `Places/Map of the Salt Coast/${map.image}`)).toBe(true);
     const canvas = parseCanvas(boards["Notes/Story board.canvas.json"]);
     expect(canvas.cards.length).toBeGreaterThan(5);
     expect(canvas.edges.length).toBeGreaterThan(4);
+  });
+
+  it("matches the copy kept in samples/ (run `npm run sample` after changing the sample)", () => {
+    const stale = files.filter((f) => {
+      const onDisk = join(process.cwd(), "samples", SAMPLE_FOLDER, ...f.path.split("/"));
+      return !existsSync(onDisk) || readFileSync(onDisk, "utf8").replace(/\r\n/g, "\n") !== f.text.replace(/\r\n/g, "\n");
+    });
+    expect(stale.map((f) => f.path)).toEqual([]);
   });
 });

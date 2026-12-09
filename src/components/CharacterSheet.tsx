@@ -87,7 +87,7 @@ function NameField({ character }: { character: Character }) {
 
 export function CharacterSheet({ characterId }: { characterId: string }) {
   const character = useStore((s) => s.characters.find((c) => c.id === characterId));
-  const { updateCharacter, remove, addImage, discardFile } = useStore.getState();
+  const { updateCharacter, remove, addImage, setPortrait } = useStore.getState();
   const [aliasDraft, setAliasDraft] = useState("");
 
   const folder = parentOf(characterId);
@@ -105,24 +105,17 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
     setAliasDraft("");
   };
 
-  /** The picture is copied into this character's folder, where it also shows up in the tree. */
+  /** The picture is copied into this character's folder, where it also shows up in the tree. A portrait is renamed "Portrait". */
   const pickInto = async (asPortrait: boolean) => {
     const source = await pickImage();
     if (!source) return;
     const name = await addImage(folder, source);
     if (!name) return;
-    if (asPortrait || !character.image) {
-      const previous = character.image;
-      set({ image: name });
-      // Replacing a portrait removes the old picture; one that is still in the gallery stays.
-      if (previous && previous !== name && !character.gallery.includes(previous)) await discardFile(joinPath(folder, previous));
-    } else {
-      set({ gallery: [...character.gallery, name] });
-    }
+    if (asPortrait || !character.image) await setPortrait(character.id, name, false);
+    else set({ gallery: [...character.gallery, name] });
   };
 
-  const makePortrait = (name: string) =>
-    set({ image: name, gallery: [...character.gallery.filter((g) => g !== name), ...(character.image ? [character.image] : [])] });
+  const makePortrait = (name: string) => void setPortrait(character.id, name, true);
 
   const unlink = (name: string) => (character.image === name ? set({ image: undefined }) : set({ gallery: character.gallery.filter((g) => g !== name) }));
 

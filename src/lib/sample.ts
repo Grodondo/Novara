@@ -1,6 +1,12 @@
 /** A made-up book used to try the app out: characters, scenes, linked notes, a pinned map and a canvas. */
 
 export const SAMPLE_TITLE = "The Salt Road";
+/** Folder name of the sample book (a book is a plain folder ending in .book). */
+export const SAMPLE_FOLDER = `${SAMPLE_TITLE} (sample).book`;
+/** The default sections, so empty ones exist on disk too. */
+export const SAMPLE_ROOT_FOLDERS = ["Manuscript", "Characters", "Places", "Notes", "Research"];
+/** Fixed date for the copy kept in the repository, so regenerating it only changes what the content changes. */
+export const SAMPLE_DATE = new Date("2026-12-09T12:00:00Z");
 
 export interface SampleFile {
   path: string;
@@ -252,7 +258,7 @@ const CHARACTERS: CharacterSpec[] = [
 
 // ---------------------------------------------------------------- the book
 
-export function sampleFiles(now = new Date()): SampleFile[] {
+export function sampleFiles(now = SAMPLE_DATE): SampleFile[] {
   const files: SampleFile[] = [];
   const add = (path: string, text: string) => files.push({ path, text });
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;

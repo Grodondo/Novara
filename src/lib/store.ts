@@ -21,14 +21,15 @@ import {
   rebase,
   rebaseKeys,
   sanitizeName,
+  uniqueFileName,
   uniqueTitle,
   type DropPosition,
 } from "./tree";
 import { fsApi } from "./api";
 import { emptyCanvas, type MapData } from "./boards";
+import { rememberBook, updateBook } from "./library";
 import type { Character, NodeKind, ProjectMeta, ThemeMode, TreeNode, View } from "./types";
 
-const RECENTS_KEY = "recent-books";
 const CLICK_KEY = "click-names-opens-character";
 const SIDEBAR_KEY = "sidebar-width";
 const SIDEBAR_OPEN_KEY = "sidebar-open";
@@ -36,18 +37,7 @@ const LINKS_PANEL_KEY = "links-panel";
 const ZOOM_KEY = "editor-zoom";
 const SAVE_DELAY_MS = 800;
 
-export function getRecents(): string[] {
-  try {
-    return JSON.parse(localStorage.getItem(RECENTS_KEY) ?? "[]") as string[];
-  } catch {
-    return [];
-  }
-}
-
-function rememberRecent(root: string) {
-  const next = [root, ...getRecents().filter((r) => r !== root)].slice(0, 8);
-  localStorage.setItem(RECENTS_KEY, JSON.stringify(next));
-}
+const totalWords = (words: Record<string, number>) => Object.values(words).reduce((sum, n) => sum + n, 0);
 
 const expandedKey = (root: string) => `expanded:${root}`;
 
@@ -88,10 +78,9 @@ export interface Radial {
   y: number;
 }
 
-/** What the Notes/Research hub should show when it opens (set by tag clicks, the graph menu item…). */
+/** What the Notes/Research hub should show when it opens (set by tag clicks in the connections panel). */
 export interface HubFilter {
   tag?: string;
-  tab?: "list" | "graph";
   everything?: boolean;
 }
 
@@ -147,6 +136,7 @@ interface State {
   setHubFilter: (filter: HubFilter | null) => void;
   toggleLinksPanel: () => void;
   discardFile: (path: string) => Promise<void>;
+  setPortrait: (cardId: string, fileName: string, keepPrevious: boolean) => Promise<void>;
   setBoard: (path: string, json: string) => void;
   /** Creates an empty canvas in a folder and opens it. */
   createCanvas: (folderPath: string) => Promise<void>;
@@ -220,7 +210,7 @@ export const useStore = create<State>((set, get) => {
 
   const load = async (root: string) => {
     const loaded = await project.loadProject(root);
-    rememberRecent(root);
+    rememberBook({ path: root, title: loaded.meta.title, author: loaded.meta.author, words: totalWords(loaded.words) });
     const view = firstDocument(loaded.tree);
     const expanded = loadExpanded(root, loaded.tree);
     if (view.kind !== "none") ancestorsOf(view.path).forEach((p) => (expanded[p] = true));
@@ -325,6 +315,8 @@ export const useStore = create<State>((set, get) => {
     openBook: load,
     closeBook: async () => {
       await get().flush();
+      const { root, words } = get();
+      if (root) updateBook(root, { words: totalWords(words) });
       set({
         root: null,
         meta: null,
@@ -523,6 +515,28 @@ export const useStore = create<State>((set, get) => {
       set({ linksPanel });
     },
 
+    /**
+     * Makes a picture in a character's folder their portrait and names the file "Portrait".
+     * The old portrait is deleted unless `keepPrevious` (it moves to the other images instead).
+     */
+    setPortrait: async (cardId, fileName, keepPrevious) => {
+      const folder = parentOf(cardId);
+      let card = get().characters.find((c) => c.id === cardId);
+      if (!card) return;
+      const previous = card.image;
+      const demoted = previous && previous !== fileName && (keepPrevious || card.gallery.includes(previous)) ? [previous] : [];
+      if (previous && previous !== fileName && !demoted.length) await get().discardFile(joinPath(folder, previous));
+      card = get().characters.find((c) => c.id === cardId)!;
+      get().updateCharacter({ ...card, image: fileName, gallery: [...card.gallery.filter((g) => g !== fileName && g !== previous), ...demoted] });
+
+      const wanted = `Portrait.${extensionOf(fileName)}`;
+      if (fileName.toLowerCase() === wanted.toLowerCase()) return;
+      // Something else already called Portrait.* (e.g. the old portrait, kept) steps aside first.
+      const clash = childrenOf(get().tree, folder).find((n) => n.name.toLowerCase() === wanted.toLowerCase() && n.name !== fileName);
+      if (clash) await get().rename(clash.path, uniqueFileName(childrenOf(get().tree, folder), `Previous portrait.${extensionOf(clash.name)}`));
+      await get().rename(joinPath(folder, fileName), "Portrait");
+    },
+
     /** Deletes a file without asking: used when the writer has just replaced it (e.g. an old portrait). */
     discardFile: async (path) => {
       const { root, tree } = get();
@@ -638,6 +652,13 @@ export const useStore = create<State>((set, get) => {
         remap(path, newPath);
         remapCharacters(path, newPath);
         await refreshTree();
+        // A character card refers to its pictures by file name, so follow the rename.
+        if (node.kind === "image") {
+          const card = get().characters.find((c) => parentOf(c.id) === parent);
+          if (card && (card.image === node.name || card.gallery.includes(node.name))) {
+            get().updateCharacter({ ...card, image: card.image === node.name ? newName : card.image, gallery: card.gallery.map((g) => (g === node.name ? newName : g)) });
+          }
+        }
       }
 
       // Renaming a character's folder renames the character.

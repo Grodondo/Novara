@@ -1,21 +1,18 @@
-import { ListTree, Link2, ArrowUpRight, Tag, Waypoints, ChevronRight } from "lucide-react";
+import { ListTree, Link2, ArrowUpRight, Tag, ChevronRight } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { getActiveEditor } from "../editor/editorRef";
-import { excerptAround, extractHeadings, linkFirstMention, SECTION_LABEL, unlinkedMentions } from "../lib/links";
+import { excerptAround, extractHeadings, linkFirstMention, SECTION_COLOR, SECTION_LABEL, unlinkedMentions } from "../lib/links";
 import { useStore } from "../lib/store";
 import { htmlToText } from "../lib/text";
 import { useAppearances, useLinkIndex } from "../lib/useLinks";
-import { GraphPanel } from "./GraphPanel";
-import { SECTION_COLOR } from "./GraphView";
 
-type Tab = "backlinks" | "outgoing" | "tags" | "outline" | "graph";
+type Tab = "backlinks" | "outgoing" | "tags" | "outline";
 
 const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
   { id: "backlinks", label: "Backlinks", icon: <Link2 size={16} /> },
   { id: "outgoing", label: "Outgoing links", icon: <ArrowUpRight size={16} /> },
   { id: "tags", label: "Tags", icon: <Tag size={16} /> },
   { id: "outline", label: "Outline", icon: <ListTree size={16} /> },
-  { id: "graph", label: "Local graph", icon: <Waypoints size={16} /> },
 ];
 
 const TAB_KEY = "links-tab";
@@ -33,7 +30,7 @@ function Fold({ title, count, open = true, children }: { title: string; count?: 
   );
 }
 
-/** The right-hand panel beside a page, laid out like Obsidian's: one tab each for backlinks, outgoing links, tags, outline and the local graph. */
+/** The right-hand panel beside a page, laid out like Obsidian's: one tab each for backlinks, outgoing links, tags and the outline. */
 export function LinksPanel({ path }: { path: string }) {
   const docs = useStore((s) => s.docs);
   const open = useStore((s) => s.open);
@@ -42,7 +39,10 @@ export function LinksPanel({ path }: { path: string }) {
   const setHubFilter = useStore((s) => s.setHubFilter);
   const index = useLinkIndex();
   const appearances = useAppearances(true);
-  const [tab, setTabState] = useState<Tab>(() => (localStorage.getItem(TAB_KEY) as Tab) || "backlinks");
+  const [tab, setTabState] = useState<Tab>(() => {
+    const saved = localStorage.getItem(TAB_KEY) as Tab | null;
+    return saved && TABS.some((t) => t.id === saved) ? saved : "backlinks";
+  });
   const setTab = (t: Tab) => {
     localStorage.setItem(TAB_KEY, t);
     setTabState(t);
@@ -73,7 +73,7 @@ export function LinksPanel({ path }: { path: string }) {
   };
 
   const showTag = (t: string) => {
-    setHubFilter({ tag: t, tab: "list", everything: true });
+    setHubFilter({ tag: t, everything: true });
     open("Notes");
   };
 
@@ -216,12 +216,6 @@ export function LinksPanel({ path }: { path: string }) {
             <p className="lp-empty">No headings. Start a line with # to make one.</p>
           ))}
       </div>
-
-      {tab === "graph" && (
-        <div className="lp-graph">
-          <GraphPanel focus={path} compact />
-        </div>
-      )}
     </aside>
   );
 }

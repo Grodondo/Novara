@@ -286,7 +286,7 @@ export function DocumentEditor({ path }: { path: string }) {
             <div className="note-bar">
               <Crumbs reopen={!showToolbar} />
               <span className="note-actions">
-                <button className={`icon-btn small${linksPanel ? " on" : ""}`} onClick={toggleLinksPanel} title="Backlinks, tags, outline and graph" aria-label="Toggle connections panel" aria-pressed={linksPanel}>
+                <button className={`icon-btn small${linksPanel ? " on" : ""}`} onClick={toggleLinksPanel} title="Backlinks, tags and outline" aria-label="Toggle connections panel" aria-pressed={linksPanel}>
                   <PanelRight size={15} />
                 </button>
                 <button className={`icon-btn small${formatting ? " on" : ""}`} onClick={toggleFormatting} title="Show or hide the formatting bar" aria-label="Formatting bar" aria-pressed={formatting}>

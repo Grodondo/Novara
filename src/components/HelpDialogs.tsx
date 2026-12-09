@@ -60,7 +60,7 @@ export function AboutDialog() {
       <div className="about">
         <img src={logoUrl} alt="" width={50} height={64} />
         <div>
-          <h3>Book Writing App</h3>
+          <h3>Novara</h3>
           <p>A writing app for books that keeps everything on your computer. No account, no cloud.</p>
           <p className="muted small">Your book is a plain folder of files you can open in Windows Explorer, back up or put under version control. Open source under the Apache-2.0 license.</p>
         </div>

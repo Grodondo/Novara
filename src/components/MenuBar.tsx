@@ -100,13 +100,6 @@ function buildMenus(): { label: string; items: MenuEntry[] }[] {
         },
         { label: "Show sidebar", checked: s.sidebarOpen, shortcut: "Ctrl+Shift+\\", onSelect: s.toggleSidebar },
         { label: "Show connections panel", checked: s.linksPanel, onSelect: s.toggleLinksPanel },
-        {
-          label: "Graph view",
-          onSelect: () => {
-            s.setHubFilter({ tab: "graph", everything: true });
-            s.open("Notes");
-          },
-        },
         { label: "Go to…", shortcut: "Ctrl+O", separatorBefore: true, onSelect: () => s.openDialog({ kind: "switcher" }) },
       ],
     },

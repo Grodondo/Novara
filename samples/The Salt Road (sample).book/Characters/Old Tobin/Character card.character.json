@@ -1,0 +1,24 @@
+{
+  "name": "Old Tobin",
+  "aliases": [
+    "Tobin",
+    "the harbourmaster"
+  ],
+  "role": "Mentor",
+  "age": "71",
+  "summary": "Retired harbourmaster who keeps the tide tables in his head and the town's secrets in a biscuit tin.",
+  "appearance": "Stooped, white-whiskered, always wrapped in a blanket-coloured cardigan. Smells of pipe smoke and tar.",
+  "personality": "Gentle, rambling, much sharper than he lets on.",
+  "backstory": "Taught Elena's father to sail. Still blames himself for the night the boat did not come back.",
+  "notes": "Gives Elena the first clue, then pretends he forgot.",
+  "color": "#a8801f",
+  "highlight": true,
+  "image": "Portrait.svg",
+  "gallery": [],
+  "fields": [
+    {
+      "key": "Home",
+      "value": "The Harbour"
+    }
+  ]
+}

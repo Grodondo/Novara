@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { buildGraph, buildLinkIndex, type LinkIndex } from "./links";
+import { buildLinkIndex, type LinkIndex } from "./links";
 import { countMentions } from "./mentions";
 import { useStore } from "./store";
 import { htmlToText } from "./text";
@@ -13,7 +13,7 @@ export function useLinkIndex(): LinkIndex {
   return useMemo(() => buildLinkIndex({ tree, docs, characters, boards }), [tree, docs, characters, boards]);
 }
 
-/** Which characters are named in each document (for the "appears in" lines of the graph). */
+/** Which characters are named in each document (for "characters named here"). */
 export function useAppearances(enabled: boolean): Map<string, string[]> | undefined {
   const docs = useStore((s) => s.docs);
   const matcher = useStore((s) => s.matcher);
@@ -23,8 +23,4 @@ export function useAppearances(enabled: boolean): Map<string, string[]> | undefi
     for (const [path, html] of Object.entries(docs)) out.set(path, [...countMentions(htmlToText(html), matcher).keys()]);
     return out;
   }, [enabled, docs, matcher]);
-}
-
-export function useGraph(index: LinkIndex, appearances?: Map<string, string[]>, unresolved = false) {
-  return useMemo(() => buildGraph(index, appearances, { unresolved }), [index, appearances, unresolved]);
 }

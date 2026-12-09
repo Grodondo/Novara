@@ -303,9 +303,25 @@ input[type="color"] {
 .app-logo {
   width: 31px;
   height: 40px;
-  margin: 0 3px 0 0 !important;
+  margin: 0 !important;
   object-fit: contain;
   flex: none;
+}
+.logo-btn {
+  flex: none;
+  margin-right: 3px;
+  padding: 2px 4px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  line-height: 0;
+  cursor: pointer;
+}
+.logo-btn:hover {
+  background: var(--hover);
+}
+.titlebar > .app-logo {
+  margin: 0 3px 0 0 !important;
 }
 .wordmark {
   align-self: center;
@@ -1757,6 +1773,209 @@ body.dragging-item * {
   font-size: 11.5px;
   color: var(--muted);
 }
+.welcome-row,
+.welcome-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.library-tools button,
+.welcome-row button,
+.welcome-form-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* The library: books as a catalogue */
+.welcome.library {
+  place-items: start center;
+}
+.library-inner {
+  width: min(1120px, 100%);
+  padding: 40px 40px 64px;
+}
+.library-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+.library-head .welcome-title {
+  margin-bottom: 0;
+  font-size: 36px;
+}
+.library-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.library-search {
+  width: 200px;
+}
+.library-new {
+  max-width: 440px;
+  margin: 0 0 28px;
+  padding: 18px 20px;
+  background: var(--raise);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.shelf {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 190px);
+  justify-content: start;
+  gap: 32px 28px;
+}
+.book-card {
+  position: relative;
+}
+.book-open {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  width: 100%;
+  padding: 0;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.book-open:disabled {
+  cursor: default;
+}
+.book-open:hover:not(:disabled) {
+  background: transparent;
+}
+.book-cover {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  aspect-ratio: 3 / 4;
+  margin-bottom: 8px;
+  padding: 18px 16px 14px 24px;
+  border-radius: 4px 10px 10px 4px;
+  color: #fbf6ea;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 8px 18px rgba(0, 0, 0, 0.18);
+  transition: transform 0.15s, box-shadow 0.15s;
+  overflow: hidden;
+}
+.book-cover::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 9px;
+  background: rgba(0, 0, 0, 0.28);
+  box-shadow: 1px 0 0 rgba(255, 255, 255, 0.12);
+}
+.book-cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.14), transparent 45%, rgba(0, 0, 0, 0.16));
+  pointer-events: none;
+}
+.book-open:hover:not(:disabled) .book-cover {
+  transform: translateY(-4px);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25), 0 14px 26px rgba(0, 0, 0, 0.24);
+}
+.book-open:focus-visible .book-cover {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.book-cover-title {
+  font-family: var(--book);
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+}
+.book-cover-author {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+.book-name {
+  font-family: var(--book);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.book-meta {
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.book-path {
+  font-size: 11px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.book-actions {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.book-card:hover .book-actions,
+.book-card:focus-within .book-actions {
+  opacity: 1;
+}
+.book-actions .icon-btn {
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+}
+.book-actions .icon-btn:hover:not(:disabled) {
+  background: rgba(0, 0, 0, 0.78);
+  color: #fff;
+}
+.book-card.missing .book-cover {
+  background: var(--hover);
+  color: var(--muted);
+  box-shadow: none;
+  border: 1px dashed var(--line);
+}
+.book-card.missing .book-name,
+.book-card.missing .book-meta {
+  color: var(--muted);
+}
+.book-cover.blank {
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: transparent;
+  color: var(--muted);
+  box-shadow: none;
+  border: 2px dashed var(--line);
+  border-radius: 10px;
+}
+.book-cover.blank::before,
+.book-cover.blank::after {
+  display: none;
+}
+.book-card.new .book-open:hover .book-cover {
+  color: var(--accent);
+  border-color: var(--accent);
+  transform: none;
+}
 
 /* ---------- Status bar ---------- */
 .statusbar {
@@ -2071,198 +2290,6 @@ select {
 .lp-outline button:hover {
   color: var(--accent);
 }
-.lp-graph {
-  flex: 1;
-  min-height: 0;
-  margin: 8px 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--page);
-  overflow: hidden;
-}
-.links-panel:has(.lp-graph) .lp-scroll {
-  display: none;
-}
-.graph-canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-  cursor: grab;
-  touch-action: none;
-}
-
-/* The graph with its controls */
-.graph-panel {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-}
-.graph-empty {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  margin: 0;
-  padding: 24px;
-  text-align: center;
-  color: var(--muted);
-}
-.graph-tools {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.graph-tools .icon-btn {
-  background: color-mix(in srgb, var(--raise) 85%, transparent);
-  border: 1px solid var(--line);
-}
-.graph-depth {
-  display: inline-flex;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  overflow: hidden;
-  background: color-mix(in srgb, var(--raise) 85%, transparent);
-}
-.graph-depth button {
-  border: none;
-  border-radius: 0;
-  background: transparent;
-  padding: 0 9px;
-  height: 24px;
-  font-size: 12px;
-}
-.graph-depth button.on {
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-.graph-stats {
-  position: absolute;
-  left: 12px;
-  bottom: 8px;
-  color: var(--muted);
-  font-size: 11.5px;
-  pointer-events: none;
-}
-.graph-settings {
-  position: absolute;
-  top: 44px;
-  right: 8px;
-  bottom: 8px;
-  z-index: 3;
-  width: 250px;
-  overflow-y: auto;
-  padding: 4px 12px 12px;
-  background: color-mix(in srgb, var(--raise) 96%, transparent);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  box-shadow: var(--shadow);
-  font-size: 13px;
-}
-.graph-settings details {
-  border-bottom: 1px solid var(--line);
-  padding: 4px 0 10px;
-}
-.graph-settings summary {
-  padding: 6px 0;
-  font-weight: 600;
-  cursor: pointer;
-  list-style: none;
-  user-select: none;
-}
-.graph-settings summary::-webkit-details-marker {
-  display: none;
-}
-.graph-settings summary::before {
-  content: "›";
-  display: inline-block;
-  width: 14px;
-  color: var(--muted);
-  transition: transform 0.12s;
-}
-.graph-settings details[open] > summary::before {
-  transform: rotate(90deg);
-}
-.gs-search {
-  width: 100%;
-  margin: 2px 0 8px;
-}
-.gs-switch,
-.gs-slider,
-.gs-group {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 30px;
-  color: var(--ink-2);
-}
-.gs-switch {
-  justify-content: space-between;
-  position: relative;
-  cursor: pointer;
-}
-.gs-switch input {
-  position: absolute;
-  opacity: 0;
-  inset: 0;
-  cursor: pointer;
-}
-.gs-switch i {
-  width: 32px;
-  height: 18px;
-  border-radius: 999px;
-  background: var(--line);
-  position: relative;
-  transition: background 0.15s;
-  flex: none;
-}
-.gs-switch i::after {
-  content: "";
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-  transition: transform 0.15s;
-}
-.gs-switch input:checked + i {
-  background: var(--accent);
-}
-.gs-switch input:checked + i::after {
-  transform: translateX(14px);
-}
-.gs-switch input:focus-visible + i {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-.gs-slider {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 2px;
-  padding: 4px 0;
-}
-.gs-slider input {
-  width: 100%;
-  accent-color: var(--accent);
-}
-.gs-group i {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-}
-.gs-reset {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 12px;
-}
 .tag-chips {
   display: flex;
   flex-wrap: wrap;
@@ -2294,19 +2321,6 @@ select {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-}
-.hub.hub-graph {
-  max-width: none;
-  width: 100%;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-}
-.page-scroll.hub-full {
-  height: 100%;
-  padding: 20px 28px 24px;
-  display: flex;
-  flex-direction: column;
 }
 .hub-bar {
   display: flex;
@@ -2372,15 +2386,6 @@ select {
   display: flex;
   gap: 4px;
 }
-.graph-box {
-  flex: 1;
-  min-height: 320px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--page);
-  overflow: hidden;
-}
-
 /* Notes read like Obsidian pages: flat, readable width, interface font, no paper sheet. */
 .page.note {
   width: 100%;
@@ -3157,7 +3162,6 @@ select {
   display: block;
 }
 .welcome-open .sample-btn {
-  margin-left: 8px;
   border-color: var(--accent);
   color: var(--accent);
 }

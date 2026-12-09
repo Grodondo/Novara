@@ -48,7 +48,7 @@ function BookTitle() {
 export function TitleBar() {
   const meta = useStore((s) => s.meta);
   const saveState = useStore((s) => s.saveState);
-  const { openDialog } = useStore.getState();
+  const { openDialog, closeBook } = useStore.getState();
 
   // Ctrl+Shift+\ shows or hides the sidebar, Ctrl+O opens the quick switcher, from anywhere.
   useEffect(() => {
@@ -72,7 +72,9 @@ export function TitleBar() {
       <div className="titlebar" data-tauri-drag-region>
         {meta ? (
           <>
-            <img className="app-logo" src={logoUrl} alt="" draggable={false} data-tauri-drag-region />
+            <button className="logo-btn" onClick={() => void closeBook()} title="Back to your books" aria-label="Back to your books">
+              <img className="app-logo" src={logoUrl} alt="" draggable={false} />
+            </button>
             <div className="titleblock" data-tauri-drag-region>
               <div className="title-line" data-tauri-drag-region>
                 <BookTitle />
@@ -92,7 +94,7 @@ export function TitleBar() {
           <>
             <img className="app-logo" src={logoUrl} alt="" draggable={false} />
             <span className="wordmark" data-tauri-drag-region>
-              Book Writing App
+              Novara
             </span>
             <div className="titlebar-spacer" data-tauri-drag-region />
           </>

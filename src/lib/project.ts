@@ -2,7 +2,7 @@ import { marked } from "marked";
 import { fsApi, type ScanEntry } from "./api";
 import { countWords } from "./mentions";
 import { systemLanguageCode } from "./languages";
-import { SAMPLE_TITLE, sampleFiles } from "./sample";
+import { SAMPLE_FOLDER, SAMPLE_ROOT_FOLDERS, SAMPLE_TITLE, sampleFiles } from "./sample";
 import { htmlToText } from "./text";
 import { childrenOf, collect, fileNameFor, joinPath, kindOf, sanitizeName, titleOf, uniqueFileName, ROOT_FOLDERS } from "./tree";
 import type { Character, ProjectMeta, TreeNode } from "./types";
@@ -83,10 +83,10 @@ export async function createProject(parent: string, title: string, author: strin
 /** Writes the sample book into a new folder inside `parent`, never touching an existing one. */
 export async function createSampleProject(parent: string): Promise<string> {
   const base = parent.replace(/[\\/]+$/, "");
-  let root = `${base}/${SAMPLE_TITLE} (sample).book`;
+  let root = `${base}/${SAMPLE_FOLDER}`;
   for (let n = 2; await fsApi.exists(root, META_FILE); n++) root = `${base}/${SAMPLE_TITLE} (sample ${n}).book`;
-  for (const file of sampleFiles()) await fsApi.writeText(root, file.path, file.text);
-  await Promise.all(ROOT_FOLDERS.map((name) => fsApi.makeDir(root, name)));
+  for (const file of sampleFiles(new Date())) await fsApi.writeText(root, file.path, file.text);
+  await Promise.all(SAMPLE_ROOT_FOLDERS.map((name) => fsApi.makeDir(root, name)));
   return root;
 }
 

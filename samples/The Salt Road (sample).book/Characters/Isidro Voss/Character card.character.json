@@ -1,0 +1,29 @@
+{
+  "name": "Isidro Voss",
+  "aliases": [
+    "Captain Voss",
+    "Voss",
+    "the Captain"
+  ],
+  "role": "Antagonist",
+  "age": "54",
+  "summary": "Harbour captain and quiet owner of half the coast. Believes order is the only kindness.",
+  "appearance": "Tall, immaculate, a grey beard trimmed to a line. A silver whistle on a chain.",
+  "personality": "Courteous to everyone and indebted to no one. Never raises his voice; never forgets a favour.",
+  "backstory": "Once an honest customs officer. Learned that honest men are easy to replace.",
+  "notes": "Every character owes him something; see the note on debt.",
+  "color": "#a33b32",
+  "highlight": true,
+  "image": "Portrait.svg",
+  "gallery": [],
+  "fields": [
+    {
+      "key": "Home",
+      "value": "Fort Corvane"
+    },
+    {
+      "key": "Weakness",
+      "value": "His daughter's letters"
+    }
+  ]
+}

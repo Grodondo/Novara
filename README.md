@@ -1,4 +1,4 @@
-# Book Writing App
+# Novara
 
 A fast, **local-first, open-source** app for writing books. No cloud, no accounts, no telemetry: your book is a plain folder on your disk, and the app is a single `.exe` you double-click.
 
@@ -21,18 +21,19 @@ Built with **Tauri 2 (Rust) + React + TypeScript + TipTap + Typst**. Licensed un
 **Notes, places and research: everything connects (the Obsidian way)**
 - Type `[[` in any page to link to a note, character, place or image (`[[Name|shown text]]` works too). Links to things that do not exist yet are dashed; click one to create it. Hovering a link previews the page; clicking a character link fans out their details.
 - **Notes, Places and maps and Research pages look and read like Obsidian pages:** a flat, readable column in the interface font with no paper sheet or page breaks, and no formatting bar unless you ask for it (the **T** button; Markdown shortcuts such as `# `, `**bold**` and `- ` work as you type). Manuscript pages keep the Google Docs look.
-- The **right-hand panel** (panel button at the top of a note, or the link button on the manuscript toolbar, or View) has Obsidian's tabs: **Backlinks** (linked mentions with context, plus unlinked mentions with a one-click *Link* button), **Outgoing links** (with "not created yet" pages and the characters named in the page), **Tags**, **Outline** and a **Local graph** with a depth of 1 to 3.
-- The **graph** (Notes, Places and maps and Research hubs → Graph, or View → Graph view): hover a dot to light up its neighbours, drag dots, pan, zoom, double-click to frame everything, click to open. Labels fade in as you zoom. The settings drawer has Obsidian's four groups: **Filters** (search, existing pages only, pages with no links, where characters appear in scenes), **Groups** (show or hide each section, coloured), **Display** (arrows, text fade threshold, node size, link thickness) and **Forces** (centre, repel, link force, link distance). Missing pages can be shown as hollow dots; clicking one creates it.
-- The hubs also give search, tags, a list with excerpts and link counts, and a "Whole book" switch. Notes also has *Today's note* (daily notes).
+- The **right-hand panel** (panel button at the top of a note, or the link button on the manuscript toolbar, or View) has Obsidian's tabs: **Backlinks** (linked mentions with context, plus unlinked mentions with a one-click *Link* button), **Outgoing links** (with "not created yet" pages and the characters named in the page), **Tags** and **Outline**.
+- The hubs (Notes, Places and maps, Research) give search, tags, a list with excerpts and link counts, and a "Whole book" switch. Notes also has *Today's note* (daily notes). For the big picture, use a **canvas** (below).
 - Characters keep their own folder, card and radial view; the notes system links to them like any other page.
-- **Canvas** (Notes → New canvas, or File → New canvas): an infinite Obsidian-style board. Pan by dragging, zoom with the wheel, double-click to write a card, bring in pages, characters, maps and pictures from the bottom toolbar, and join cards with curved arrows by dragging from the dots on a card's sides (letting go on empty space starts a new card). Cards can be coloured and resized; page cards show the page's text live. Canvases are plain `.canvas.json` files and count as links in backlinks and the graph.
+- **Canvas** (Notes → New canvas, or File → New canvas): an infinite Obsidian-style board. Pan by dragging, zoom with the wheel, double-click to write a card, bring in pages, characters, maps and pictures from the bottom toolbar, and join cards with curved arrows by dragging from the dots on a card's sides (letting go on empty space starts a new card). Cards can be coloured and resized; page cards show the page's text live. Canvases are plain `.canvas.json` files and count as links in backlinks.
 - **Maps** (Places and maps → New map…, or right-click a folder → New map from image…): a World Anvil-style map. Drop pins (double-click the map or *Add pin*), drag them, give each a title, description, colour and a link to a page, and click a pin for its card with *Open*, *Edit* and *Delete*. A pin list lets you jump between pins. A map is a folder holding the image and a `Map.map.json` with the pins, so moving the folder keeps them together. The Places and maps hub shows all maps as a gallery.
 
 **Characters**
-- A character is a **folder** named after them, shown in the tree with a filled profile bust on a disc in their colour (never their portrait). Inside: a **Character card** (name, aliases, role, age, colour, summary, appearance, personality, backstory, custom facts, design gallery), any documents you add and their images. Replacing a portrait deletes the old picture.
+- A character is a **folder** named after them, shown in the tree with a filled profile bust on a disc in their colour (never their portrait). Inside: a **Character card** (name, aliases, role, age, colour, summary, appearance, personality, backstory, custom facts, design gallery), any documents you add and their images. Setting or replacing a portrait **renames the file to `Portrait`** and deletes the old picture (when you promote one of the other images, the old portrait moves to the other images instead).
 - **Click a character's name in the text** and their details fan out around it as cards joined by lines: portrait, any other images, role, aliases, summary, facts, where they appear. **Click a picture to enlarge it** (zoom, drag to look around, arrow keys to flip through their pictures; small pictures are scaled up to fit the window) and **click the name to rename the character** right there. Clicking the name or portrait does not leave your document; the "Open character card" button does. Ctrl/Cmd+click on a name also opens the card.
 
-**Try it out:** on the start screen, *Try the sample book…* creates "The Salt Road", a made-up book with six characters, scenes, linked notes, a pinned map, research and a canvas.
+**Try it out:** on the start screen, *Sample book* creates "The Salt Road", a made-up book with six characters, scenes, linked notes, a pinned map, research and a canvas. The same book is kept in this repository under [samples/](samples/) (regenerate it with `npm run sample`; a test fails if it drifts out of date).
+
+**Your library:** the start screen is a catalogue of your books, newest first, each with a cover, author, word count and when you last opened it. Click a book to open it, or its gear to open it straight into the book's settings; the ✕ takes it off the list without touching the files. Books whose folder has gone are shown dimmed. With no books yet, the screen is about beginning your first one. The logo at the top left always takes you back to the library.
 
 **Themes** (View → Theme): White, Warm yellow, Sage, Dark, Midnight, or match the system, plus accent colours.
 
@@ -67,7 +68,7 @@ File names are the titles you see. Each folder's `.order.json` keeps your manual
 
 ## Branding
 
-Put your own logo and program icon in [branding/](branding): `logo.svg` (top-left of the app) and `app-icon.png`, then run `npm run icons`. See [branding/README.md](branding/README.md).
+Put your own artwork in [branding/](branding): `icon.png` (the program icon; it can be taller than wide) and `logo.png` (the small logo at the top left, which also takes you back to the library), then run `npm run icons`. See [branding/README.md](branding/README.md).
 
 ## Development
 
@@ -78,8 +79,9 @@ npm install
 npm run tauri dev      # run the desktop app
 npm test               # frontend unit tests
 npm run build          # typecheck + production frontend build
+npm run sample         # regenerate samples/ (the sample book kept in the repository)
 cargo test --manifest-path src-tauri/Cargo.toml   # backend tests (includes a real PDF typeset)
-npm run tauri build -- --no-bundle                # standalone exe: src-tauri/target/release/book-writing-app.exe
+npm run tauri build -- --no-bundle                # standalone exe: src-tauri/target/release/novara.exe
 npm run tauri build    # installers
 ```
 

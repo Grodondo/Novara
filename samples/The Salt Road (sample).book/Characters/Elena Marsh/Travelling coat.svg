@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 520" width="400" height="520">
+  <rect width="400" height="520" fill="#f4ecd8"/>
+  <g fill="none" stroke="#2b2620" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="200" cy="80" r="40" fill="#e8c4a0"/>
+    <path d="M150 130l-40 40 20 150h40l10 160h40l10-160h40l20-150-40-40-50 20z" fill="#2f5d8a"/>
+    <path d="M150 130c20 30 80 30 100 0M180 320h40M150 170l-30 120M250 170l30 120"/>
+  </g>
+  <text x="200" y="500" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="20" fill="#5b5447">Travelling coat, front</text>
+</svg>

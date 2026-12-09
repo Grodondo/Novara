@@ -84,7 +84,7 @@ export function parseMap(text: string | undefined): MapData {
   }
 }
 
-/** Names of pages a canvas or map points at, for backlinks and the graph. */
+/** Names of pages a canvas or map points at, for backlinks. */
 export function boardLinks(kind: "canvas" | "map", text: string | undefined): string[] {
   const found = new Set<string>();
   if (kind === "canvas") {

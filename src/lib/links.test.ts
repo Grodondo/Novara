@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildGraph, buildLinkIndex, excerptAround, extractHeadings, extractLinks, extractTags, filterGraph, localGraph, sectionOf, unlinkedMentions } from "./links";
+import { buildLinkIndex, excerptAround, extractHeadings, extractLinks, extractTags, sectionOf, unlinkedMentions } from "./links";
 import type { Character, TreeNode } from "./types";
 
 const doc = (path: string): TreeNode => ({ path, name: path.split("/").pop()! + ".html", title: path.split("/").pop()!, kind: "document" });
@@ -60,47 +60,14 @@ describe("link index", () => {
     expect(unlinkedMentions(index, docs, "Places/The Harbour", "The Harbour")).toEqual(["Notes/Timeline"]);
   });
 
-  it("builds a graph, optionally with character appearances", () => {
-    const graph = buildGraph(index);
-    expect(graph.edges.some((e) => e.source === "Notes/Plot ideas" && e.target === "Places/The Harbour")).toBe(true);
-    expect(graph.nodes.find((n) => n.id === "Notes/Timeline")?.degree).toBe(0);
-    const withAppearances = buildGraph(index, new Map([["Notes/Timeline", ["Characters/Elena Marsh/Character card"]]]));
-    expect(withAppearances.edges.find((e) => e.kind === "appears")).toBeTruthy();
-  });
-
   it("excerpts around a word", () => {
     expect(excerptAround("The quick brown fox jumps over the lazy dog".repeat(3), "lazy", 10)).toContain("lazy");
   });
 
-  it("lists headings and cuts a local graph", () => {
+  it("lists headings in order", () => {
     expect(extractHeadings("<h1>One</h1><p>x</p><h2>Two <em>b</em></h2><h3></h3>")).toEqual([
       { level: 1, text: "One" },
       { level: 2, text: "Two b" },
     ]);
-    const local = localGraph(buildGraph(index), "Places/The Harbour", 1);
-    expect(local.nodes.map((n) => n.id)).toContain("Notes/Plot ideas");
-    expect(local.nodes.map((n) => n.id)).not.toContain("Notes/Timeline");
-  });
-
-  it("steps outward one link at a time in a local graph", () => {
-    const chain = { nodes: ["a", "b", "c", "d"].map((id) => ({ id, label: id, section: "notes" as const, degree: 1 })), edges: [
-      { source: "a", target: "b", kind: "link" as const },
-      { source: "b", target: "c", kind: "link" as const },
-      { source: "c", target: "d", kind: "link" as const },
-    ] };
-    expect(localGraph(chain, "a", 1).nodes.map((n) => n.id)).toEqual(["a", "b"]);
-    expect(localGraph(chain, "a", 2).nodes.map((n) => n.id)).toEqual(["a", "b", "c"]);
-  });
-
-  it("adds ghost nodes for missing pages and filters with honest sizes", () => {
-    const withGhosts = buildGraph(index, undefined, { unresolved: true });
-    const ghost = withGhosts.nodes.find((n) => n.ghost);
-    expect(ghost?.label).toBe("Missing page");
-    expect(withGhosts.edges.some((e) => e.source === "Manuscript/Scene 1" && e.target === ghost?.id)).toBe(true);
-    expect(buildGraph(index).nodes.some((n) => n.ghost)).toBe(false);
-
-    const noScene = filterGraph(withGhosts, (n) => n.id !== "Manuscript/Scene 1");
-    expect(noScene.nodes.find((n) => n.ghost)?.degree).toBe(0);
-    expect(filterGraph(withGhosts, () => true, true).nodes.some((n) => n.id === "Notes/Timeline")).toBe(false);
   });
 });

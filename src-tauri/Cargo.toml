@@ -1,12 +1,12 @@
 [package]
-name = "book-writing-app"
+name = "novara"
 version = "0.1.0"
-description = "A local-first, open-source book writing app."
+description = "Novara: a local-first, open-source book writing app."
 edition = "2021"
 license = "Apache-2.0"
 
 [lib]
-name = "book_writing_app_lib"
+name = "novara_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

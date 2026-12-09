@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "image": "Salt Coast.svg",
+  "pins": [
+    {
+      "id": "pin-harbour",
+      "x": 0.26,
+      "y": 0.67,
+      "title": "The Harbour",
+      "text": "Where the bell rings six. Saltmere’s quay and the start of the story.",
+      "target": "The Harbour",
+      "color": "#3b82c4"
+    },
+    {
+      "id": "pin-mill",
+      "x": 0.42,
+      "y": 0.5,
+      "title": "The Old Mill",
+      "text": "Mara Quill’s hideout above the Thornwood.",
+      "target": "The Old Mill",
+      "color": "#2f9e6b"
+    },
+    {
+      "id": "pin-lantern",
+      "x": 0.725,
+      "y": 0.22,
+      "title": "Lantern Reach",
+      "text": "A lighthouse and a monastery of lantern-keepers.",
+      "target": "Lantern Reach",
+      "color": "#d68b1f"
+    },
+    {
+      "id": "pin-pans",
+      "x": 0.38,
+      "y": 0.8,
+      "title": "The Salt Pans",
+      "text": "Shallow clay pans where Elena has worked since she was nine.",
+      "target": "The Salt Pans",
+      "color": "#3b82c4"
+    },
+    {
+      "id": "pin-fort",
+      "x": 0.6,
+      "y": 0.36,
+      "title": "Fort Corvane",
+      "text": "Captain Voss’s fortress. The Salt Road runs around its back.",
+      "target": "Fort Corvane",
+      "color": "#c0392b"
+    },
+    {
+      "id": "pin-gull",
+      "x": 0.84,
+      "y": 0.58,
+      "title": "Gullhaven",
+      "text": "Where the road may end. Unknown.",
+      "target": "Gullhaven",
+      "color": "#8e5cc7"
+    }
+  ]
+}

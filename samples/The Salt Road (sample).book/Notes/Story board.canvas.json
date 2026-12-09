@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "view": {
+    "x": 0,
+    "y": 0,
+    "k": 1
+  },
+  "cards": [
+    {
+      "id": "c-ledger",
+      "kind": "text",
+      "x": -520,
+      "y": -250,
+      "w": 260,
+      "h": 130,
+      "text": "ACT 1: A ledger arrives on a drifting boat.\nWho wants it found?",
+      "color": "#d68b1f"
+    },
+    {
+      "id": "c-elena",
+      "kind": "page",
+      "x": -170,
+      "y": -280,
+      "w": 270,
+      "h": 190,
+      "target": "Elena Marsh"
+    },
+    {
+      "id": "c-voss",
+      "kind": "page",
+      "x": 220,
+      "y": -280,
+      "w": 270,
+      "h": 190,
+      "target": "Isidro Voss"
+    },
+    {
+      "id": "c-map",
+      "kind": "image",
+      "x": -170,
+      "y": 40,
+      "w": 420,
+      "h": 270,
+      "target": "Salt Coast.svg"
+    },
+    {
+      "id": "c-plot",
+      "kind": "page",
+      "x": 330,
+      "y": 20,
+      "w": 300,
+      "h": 230,
+      "target": "Plot outline"
+    },
+    {
+      "id": "c-q",
+      "kind": "text",
+      "x": 700,
+      "y": -250,
+      "w": 240,
+      "h": 120,
+      "text": "Open question: where does the Salt Road end? See [[Gullhaven]].",
+      "color": "#8e5cc7"
+    },
+    {
+      "id": "c-mara",
+      "kind": "page",
+      "x": -520,
+      "y": 60,
+      "w": 270,
+      "h": 190,
+      "target": "Mara Quill"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "c-ledger",
+      "to": "c-elena"
+    },
+    {
+      "id": "e2",
+      "from": "c-elena",
+      "to": "c-voss"
+    },
+    {
+      "id": "e3",
+      "from": "c-elena",
+      "to": "c-map"
+    },
+    {
+      "id": "e4",
+      "from": "c-voss",
+      "to": "c-plot"
+    },
+    {
+      "id": "e5",
+      "from": "c-mara",
+      "to": "c-map"
+    },
+    {
+      "id": "e6",
+      "from": "c-plot",
+      "to": "c-q"
+    }
+  ]
+}

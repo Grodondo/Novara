@@ -1,6 +1,26 @@
-node_modules
-dist
-src-tauri/target
-src-tauri/gen
+# Dependencies and build output
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+
+# Logs, caches, local tooling
 *.log
+*.tsbuildinfo
+.vite/
+.playwright-mcp/
+.tmp-*
+.env
+.env.*
+
+# Operating system and editor leftovers
 .DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+*.swp
+
+# Books you write while testing are not part of the project.
+# The sample book in samples/ is kept on purpose (run `npm run sample` to regenerate it).
+*.book/
+!samples/**/*.book/
