@@ -336,10 +336,10 @@ export const useStore = create<State>((set, get) => {
       let node = findNode(get().tree, path);
       if (!node) return;
       const current = get().view;
-      // A map folder (map file + image) opens the map itself.
-      const inside = node.kind === "folder" ? mapOf(node) : undefined;
+      // A map folder opens the map, and a character folder opens that character's card.
+      const inside = node.kind === "folder" ? (mapOf(node) ?? cardOf(node)) : undefined;
       if (inside) {
-        if (current.kind === "map" && current.path === inside.path) {
+        if ((current.kind === "map" || current.kind === "character") && current.path === inside.path) {
           get().toggle(path);
           return;
         }

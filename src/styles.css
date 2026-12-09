@@ -1499,6 +1499,138 @@ body.dragging-item * {
   margin: 0;
 }
 
+/* ---------- Character cards ---------- */
+.crumbs + .eyebrow {
+  margin-top: 34px;
+}
+.folder-subhead {
+  margin: 28px 0 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.char-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 22px;
+}
+.char-tile {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  text-align: left;
+  background: var(--raise);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--tile-color, var(--accent));
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.char-tile:hover:not(:disabled) {
+  background: var(--raise);
+  transform: translateY(-3px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.16);
+}
+.char-tile-art {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 4.4;
+  background: color-mix(in srgb, var(--tile-color, var(--accent)) 20%, var(--raise));
+  overflow: hidden;
+}
+.char-tile-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.char-tile-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px 14px;
+  flex: 1;
+}
+.char-tile-body strong {
+  font-family: var(--book);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--ink);
+}
+.char-tile-body small {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.char-tile-summary {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+.char-tile-aliases {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+.char-tile-aliases em {
+  padding: 0 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tile-color, var(--accent)) 16%, transparent);
+  font-style: normal;
+  font-size: 11.5px;
+  color: var(--ink-2);
+}
+.char-tile-foot {
+  margin-top: auto;
+  padding-top: 8px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.char-groups {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+}
+.char-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: 12px 14px;
+  background: var(--raise);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.char-group:hover:not(:disabled) {
+  background: var(--raise);
+  border-color: var(--accent);
+}
+.char-group strong {
+  font-family: var(--book);
+  font-size: 16px;
+}
+.char-group small {
+  color: var(--muted);
+}
+
 /* ---------- Folder page ---------- */
 .page-scroll {
   padding: 48px 32px 64px;
@@ -1506,6 +1638,9 @@ body.dragging-item * {
 .folder-page {
   max-width: 720px;
   margin: 0 auto;
+}
+.folder-page.wide {
+  max-width: 1040px;
 }
 .folder-title {
   margin: 4px 0 2px;
