@@ -26,6 +26,7 @@ Built with **Tauri 2 (Rust) + React + TypeScript + TipTap + Typst**. Licensed un
 - The hubs (Notes, Places and maps, Research) give search, tags, a list with excerpts and link counts, and a "Whole book" switch. Notes also has *Today's note* (daily notes). For the big picture, use a **canvas** (below).
 - Characters keep their own folder, card and radial view; the notes system links to them like any other page.
 - **Canvas** (Notes → New canvas, or File → New canvas): an infinite Obsidian-style board. Pan by dragging, zoom with the wheel, double-click to write a card, bring in pages, characters, maps and pictures from the bottom toolbar, and join cards with curved arrows by dragging from the dots on a card's sides (letting go on empty space starts a new card). Cards can be coloured and resized; page cards show the page's text live. Canvases are plain `.canvas.json` files and count as links in backlinks.
+- **Book overview** (View → Book overview, `Ctrl+Shift+O`, or the network icon at the top of the sidebar): the global canvas. It fills itself with every character, chapter, scene, place, map, note, canvas and research page, grouped in bands, and draws the links between them (`[[links]]`, character names and aliases in scenes, canvas cards, map pins). Hover a card to light up what it connects to, including the characters who appear in a scene. Click to open, drag to arrange (positions are remembered in a hidden `.overview.json`), filter by section or search, switch the lines off, or *Tidy up* to start over. New pages appear by themselves, so there is nothing to maintain.
 - **Maps** (Places and maps → New map…, or right-click a folder → New map from image…): a World Anvil-style map. Drop pins (double-click the map or *Add pin*), drag them, give each a title, description, colour and a link to a page, and click a pin for its card with *Open*, *Edit* and *Delete*. A pin can also carry **pictures** (optional): add them in the pin's *Edit* form and they appear in its card when you click that spot on the map; click one to enlarge it. A pin list lets you jump between pins. A map is a folder holding the image and a `Map.map.json` with the pins, so moving the folder keeps them together. The Places and maps hub shows all maps as a gallery.
 
 **Characters**
@@ -84,8 +85,12 @@ npm run build          # typecheck + production frontend build
 npm run sample         # regenerate samples/ (the sample book kept in the repository)
 cargo test --manifest-path src-tauri/Cargo.toml   # backend tests (includes a real PDF typeset)
 npm run tauri build -- --no-bundle                # standalone exe: src-tauri/target/release/novara.exe
+npm run exe            # rebuild the exe with the latest code (closes a running Novara first) and launch it
+npm run exe -- --no-launch   # same, without launching
 npm run tauri build    # installers
 ```
+
+The exe embeds the interface at build time, so it only shows new changes after it is rebuilt: run `npm run exe` after changing code.
 
 To look at the PDF layout while developing, write the Typst source with `BOOK_TYP_OUT=<dir> npm test`, then typeset it with `BOOK_TYP_DIR=<dir> cargo test compiles_generated_books -- --ignored`.
 

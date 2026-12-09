@@ -3477,6 +3477,241 @@ select {
   color: var(--accent);
 }
 
+/* ---------- Book overview: the whole book on one canvas ---------- */
+.sidebar-header-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.overview {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  background-color: var(--page);
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--ink) 16%, transparent) 1.3px, transparent 1.6px);
+}
+.ov-world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+.ov-band {
+  position: absolute;
+  height: 0;
+  border-top: 2px solid color-mix(in srgb, var(--band) 55%, transparent);
+  pointer-events: none;
+}
+.ov-band span {
+  position: absolute;
+  top: -30px;
+  left: 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--band);
+}
+.ov-edges {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.ov-edge {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.6;
+  opacity: 0.42;
+}
+.ov-edge.appears {
+  stroke-dasharray: 5 5;
+}
+.ov-edge.hot {
+  stroke: var(--accent);
+  stroke-width: 2.6;
+  opacity: 0.95;
+}
+.ov-edge.faded {
+  opacity: 0.05;
+}
+.ov-card {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 9px 12px 8px 14px;
+  overflow: hidden;
+  background: var(--raise);
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--stripe);
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+  cursor: pointer;
+  transition: opacity 0.12s, box-shadow 0.12s;
+}
+.ov-card.focus,
+.ov-card:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--accent), 0 6px 18px rgba(0, 0, 0, 0.2);
+  z-index: 2;
+}
+.ov-card.dim {
+  opacity: 0.2;
+}
+.ov-card-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.ov-card strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--book);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--ink);
+}
+.ov-card small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.ov-card p {
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--ink-2);
+}
+.ov-chapter {
+  justify-content: center;
+  background: color-mix(in srgb, var(--stripe) 14%, var(--raise));
+}
+.ov-chapter strong {
+  font-size: 16px;
+}
+.ov-dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: auto;
+}
+.ov-dots i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.18);
+}
+.ov-top,
+.ov-tools,
+.ov-zoom,
+.ov-hint {
+  position: absolute;
+  z-index: 6;
+  cursor: default;
+}
+.ov-top {
+  top: 12px;
+  left: 14px;
+  display: flex;
+  align-items: center;
+  padding: 2px 14px 2px 4px;
+  background: color-mix(in srgb, var(--raise) 94%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+.ov-top strong {
+  font-size: 13px;
+}
+.ov-tools {
+  top: 12px;
+  right: 14px;
+  left: 210px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+.ov-tools > * {
+  pointer-events: auto;
+}
+.ov-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  height: 28px;
+  background: var(--raise);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+}
+.ov-search input {
+  width: 130px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  outline: none;
+  color: var(--ink);
+}
+.ov-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--raise);
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.ov-pill.on {
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+.ov-pill i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  opacity: 0.4;
+}
+.ov-pill.on i {
+  opacity: 1;
+}
+.ov-pill span {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.ov-zoom {
+  right: 14px;
+  bottom: 44px;
+}
+.ov-hint {
+  left: 14px;
+  bottom: 12px;
+  margin: 0;
+  padding: 4px 12px;
+  font-size: 12px;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--raise) 90%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+
 /* Go to… */
 .modal-backdrop.top {
   place-items: start center;

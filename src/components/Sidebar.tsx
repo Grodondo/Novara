@@ -1,4 +1,4 @@
-import { PanelLeftClose } from "lucide-react";
+import { Network, PanelLeftClose } from "lucide-react";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { pickImage } from "../lib/api";
 import { useStore } from "../lib/store";
@@ -136,7 +136,7 @@ export function Sidebar() {
   const words = useStore((s) => s.words);
   const view = useStore((s) => s.view);
   const width = useStore((s) => s.sidebarWidth);
-  const { createItem, createCharacter, createCanvas, createMap, addImage, setRenaming, remove, move, setSidebarWidth, toggle, toggleSidebar } = useStore.getState();
+  const { createItem, createCharacter, createCanvas, createMap, addImage, setRenaming, remove, move, setSidebarWidth, toggle, toggleSidebar, openOverview } = useStore.getState();
 
   const totals = useMemo(() => totalsByPath(tree, words), [tree, words]);
   const [menu, setMenu] = useState<{ x: number; y: number; path: string } | null>(null);
@@ -290,7 +290,7 @@ export function Sidebar() {
       style={{ width }}
       tabIndex={0}
       onKeyDown={(e) => {
-        if (e.target instanceof HTMLInputElement || view.kind === "none") return;
+        if (e.target instanceof HTMLInputElement ||         view.kind === "none" || view.kind === "overview") return;
         if (e.key === "F2" && !isRootFolder(view.path)) setRenaming(view.path);
         if (e.key === "Delete") void remove(view.path);
       }}
@@ -304,9 +304,14 @@ export function Sidebar() {
     >
       <div className="sidebar-header">
         <span className="sidebar-title">{bookTitle || "Book"}</span>
-        <button className="icon-btn small" onClick={toggleSidebar} title="Hide the sidebar (Ctrl+Shift+\)" aria-label="Hide sidebar">
-          <PanelLeftClose size={17} strokeWidth={1.9} />
-        </button>
+        <span className="sidebar-header-tools">
+          <button className="icon-btn small" onClick={openOverview} title="Book overview: everything on one canvas (Ctrl+Shift+O)" aria-label="Book overview">
+            <Network size={16} strokeWidth={1.9} />
+          </button>
+          <button className="icon-btn small" onClick={toggleSidebar} title="Hide the sidebar (Ctrl+Shift+\)" aria-label="Hide sidebar">
+            <PanelLeftClose size={17} strokeWidth={1.9} />
+          </button>
+        </span>
       </div>
       <ul className="tree root-tree" role="tree" ref={listRef}>
         {tree.map((node) => (

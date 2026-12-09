@@ -107,6 +107,9 @@ export interface Character {
 
 export type View =
   | { kind: "none" }
-  | { kind: "document" | "character" | "folder" | "image" | "canvas" | "map"; path: string };
+  /** The whole-book overview has no file; its path is a placeholder. */
+  | { kind: "document" | "character" | "folder" | "image" | "canvas" | "map" | "overview"; path: string };
+
+export const OVERVIEW_PATH = "@overview";
 
 export type { ThemeMode } from "./themes";

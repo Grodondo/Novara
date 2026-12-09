@@ -28,7 +28,7 @@ import {
 import { fsApi } from "./api";
 import { emptyCanvas, type MapData } from "./boards";
 import { rememberBook, updateBook } from "./library";
-import type { Character, NodeKind, ProjectMeta, ThemeMode, TreeNode, View } from "./types";
+import { OVERVIEW_PATH, type Character, type NodeKind, type ProjectMeta, type ThemeMode, type TreeNode, type View } from "./types";
 
 const CLICK_KEY = "click-names-opens-character";
 const SIDEBAR_KEY = "sidebar-width";
@@ -122,6 +122,7 @@ interface State {
   showRadial: (radial: Radial | null) => void;
   notify: (message: string) => void;
   open: (path: string) => void;
+  openOverview: () => void;
   goBack: () => void;
   toggle: (path: string) => void;
   setRenaming: (path: string | null) => void;
@@ -368,12 +369,17 @@ export const useStore = create<State>((set, get) => {
       const remaining = [...history];
       while (remaining.length) {
         const previous = remaining.pop()!;
-        if (previous.kind === "none" || findNode(tree, previous.path)) {
+        if (previous.kind === "none" || previous.kind === "overview" || findNode(tree, previous.path)) {
           set({ view: previous, history: remaining });
           return;
         }
       }
       set({ history: [] });
+    },
+
+    openOverview: () => {
+      if (get().view.kind === "overview") return;
+      set((s) => ({ view: { kind: "overview", path: OVERVIEW_PATH }, history: s.view.kind === "none" ? s.history : [...s.history, s.view].slice(-30) }));
     },
 
     toggle: (path) => {

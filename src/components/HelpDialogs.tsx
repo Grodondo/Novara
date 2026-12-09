@@ -22,6 +22,7 @@ const SHORTCUTS: [string, [string, string][]][] = [
       ["Show or hide the sidebar", "Ctrl+Shift+\\"],
       ["Clear formatting (back to default text)", "Ctrl+\\"],
       ["Open any note, scene or character", "Ctrl+O"],
+      ["Book overview: everything on one canvas", "Ctrl+Shift+O"],
       ["Link to another note or character", "Type [["],
       ["Rename the selected item", "F2"],
       ["Delete the selected item", "Delete"],

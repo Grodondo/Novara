@@ -52,6 +52,7 @@ Local-only (no network by default) · one self-contained `.exe` · open plain-fi
 6. **Character folders and radial reveal** ✅
 6b. **Notes system** ✅ wikilinks, connections panel, Notes/Places/Research hubs, quick switcher, daily notes
 6c. **Canvas, maps, sample book** ✅ Obsidian-style canvas, World Anvil-style pinned maps, enlargeable pictures and in-place rename on the radial card
+6d. **Book overview** ✅ automatic global canvas (`src/lib/overview.ts`, `src/components/OverviewView.tsx`): every page as a card in bands, links and character appearances as lines, hover to trace connections, arrangement saved in `.overview.json`. `npm run exe` rebuilds the exe.
 7. Next: real-app pass of PDF preview and export; then corkboard, snapshots (File → Version history), project-wide search (Edit → Find), goals, import. Maps could still gain pin layers, distance measuring and a drawn-route tool. Research and maps still to deepen: source/property fields on research pages, map pins linked to places.
    - Places reserved in the Docs-like UI: Edit → Find, File → Version history, View → Corkboard/Outline, a right-hand panel for comments and notes
 8. Addons: plugin API, MCP client, sample translation addon

@@ -101,7 +101,8 @@ function buildMenus(): { label: string; items: MenuEntry[] }[] {
         },
         { label: "Show sidebar", checked: s.sidebarOpen, shortcut: "Ctrl+Shift+\\", onSelect: s.toggleSidebar },
         { label: "Show connections panel", checked: s.linksPanel, onSelect: s.toggleLinksPanel },
-        { label: "Go to…", shortcut: "Ctrl+O", separatorBefore: true, onSelect: () => s.openDialog({ kind: "switcher" }) },
+        { label: "Book overview", shortcut: "Ctrl+Shift+O", separatorBefore: true, checked: s.view.kind === "overview", onSelect: s.openOverview },
+        { label: "Go to…", shortcut: "Ctrl+O", onSelect: () => s.openDialog({ kind: "switcher" }) },
       ],
     },
     {

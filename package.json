@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit",
     "icons": "tauri icon branding/icon.png --fit contain",
     "sample": "node scripts/export-sample.mjs",
+    "exe": "node scripts/build-exe.mjs",
     "tauri": "tauri"
   },
   "devDependencies": {
