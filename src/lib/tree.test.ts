@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { planMove, rebase, sanitizeName, totalsByPath, uniqueTitle } from "./tree";
+import { cardOf, kindOf, planMove, rebase, sanitizeName, titleOf, totalsByPath, uniqueFileName, uniqueTitle } from "./tree";
 import type { TreeNode } from "./types";
 
-const doc = (path: string): TreeNode => ({ path, name: path.split("/").pop()! + ".md", title: path, kind: "document" });
+const doc = (path: string): TreeNode => ({ path, name: path.split("/").pop()! + ".html", title: path, kind: "document" });
 const folder = (path: string, children: TreeNode[] = []): TreeNode => ({
   path,
   name: path.split("/").pop()!,
@@ -16,15 +16,33 @@ const tree = (): TreeNode[] => [
   folder("Notes", [doc("Notes/n1")]),
 ];
 
+describe("tree helpers", () => {
+  it("recognises documents, cards and images by file name", () => {
+    expect(kindOf("Scene.html", false)).toBe("document");
+    expect(kindOf("Character card.character.json", false)).toBe("character");
+    expect(kindOf("Portrait.PNG", false)).toBe("image");
+    expect(kindOf("notes.txt", false)).toBeNull();
+    expect(titleOf("Scene.html", "document")).toBe("Scene");
+    expect(titleOf("Portrait.png", "image")).toBe("Portrait.png");
+  });
+
+  it("finds a character folder's card and avoids file name clashes", () => {
+    const folderNode = folder("Characters/Elena", [{ path: "Characters/Elena/Character card", name: "Character card.character.json", title: "Character card", kind: "character" }]);
+    expect(cardOf(folderNode)?.name).toBe("Character card.character.json");
+    expect(uniqueFileName([{ ...doc("x"), name: "Portrait.png" }], "portrait.PNG")).toBe("portrait 2.PNG");
+    expect(uniqueFileName([], "a.png")).toBe("a.png");
+  });
+});
+
 describe("planMove", () => {
   it("reorders within the same folder", () => {
     const plan = planMove(tree(), "Manuscript/Ch1/s2", "Manuscript/Ch1/s1", "before");
-    expect(plan).toEqual({ destFolder: "Manuscript/Ch1", order: ["s2.md", "s1.md"] });
+    expect(plan).toEqual({ destFolder: "Manuscript/Ch1", order: ["s2.html", "s1.html"] });
   });
 
   it("moves into another folder", () => {
     const plan = planMove(tree(), "Notes/n1", "Manuscript/Ch2", "inside");
-    expect(plan).toEqual({ destFolder: "Manuscript/Ch2", order: ["n1.md"] });
+    expect(plan).toEqual({ destFolder: "Manuscript/Ch2", order: ["n1.html"] });
   });
 
   it("refuses invalid drops", () => {
@@ -43,8 +61,8 @@ describe("planMove", () => {
 
 describe("helpers", () => {
   it("rebases paths under a renamed folder", () => {
-    expect(rebase("A/B/c.md", "A/B", "A/X")).toBe("A/X/c.md");
-    expect(rebase("A/Bb/c.md", "A/B", "A/X")).toBe("A/Bb/c.md");
+    expect(rebase("A/B/c.html", "A/B", "A/X")).toBe("A/X/c.html");
+    expect(rebase("A/Bb/c.html", "A/B", "A/X")).toBe("A/Bb/c.html");
   });
 
   it("creates unique titles and sanitizes names", () => {

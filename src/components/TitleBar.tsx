@@ -1,6 +1,6 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useStore } from "../lib/store";
-import { findNode } from "../lib/tree";
+import { MenuBar } from "./MenuBar";
 
 const isMac = navigator.userAgent.includes("Mac");
 
@@ -12,36 +12,6 @@ function windowAction(action: "minimize" | "toggleMaximize" | "close") {
   } catch {
     /* not running inside the desktop shell */
   }
-}
-
-function Breadcrumbs() {
-  const tree = useStore((s) => s.tree);
-  const view = useStore((s) => s.view);
-  const open = useStore((s) => s.open);
-  if (view.kind === "none") return null;
-
-  const parts = view.path.split("/");
-  return (
-    <nav className="crumbs" aria-label="Location" data-tauri-drag-region>
-      {parts.map((_, i) => {
-        const path = parts.slice(0, i + 1).join("/");
-        const node = findNode(tree, path);
-        const last = i === parts.length - 1;
-        return (
-          <span key={path} className="crumb-wrap" data-tauri-drag-region>
-            {last || !node ? (
-              <span className="crumb current">{node?.title ?? path}</span>
-            ) : (
-              <button className="crumb" onClick={() => open(path)}>
-                {node.title}
-              </button>
-            )}
-            {!last && <span className="crumb-sep" data-tauri-drag-region>/</span>}
-          </span>
-        );
-      })}
-    </nav>
-  );
 }
 
 export function TitleBar() {
@@ -57,6 +27,7 @@ export function TitleBar() {
             <button className="titlebar-book" onClick={() => void closeBook()} title="Close this book">
               {meta.title}
             </button>
+            <MenuBar />
             <button className="titlebar-back" onClick={goBack} disabled={!canGoBack}>
               Back
             </button>
@@ -67,17 +38,12 @@ export function TitleBar() {
           </span>
         )}
       </div>
-      <Breadcrumbs />
+      <div className="titlebar-spacer" data-tauri-drag-region />
       <div className="titlebar-right" data-tauri-drag-region>
         {meta && (
-          <>
-            <button className="titlebar-action" onClick={() => openDialog({ kind: "export" })}>
-              Export
-            </button>
-            <button className="titlebar-action" onClick={() => openDialog({ kind: "settings", tab: "details" })}>
-              Settings
-            </button>
-          </>
+          <button className="titlebar-export" onClick={() => openDialog({ kind: "export" })}>
+            Export
+          </button>
         )}
       </div>
       {!isMac && (

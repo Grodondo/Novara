@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -31,11 +32,13 @@ const tree: TreeNode[] = [
   ]),
 ];
 const docs: Record<string, string> = {
-  "Manuscript/Prologue": 'It began with a "storm" & a *secret*.',
-  "Manuscript/The Harbour/s1": 'Ellie said, "Don\'t #panic [yet]."\n\nSecond **bold** paragraph with `code` and a \\* star.',
-  "Manuscript/The Harbour/s2": "> A quote\n\n- one\n- two\n\n1. first\n\n---\n\nAfter the rule.",
-  "Manuscript/The Harbour/empty": "   ",
-  "Manuscript/Draft notes/n": "Not for the reader.",
+  "Manuscript/Prologue": '<p>It began with a "storm" &amp; a <em>secret</em>.</p>',
+  "Manuscript/The Harbour/s1":
+    '<p>Ellie said, "Don\'t #panic [yet]."</p><p style="text-align: center">Second <strong>bold</strong> paragraph with <code>code</code>, a * star and <u>underline</u>.</p>',
+  "Manuscript/The Harbour/s2":
+    "<blockquote><p>A quote</p></blockquote><ul><li><p>one</p></li><li><p>two</p></li></ul><ol><li><p>first</p></li></ol><hr><p>After the rule.</p>",
+  "Manuscript/The Harbour/empty": "<p></p>",
+  "Manuscript/Draft notes/n": "<p>Not for the reader.</p>",
 };
 const meta: ProjectMeta = {
   version: 1,
@@ -94,6 +97,8 @@ describe("Typst output", () => {
     expect(source).toContain("#heading(level: 1)");
     expect(source).toContain("#outline(");
     expect(source).toContain('#strong[#"bold"]');
+    expect(source).toContain("#underline[");
+    expect(source).toContain("#align(center)[#par(first-line-indent: 0pt)[");
   });
 
   it("switches layout for the manuscript preset", () => {
@@ -118,6 +123,8 @@ describe("other formats", () => {
     const html = toHtml(build({ excluded: ["Manuscript/Draft notes"] }));
     expect(html).toContain("<nav");
     expect(html).toContain("Ellie said, “Don’t #panic [yet].”");
+    expect(html).toContain("<u>underline</u>");
+    expect(html).toContain('<p style="text-align:center">');
     expect(html).toContain("&amp;");
     expect(html).toContain('<p class="break">* * *</p>');
   });

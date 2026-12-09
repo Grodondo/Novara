@@ -1,42 +1,52 @@
 # Plan and architecture
 
 ## Principles
-Local-only (no network by default) · one self-contained `.exe` · open plain-file format that mirrors the on-screen folders · fast (one small document per scene, native file I/O) · simple by default, extensible through addons · a distinct, calm identity ("ink & paper"), not a generic app look.
+Local-only (no network by default) · one self-contained `.exe` · open plain-file format that mirrors the on-screen folders · fast (one small document per scene, native file I/O) · **as easy as Google Docs at its core**, with the extra tools a novelist needs · a distinct, calm identity, not a generic app look · simple by default, extensible through addons.
 
 ## Stack
 | Area | Choice |
 |---|---|
 | Shell | Tauri 2 (Rust), custom title bar (native frame on macOS) |
-| UI | React 18, TypeScript, Vite, Zustand, plain CSS variables (light/dark) |
-| Fonts | Literata (book) and Source Sans 3 (interface), bundled locally |
-| Editor | TipTap 3 (ProseMirror) + `tiptap-markdown` |
+| UI | React 18, TypeScript, Vite, Zustand, plain CSS variables (5 themes + accent colours) |
+| Fonts | Literata (book) and Source Sans 3 (interface), bundled locally; system fonts selectable in the editor |
+| Editor | TipTap 3 (ProseMirror): text style, colour, alignment, lists, plus our own paragraph indent and line spacing |
+| Documents | HTML files (lossless for all formatting, readable in any browser or Word) |
 | Storage | Real folders and files; `.order.json` per folder (SQLite FTS index planned for search) |
 | Spellcheck | Hunspell dictionaries via `nspell`, bundled, loaded on demand |
 | Autocorrect | Pure engine in `src/lib/autocorrect.ts` (unit-tested), applied by a ProseMirror plugin with Backspace-to-undo |
-| Export | Typst (Rust, embedded) for PDF; `docx` for Word; `jszip` for EPUB; `marked` parses scenes into a shared intermediate model |
+| Export | Typst (Rust, embedded) for PDF; `docx` for Word; `jszip` for EPUB; documents are parsed from HTML into a shared intermediate model |
 | Addons (planned) | Manifest + permissions; sandboxed JS/WASM, sidecar processes, MCP client (`rmcp`) |
 
 ## Design rules
-- No decorative icons. Structure is shown with typography, spacing and motion; the only imagery is character portraits.
+- Core writing feels like Google Docs: menu bar, formatting toolbar, white page on a grey canvas, standard shortcuts. Novel-specific features add to it and stay out of the way.
+- No decorative icons. Structure is shown with typography, spacing and motion; the only imagery is character portraits. Toolbar glyphs are letters or small line drawings.
 - Organization works like Windows folders: any folder can hold anything, nested without limit. Five default sections (Manuscript, Characters, Places, Notes, Research) are fixed roots.
-- Types are file extensions: `.md` documents, `.character.json` characters. New types (maps, timelines) become new extensions, so the model scales without migrations.
+- Types are file extensions: `.html` documents, `.character.json` character cards, images. New types (maps, timelines) become new extensions, so the model scales without migrations.
+- A character is a folder: card + documents + images side by side. Image references on a card are file names relative to its folder, so moving or renaming never breaks them.
+- Themes are data (`src/lib/themes.ts` and one CSS block each), so adding one is cheap.
 
 ## Key design points
 - **Tree** (`src/lib/tree.ts`, `src/components/Sidebar.tsx`): path-based identity. Renames and moves hit the disk first, then every cached reference is remapped (`rebase`), then the tree is rescanned. Drops are validated by the pure `planMove`.
 - **Character mentions** (`src/editor/CharacterMentions.ts`, `src/lib/mentions.ts`): one Unicode-aware regex over all names and aliases (longest first, whole words, case-sensitive). A ProseMirror decoration plugin rescans only the edited textblocks.
+- **Radial reveal** (`src/components/RadialReveal.tsx`, `src/lib/radial.ts`): clicking a name fans cards out around it. The pure layout opens toward the middle of the screen and keeps every card on screen and clear of the others.
 - **Safety:** the Rust file API rejects paths outside the book folder, writes via temp file + rename, and never overwrites on move.
 - **State:** a single Zustand store (`src/lib/store.ts`) with debounced autosave, flushed on blur, structural changes and window close.
+- **Menus and toolbar** share one set of editor commands (`src/editor/commands.ts`), so every action works the same from either.
 
 ## Roadmap
 0. Scaffolding, format spec ✅
 1. Editor, tree, autosave, word counts ✅
-2. Characters: aliases, images, mention highlight/hover/click ✅
-2b. Explorer-style organization on real folders, custom title bar, ink & paper themes ✅
-3. Proofing ✅ autocorrect (smart quotes per language, dashes, ellipsis, typo table, sentence capitals, Backspace to undo), offline Hunspell spellcheck (7 dictionaries), per-book dictionary, character names never flagged
-4. Compile ✅ PDF (embedded Typst), DOCX, EPUB, HTML, Markdown, plain text; presets (paperback, pocket, A5, manuscript, e-book); front matter, contents, running headers
-   - Later: grammar/style checks (Harper), cover image, Kindle-friendly EPUB metadata, custom Typst templates, live paginated preview
-5. Corkboard, outline, snapshots, goals, project-wide search/replace, import, multi-select in the tree
-6. Addons: plugin API, MCP client, sample translation addon
-7. Packaging, docs, i18n, app name and icon
+2. Characters: aliases, images, mention highlight ✅
+2b. Explorer-style organization on real folders, custom title bar ✅
+3. Proofing ✅ autocorrect, offline spellcheck, per-book dictionary
+4. Compile ✅ PDF (embedded Typst), DOCX, EPUB, HTML, Markdown, plain text
+5. **Google Docs-style editor** ✅ HTML documents, menu bar, formatting toolbar, zoom, 5 themes + accents, book text style
+6. **Character folders and radial reveal** ✅
+7. Next: real-app pass of PDF preview and export; then corkboard, snapshots (File → Version history), project-wide search (Edit → Find), outline, goals, import
+   - Places reserved in the Docs-like UI: Edit → Find, File → Version history, View → Corkboard/Outline, a right-hand panel for comments and notes
+8. Addons: plugin API, MCP client, sample translation addon
+9. Packaging, docs, i18n, app name and icon
+
+Later ideas: print-layout pagination in the editor, drag images from the desktop into the tree, grammar checks (Harper), cover image and Kindle-friendly EPUB metadata, custom Typst templates.
 
 Targets: cold start < 1 s, typing latency < 16 ms, smooth with 300k words.

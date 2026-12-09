@@ -1,55 +1,32 @@
 import { useEffect, useMemo, useState } from "react";
-import { fsApi, pickImage } from "../lib/api";
+import { pickImage } from "../lib/api";
 import { buildMatcher, countMentions } from "../lib/mentions";
-import { importImage } from "../lib/project";
 import { useStore } from "../lib/store";
-import { collect } from "../lib/tree";
+import { htmlToText } from "../lib/text";
+import { collect, isRootFolder, joinPath, parentOf } from "../lib/tree";
 import type { Character } from "../lib/types";
+import { Crumbs } from "./Crumbs";
 import { useImageUrl } from "./useImageUrl";
 
 type TextKey = "role" | "age" | "summary" | "appearance" | "personality" | "backstory" | "notes";
 
-function Field({
-  label,
-  value,
-  onChange,
-  multiline,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  multiline?: boolean;
-}) {
+function Field({ label, value, onChange, multiline }: { label: string; value: string; onChange: (value: string) => void; multiline?: boolean }) {
   return (
     <label className="field">
       <span>{label}</span>
-      {multiline ? (
-        <textarea value={value} rows={4} onChange={(e) => onChange(e.target.value)} spellCheck />
-      ) : (
-        <input value={value} onChange={(e) => onChange(e.target.value)} spellCheck />
-      )}
+      {multiline ? <textarea value={value} rows={4} onChange={(e) => onChange(e.target.value)} spellCheck /> : <input value={value} onChange={(e) => onChange(e.target.value)} spellCheck />}
     </label>
   );
 }
 
-function GalleryImage({
-  path,
-  isMain,
-  onMain,
-  onRemove,
-}: {
-  path: string;
-  isMain: boolean;
-  onMain: () => void;
-  onRemove: () => void;
-}) {
+function GalleryImage({ path, isMain, onMain, onRemove }: { path: string; isMain: boolean; onMain: () => void; onRemove: () => void }) {
   const url = useImageUrl(path);
   return (
     <div className={`gallery-item${isMain ? " main" : ""}`}>
       {url ? <img src={url} alt="" /> : <div className="gallery-loading" />}
       <div className="gallery-actions">
-        {!isMain && <button onClick={onMain}>Set as main</button>}
-        <button onClick={onRemove}>Remove</button>
+        {!isMain && <button onClick={onMain}>Set as portrait</button>}
+        <button onClick={onRemove}>Remove from card</button>
       </div>
     </div>
   );
@@ -63,10 +40,7 @@ function Appearances({ character }: { character: Character }) {
   const rows = useMemo(() => {
     const matcher = buildMatcher([{ ...character, highlight: true }]);
     return collect(tree, "document")
-      .map((node) => ({
-        node,
-        count: countMentions(docs[node.path] ?? "", matcher).get(character.id) ?? 0,
-      }))
+      .map((node) => ({ node, count: countMentions(htmlToText(docs[node.path] ?? ""), matcher).get(character.id) ?? 0 }))
       .filter((row) => row.count > 0);
   }, [tree, docs, character]);
 
@@ -94,7 +68,7 @@ function Appearances({ character }: { character: Character }) {
 }
 
 function NameField({ character }: { character: Character }) {
-  const rename = useStore((s) => s.rename);
+  const renameCharacter = useStore((s) => s.renameCharacter);
   const [draft, setDraft] = useState(character.name);
   useEffect(() => setDraft(character.name), [character.name]);
 
@@ -104,7 +78,7 @@ function NameField({ character }: { character: Character }) {
       <input
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
-        onBlur={() => (draft.trim() ? void rename(character.id, draft) : setDraft(character.name))}
+        onBlur={() => (draft.trim() ? void renameCharacter(character.id, draft) : setDraft(character.name))}
         onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
       />
     </label>
@@ -113,56 +87,46 @@ function NameField({ character }: { character: Character }) {
 
 export function CharacterSheet({ characterId }: { characterId: string }) {
   const character = useStore((s) => s.characters.find((c) => c.id === characterId));
-  const root = useStore((s) => s.root);
-  const { updateCharacter, remove } = useStore.getState();
+  const { updateCharacter, remove, addImage } = useStore.getState();
   const [aliasDraft, setAliasDraft] = useState("");
-  const mainUrl = useImageUrl(character?.image);
 
-  if (!character || !root) return <div className="empty-state">Character not found.</div>;
+  const folder = parentOf(characterId);
+  const resolve = (name: string | undefined) => (name ? joinPath(folder, name) : undefined);
+  const mainUrl = useImageUrl(resolve(character?.image));
+
+  if (!character) return <div className="empty-state">Character not found.</div>;
 
   const set = (patch: Partial<Character>) => updateCharacter({ ...character, ...patch });
-  const text = (key: TextKey) => ({
-    value: character[key],
-    onChange: (value: string) => set({ [key]: value } as Partial<Character>),
-  });
+  const text = (key: TextKey) => ({ value: character[key], onChange: (value: string) => set({ [key]: value } as Partial<Character>) });
 
   const addAlias = () => {
     const alias = aliasDraft.trim().replace(/,$/, "");
-    if (alias && !character.aliases.includes(alias) && alias !== character.name) {
-      set({ aliases: [...character.aliases, alias] });
-    }
+    if (alias && !character.aliases.includes(alias) && alias !== character.name) set({ aliases: [...character.aliases, alias] });
     setAliasDraft("");
   };
 
-  const addImage = async (asMain: boolean) => {
+  /** The picture is copied into this character's folder, where it also shows up in the tree. */
+  const pickInto = async (asPortrait: boolean) => {
     const source = await pickImage();
     if (!source) return;
-    const rel = await importImage(root, source);
-    if (asMain || !character.image) {
-      set({ image: rel });
-    } else {
-      set({ gallery: [...character.gallery, rel] });
-    }
+    const name = await addImage(folder, source);
+    if (!name) return;
+    if (asPortrait || !character.image) set({ image: name });
+    else set({ gallery: [...character.gallery, name] });
   };
 
-  const makeMain = (rel: string) =>
-    set({
-      image: rel,
-      gallery: [...character.gallery.filter((g) => g !== rel), ...(character.image ? [character.image] : [])],
-    });
+  const makePortrait = (name: string) =>
+    set({ image: name, gallery: [...character.gallery.filter((g) => g !== name), ...(character.image ? [character.image] : [])] });
 
-  const removeImage = (rel: string) => {
-    void fsApi.remove(root, rel);
-    if (character.image === rel) set({ image: undefined });
-    else set({ gallery: character.gallery.filter((g) => g !== rel) });
-  };
+  const unlink = (name: string) => (character.image === name ? set({ image: undefined }) : set({ gallery: character.gallery.filter((g) => g !== name) }));
 
   return (
     <div className="sheet">
+      <Crumbs />
       <div className="sheet-top">
         <div className="sheet-image" style={{ borderColor: character.color }}>
-          {mainUrl ? <img src={mainUrl} alt={character.name} /> : <div className="sheet-image-empty">No design image</div>}
-          <button onClick={() => void addImage(true)}>{character.image ? "Change image" : "Add character sheet image"}</button>
+          {mainUrl ? <img src={mainUrl} alt={character.name} /> : <div className="sheet-image-empty">No portrait yet</div>}
+          <button onClick={() => void pickInto(true)}>{character.image ? "Change portrait" : "Add a portrait"}</button>
         </div>
         <div className="sheet-main">
           <NameField character={character} />
@@ -198,64 +162,47 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
             </label>
           </div>
           <label className="check">
-            <input
-              type="checkbox"
-              checked={character.highlight}
-              onChange={(e) => set({ highlight: e.target.checked })}
-            />
+            <input type="checkbox" checked={character.highlight} onChange={(e) => set({ highlight: e.target.checked })} />
             Highlight this character's names in the text
           </label>
         </div>
       </div>
 
-      <Field label="Short summary (shown on hover)" {...text("summary")} multiline />
+      <Field label="Summary (shown when you click their name in the text)" {...text("summary")} multiline />
       <Field label="Appearance" {...text("appearance")} multiline />
       <Field label="Personality" {...text("personality")} multiline />
       <Field label="Backstory" {...text("backstory")} multiline />
 
       <section className="sheet-section">
-        <h3>Custom fields</h3>
+        <h3>Custom facts</h3>
         {character.fields.map((field, i) => (
           <div className="field-row custom-field" key={i}>
-            <input
-              placeholder="Field (e.g. Eye colour)"
-              value={field.key}
-              onChange={(e) =>
-                set({ fields: character.fields.map((f, j) => (j === i ? { ...f, key: e.target.value } : f)) })
-              }
-            />
-            <input
-              placeholder="Value"
-              value={field.value}
-              onChange={(e) =>
-                set({ fields: character.fields.map((f, j) => (j === i ? { ...f, value: e.target.value } : f)) })
-              }
-            />
+            <input placeholder="Fact (e.g. Eye colour)" value={field.key} onChange={(e) => set({ fields: character.fields.map((f, j) => (j === i ? { ...f, key: e.target.value } : f)) })} />
+            <input placeholder="Value" value={field.value} onChange={(e) => set({ fields: character.fields.map((f, j) => (j === i ? { ...f, value: e.target.value } : f)) })} />
             <button onClick={() => set({ fields: character.fields.filter((_, j) => j !== i) })}>×</button>
           </div>
         ))}
-        <button onClick={() => set({ fields: [...character.fields, { key: "", value: "" }] })}>+ Add field</button>
+        <button onClick={() => set({ fields: [...character.fields, { key: "", value: "" }] })}>+ Add fact</button>
       </section>
 
       <section className="sheet-section">
         <h3>Design gallery</h3>
         <div className="gallery">
-          {character.image && (
-            <GalleryImage path={character.image} isMain onMain={() => undefined} onRemove={() => removeImage(character.image!)} />
-          )}
-          {character.gallery.map((rel) => (
-            <GalleryImage key={rel} path={rel} isMain={false} onMain={() => makeMain(rel)} onRemove={() => removeImage(rel)} />
+          {character.image && <GalleryImage path={resolve(character.image)!} isMain onMain={() => undefined} onRemove={() => unlink(character.image!)} />}
+          {character.gallery.map((name) => (
+            <GalleryImage key={name} path={resolve(name)!} isMain={false} onMain={() => makePortrait(name)} onRemove={() => unlink(name)} />
           ))}
         </div>
-        <button onClick={() => void addImage(false)}>+ Add image</button>
+        <button onClick={() => void pickInto(false)}>+ Add image</button>
+        <p className="muted small">Images are saved in this character's folder, next to their documents.</p>
       </section>
 
       <Field label="Notes" {...text("notes")} multiline />
       <Appearances character={character} />
 
       <div className="danger-zone">
-        <button className="danger" onClick={() => void remove(character.id)}>
-          Delete character
+        <button className="danger" onClick={() => void remove(isRootFolder(folder) ? characterId : folder)}>
+          {isRootFolder(folder) ? "Delete this card" : "Delete character and folder"}
         </button>
       </div>
     </div>

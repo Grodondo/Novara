@@ -18,6 +18,8 @@ export function inlinesToHtml(list: Inline[]): string {
           return `<strong>${inlinesToHtml(node.c)}</strong>`;
         case "del":
           return `<del>${inlinesToHtml(node.c)}</del>`;
+        case "u":
+          return `<u>${inlinesToHtml(node.c)}</u>`;
         case "code":
           return `<code>${escapeXml(node.text)}</code>`;
         case "br":
@@ -32,9 +34,9 @@ export function blocksToHtml(list: Block[], breakGlyph: string): string {
     .map((block) => {
       switch (block.t) {
         case "p":
-          return `<p>${inlinesToHtml(block.c)}</p>`;
+          return `<p${block.align ? ` style="text-align:${block.align}"` : ""}>${inlinesToHtml(block.c)}</p>`;
         case "h":
-          return `<h4>${inlinesToHtml(block.c)}</h4>`;
+          return `<h4${block.align ? ` style="text-align:${block.align}"` : ""}>${inlinesToHtml(block.c)}</h4>`;
         case "quote":
           return `<blockquote>${blocksToHtml(block.c, breakGlyph)}</blockquote>`;
         case "list": {

@@ -1,6 +1,7 @@
 import { useMemo } from "react";
+import { pickImage } from "../lib/api";
 import { useStore } from "../lib/store";
-import { findNode, isRootFolder, totalsByPath } from "../lib/tree";
+import { cardOf, findNode, isRootFolder, totalsByPath } from "../lib/tree";
 import { Avatar } from "./Avatar";
 import { formatCount, KIND_LABEL } from "./Sidebar";
 
@@ -8,18 +9,24 @@ export function FolderPage({ path }: { path: string }) {
   const tree = useStore((s) => s.tree);
   const words = useStore((s) => s.words);
   const characters = useStore((s) => s.characters);
-  const { open, createItem, setRenaming, remove } = useStore.getState();
+  const { open, createItem, createCharacter, addImage, setRenaming, remove } = useStore.getState();
   const node = findNode(tree, path);
   const totals = useMemo(() => totalsByPath(tree, words), [tree, words]);
 
   if (!node) return <div className="empty-state">This folder no longer exists.</div>;
   const children = node.children ?? [];
   const root = isRootFolder(path);
+  const card = cardOf(node);
+  const character = card ? characters.find((c) => c.id === card.path) : undefined;
+  const addPicture = async () => {
+    const source = await pickImage();
+    if (source) await addImage(path, source);
+  };
 
   return (
     <div className="page-scroll">
       <div className="folder-page">
-        <p className="eyebrow">{root ? "Section" : "Folder"}</p>
+        <p className="eyebrow">{root ? "Section" : character ? "Character" : "Folder"}</p>
         <h1 className="folder-title">{node.title}</h1>
         <p className="muted">
           {children.length} item{children.length === 1 ? "" : "s"} · {(totals.get(path) ?? 0).toLocaleString()} words
@@ -29,8 +36,9 @@ export function FolderPage({ path }: { path: string }) {
           <button className="primary" onClick={() => void createItem(path, "document")}>
             New document
           </button>
-          <button onClick={() => void createItem(path, "character")}>New character</button>
+          <button onClick={() => void createCharacter(path)}>New character</button>
           <button onClick={() => void createItem(path, "folder")}>New folder</button>
+          <button onClick={() => void addPicture()}>Add image…</button>
           {!root && (
             <>
               <button onClick={() => setRenaming(path)}>Rename</button>
@@ -46,13 +54,14 @@ export function FolderPage({ path }: { path: string }) {
         ) : (
           <ul className="folder-list">
             {children.map((child) => {
-              const character = characters.find((c) => c.id === child.path);
+              const childCard = child.kind === "character" ? child : cardOf(child);
+              const childCharacter = childCard ? characters.find((c) => c.id === childCard.path) : undefined;
               return (
                 <li key={child.path}>
                   <button className="folder-item" onClick={() => open(child.path)}>
-                    {character && <Avatar character={character} size={22} />}
+                    {childCharacter && <Avatar character={childCharacter} size={22} />}
                     <span className="folder-item-title">{child.title}</span>
-                    <span className="folder-item-kind">{KIND_LABEL[child.kind]}</span>
+                    <span className="folder-item-kind">{child.kind === "folder" && childCard ? "Character" : KIND_LABEL[child.kind]}</span>
                     <span className="folder-item-count">{(totals.get(child.path) ?? 0) > 0 ? `${formatCount(totals.get(child.path) ?? 0)} words` : ""}</span>
                   </button>
                 </li>

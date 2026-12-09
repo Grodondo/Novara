@@ -1,0 +1,220 @@
+import { useEffect, useRef, useState } from "react";
+import { getActiveEditor } from "../editor/editorRef";
+import { changeIndent, clearFormatting, setLineHeight, setParagraphStyle } from "../editor/commands";
+import { pickImage } from "../lib/api";
+import { useStore } from "../lib/store";
+import { ACCENTS, THEMES } from "../lib/themes";
+import { findNode, parentOf } from "../lib/tree";
+
+export interface MenuEntry {
+  label: string;
+  shortcut?: string;
+  checked?: boolean;
+  disabled?: boolean;
+  separatorBefore?: boolean;
+  onSelect?: () => void;
+  children?: MenuEntry[];
+}
+
+const ZOOMS = [50, 75, 90, 100, 110, 125, 150, 200];
+
+/** Folder that "New …" commands should use: the selected folder, or the one holding the selected item. */
+function targetFolder(): string {
+  const { view, tree } = useStore.getState();
+  if (view.kind === "none") return "Manuscript";
+  const node = findNode(tree, view.path);
+  return node?.kind === "folder" ? node.path : parentOf(view.path) || "Manuscript";
+}
+
+function buildMenus(): { label: string; items: MenuEntry[] }[] {
+  const s = useStore.getState();
+  const editor = getActiveEditor();
+  const has = Boolean(editor) && s.view.kind === "document";
+  const chain = () => editor!.chain().focus();
+  const run = (fn: () => void) => () => has && fn();
+
+  const addImage = async () => {
+    const source = await pickImage();
+    if (source) await useStore.getState().addImage(targetFolder(), source);
+  };
+
+  return [
+    {
+      label: "File",
+      items: [
+        { label: "New document", onSelect: () => void s.createItem(targetFolder(), "document") },
+        { label: "New chapter folder", onSelect: () => void s.createItem(targetFolder(), "folder") },
+        { label: "New character", onSelect: () => void s.createCharacter("Characters") },
+        { label: "Add image to this folder…", onSelect: () => void addImage() },
+        { label: "Export…", separatorBefore: true, onSelect: () => s.openDialog({ kind: "export" }) },
+        { label: "Book settings…", onSelect: () => s.openDialog({ kind: "settings", tab: "details" }) },
+        { label: "Close book", separatorBefore: true, onSelect: () => void s.closeBook() },
+      ],
+    },
+    {
+      label: "Edit",
+      items: [
+        { label: "Undo", shortcut: "Ctrl+Z", disabled: !has, onSelect: run(() => chain().undo().run()) },
+        { label: "Redo", shortcut: "Ctrl+Y", disabled: !has, onSelect: run(() => chain().redo().run()) },
+        { label: "Select all", shortcut: "Ctrl+A", separatorBefore: true, disabled: !has, onSelect: run(() => chain().selectAll().run()) },
+        { label: "Clear formatting", disabled: !has, onSelect: run(() => clearFormatting(editor!)) },
+      ],
+    },
+    {
+      label: "View",
+      items: [
+        {
+          label: "Theme",
+          children: [
+            { label: "Match system", checked: s.theme === "auto", onSelect: () => s.setTheme("auto") },
+            ...THEMES.map((t, i) => ({ label: t.label, checked: s.theme === t.id, separatorBefore: i === 0, onSelect: () => s.setTheme(t.id) })),
+          ],
+        },
+        {
+          label: "Accent colour",
+          children: ACCENTS.map((a) => ({ label: a.label, checked: s.accent === a.id, onSelect: () => s.setAccent(a.id) })),
+        },
+        { label: "Zoom", children: ZOOMS.map((z) => ({ label: `${z}%`, checked: s.zoom === z, onSelect: () => s.setZoom(z) })) },
+        { label: "Show sidebar", separatorBefore: true, checked: s.sidebarOpen, onSelect: s.toggleSidebar },
+      ],
+    },
+    {
+      label: "Insert",
+      items: [
+        { label: "Scene break", disabled: !has, onSelect: run(() => chain().setHorizontalRule().run()) },
+        { label: "Image into this folder…", onSelect: () => void addImage() },
+      ],
+    },
+    {
+      label: "Format",
+      items: [
+        {
+          label: "Text",
+          disabled: !has,
+          children: [
+            { label: "Bold", shortcut: "Ctrl+B", onSelect: run(() => chain().toggleBold().run()) },
+            { label: "Italic", shortcut: "Ctrl+I", onSelect: run(() => chain().toggleItalic().run()) },
+            { label: "Underline", shortcut: "Ctrl+U", onSelect: run(() => chain().toggleUnderline().run()) },
+            { label: "Strikethrough", onSelect: run(() => chain().toggleStrike().run()) },
+          ],
+        },
+        {
+          label: "Paragraph style",
+          disabled: !has,
+          children: [
+            { label: "Normal text", onSelect: run(() => setParagraphStyle(editor!, "p")) },
+            { label: "Heading 1", onSelect: run(() => setParagraphStyle(editor!, "h1")) },
+            { label: "Heading 2", onSelect: run(() => setParagraphStyle(editor!, "h2")) },
+            { label: "Heading 3", onSelect: run(() => setParagraphStyle(editor!, "h3")) },
+            { label: "Quote", onSelect: run(() => setParagraphStyle(editor!, "quote")) },
+          ],
+        },
+        {
+          label: "Align",
+          disabled: !has,
+          children: (["left", "center", "right", "justify"] as const).map((a) => ({
+            label: a === "justify" ? "Justified" : a[0].toUpperCase() + a.slice(1),
+            onSelect: run(() => chain().setTextAlign(a).run()),
+          })),
+        },
+        {
+          label: "Line spacing",
+          disabled: !has,
+          children: [1, 1.15, 1.5, 2].map((n) => ({ label: n === 1 ? "Single" : n === 2 ? "Double" : String(n), onSelect: run(() => setLineHeight(editor!, n)) })),
+        },
+        {
+          label: "Lists and indent",
+          disabled: !has,
+          children: [
+            { label: "Bulleted list", onSelect: run(() => chain().toggleBulletList().run()) },
+            { label: "Numbered list", onSelect: run(() => chain().toggleOrderedList().run()) },
+            { label: "Increase indent", separatorBefore: true, onSelect: run(() => changeIndent(editor!, 1)) },
+            { label: "Decrease indent", onSelect: run(() => changeIndent(editor!, -1)) },
+          ],
+        },
+      ],
+    },
+    {
+      label: "Tools",
+      items: [
+        { label: "Word count…", onSelect: () => s.openDialog({ kind: "wordcount" }) },
+        { label: "Spelling and autocorrect…", onSelect: () => s.openDialog({ kind: "settings", tab: "writing" }) },
+        { label: "Text style of this book…", onSelect: () => s.openDialog({ kind: "settings", tab: "style" }) },
+      ],
+    },
+  ];
+}
+
+function MenuList({ items, onClose, depth = 0 }: { items: MenuEntry[]; onClose: () => void; depth?: number }) {
+  const [openChild, setOpenChild] = useState<string | null>(null);
+  return (
+    <div className={`dropdown${depth ? " sub" : ""}`} role="menu">
+      {items.map((item) => (
+        <div key={item.label}>
+          {item.separatorBefore && <div className="context-separator" />}
+          <div className="dropdown-row" onMouseEnter={() => setOpenChild(item.children ? item.label : null)}>
+            <button
+              role="menuitem"
+              disabled={item.disabled}
+              onClick={() => {
+                if (item.children) return setOpenChild(item.label);
+                onClose();
+                item.onSelect?.();
+              }}
+            >
+              <span className="dropdown-check">{item.checked ? "✓" : ""}</span>
+              <span className="dropdown-label">{item.label}</span>
+              {item.shortcut && <span className="dropdown-shortcut">{item.shortcut}</span>}
+              {item.children && <span className="dropdown-arrow">›</span>}
+            </button>
+            {item.children && openChild === item.label && !item.disabled && <MenuList items={item.children} onClose={onClose} depth={depth + 1} />}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** File / Edit / View / Insert / Format / Tools, like a document editor's menu bar. */
+export function MenuBar() {
+  // Re-render when anything the menus show changes.
+  useStore((s) => s.theme);
+  useStore((s) => s.accent);
+  useStore((s) => s.zoom);
+  useStore((s) => s.sidebarOpen);
+  useStore((s) => s.view);
+  useStore((s) => s.tree);
+  const [open, setOpen] = useState<string | null>(null);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setOpen(null);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(null);
+    window.addEventListener("pointerdown", onDown, true);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("blur", () => setOpen(null));
+    return () => {
+      window.removeEventListener("pointerdown", onDown, true);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const menus = buildMenus();
+  return (
+    <nav className="menubar" ref={ref} aria-label="Menu">
+      {menus.map((menu) => (
+        <div key={menu.label} className="menubar-item">
+          <button
+            className={open === menu.label ? "on" : ""}
+            onClick={() => setOpen(open === menu.label ? null : menu.label)}
+            onMouseEnter={() => open && setOpen(menu.label)}
+          >
+            {menu.label}
+          </button>
+          {open === menu.label && <MenuList items={menu.items} onClose={() => setOpen(null)} />}
+        </div>
+      ))}
+    </nav>
+  );
+}

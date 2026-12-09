@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { formatReplacements, parseReplacements, type QuoteStyle } from "../lib/autocorrect";
+import { EDITOR_FONTS } from "../lib/fonts";
 import { languageOf, LANGUAGES } from "../lib/languages";
 import { useStore } from "../lib/store";
-import type { WritingSettings } from "../lib/types";
+import { DEFAULT_TEXT_STYLE, type TextStyleSettings, type WritingSettings } from "../lib/types";
 import { writingSettings } from "../lib/writing";
 import { CommitField, Modal } from "./Modal";
 
@@ -26,7 +27,7 @@ function Toggle({ label, hint, checked, onChange, disabled }: { label: string; h
   );
 }
 
-export function BookSettings({ tab: initialTab }: { tab: "details" | "writing" }) {
+export function BookSettings({ tab: initialTab }: { tab: "details" | "writing" | "style" }) {
   const meta = useStore((s) => s.meta);
   const dictionary = useStore((s) => s.dictionary);
   const { updateMeta, openDialog, setDictionary } = useStore.getState();
@@ -36,6 +37,8 @@ export function BookSettings({ tab: initialTab }: { tab: "details" | "writing" }
   const writing = writingSettings(meta);
   const setWriting = (patch: Partial<WritingSettings>) => updateMeta({ writing: { ...meta.writing, ...patch } });
   const language = languageOf(meta.language);
+  const style = { ...DEFAULT_TEXT_STYLE, ...meta.textStyle };
+  const setStyle = (patch: Partial<TextStyleSettings>) => updateMeta({ textStyle: { ...meta.textStyle, ...patch } });
 
   return (
     <Modal title="Book settings" onClose={() => openDialog(null)}>
@@ -43,10 +46,50 @@ export function BookSettings({ tab: initialTab }: { tab: "details" | "writing" }
         <button role="tab" aria-selected={tab === "details"} className={tab === "details" ? "on" : ""} onClick={() => setTab("details")}>
           Details
         </button>
+        <button role="tab" aria-selected={tab === "style"} className={tab === "style" ? "on" : ""} onClick={() => setTab("style")}>
+          Text style
+        </button>
         <button role="tab" aria-selected={tab === "writing"} className={tab === "writing" ? "on" : ""} onClick={() => setTab("writing")}>
           Writing aids
         </button>
       </div>
+
+      {tab === "style" && (
+        <div className="form-grid">
+          <p className="muted small">The default look of every document in this book, like “Normal text” in Google Docs. Anything you format by hand overrides it.</p>
+          <div className="segmented">
+            <button onClick={() => setStyle({ font: "source-sans", size: 11, lineHeight: 1.5, paragraphSpacing: 8, firstLineIndent: false })}>Document</button>
+            <button onClick={() => setStyle({ font: "literata", size: 12, lineHeight: 1.6, paragraphSpacing: 0, firstLineIndent: true })}>Novel</button>
+            <button onClick={() => setStyle({ ...DEFAULT_TEXT_STYLE })}>Default</button>
+          </div>
+          <label className="field">
+            <span>Font</span>
+            <select value={style.font} onChange={(e) => setStyle({ font: e.target.value })}>
+              {EDITOR_FONTS.map((f) => (
+                <option key={f.id} value={f.id} style={{ fontFamily: f.css }}>
+                  {f.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="inline-row">
+            <label className="inline-field">
+              Size (pt)
+              <input type="number" min={8} max={24} step={0.5} value={style.size} onChange={(e) => setStyle({ size: Number(e.target.value) || 12 })} />
+            </label>
+            <label className="inline-field">
+              Line spacing
+              <input type="number" min={1} max={3} step={0.05} value={style.lineHeight} onChange={(e) => setStyle({ lineHeight: Number(e.target.value) || 1.5 })} />
+            </label>
+            <label className="inline-field">
+              Space after paragraph (pt)
+              <input type="number" min={0} max={36} step={1} value={style.paragraphSpacing} onChange={(e) => setStyle({ paragraphSpacing: Number(e.target.value) || 0 })} />
+            </label>
+          </div>
+          <Toggle label="Indent the first line of each paragraph" hint="The usual look of a printed novel" checked={style.firstLineIndent} onChange={(firstLineIndent) => setStyle({ firstLineIndent })} />
+          <p className="muted small">Exports (PDF, Word, EPUB) have their own typography, set in Export.</p>
+        </div>
+      )}
 
       {tab === "details" && (
         <div className="form-grid">

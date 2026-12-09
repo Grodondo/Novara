@@ -27,6 +27,7 @@ interface RunStyle {
   bold?: boolean;
   italics?: boolean;
   strike?: boolean;
+  underline?: object;
 }
 
 function runs(list: Inline[], font: string, style: RunStyle = {}): TextRun[] {
@@ -40,6 +41,8 @@ function runs(list: Inline[], font: string, style: RunStyle = {}): TextRun[] {
         return runs(node.c, font, { ...style, bold: true });
       case "del":
         return runs(node.c, font, { ...style, strike: true });
+      case "u":
+        return runs(node.c, font, { ...style, underline: {} });
       case "code":
         return [new TextRun({ text: node.text, font: "Courier New", ...style })];
       case "br":
@@ -49,6 +52,11 @@ function runs(list: Inline[], font: string, style: RunStyle = {}): TextRun[] {
 }
 
 const HEADING_LEVELS = [HeadingLevel.HEADING_1, HeadingLevel.HEADING_2, HeadingLevel.HEADING_3];
+const ALIGN: Record<string, (typeof AlignmentType)[keyof typeof AlignmentType]> = {
+  center: AlignmentType.CENTER,
+  right: AlignmentType.RIGHT,
+  justify: AlignmentType.JUSTIFIED,
+};
 
 export async function toDocx(book: Book): Promise<Uint8Array> {
   const { meta, body, settings: s } = book;
@@ -70,7 +78,7 @@ export async function toDocx(book: Book): Promise<Uint8Array> {
         case "p": {
           const options: IParagraphOptions = {
             children: runs(block.c, font, quoted ? { italics: true } : {}),
-            alignment: s.justify && !quoted ? AlignmentType.JUSTIFIED : AlignmentType.LEFT,
+            alignment: ALIGN[block.align ?? ""] ?? (s.justify && !quoted ? AlignmentType.JUSTIFIED : AlignmentType.LEFT),
             spacing: { line, lineRule: LineRuleType.AUTO, after: s.indent ? 0 : 160 },
             indent: quoted ? { left: 720, right: 360 } : s.indent && !flush ? { firstLine: 480 } : undefined,
           };

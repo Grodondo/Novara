@@ -1,25 +1,23 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type MouseEvent } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { StarterKit } from "@tiptap/starter-kit";
 import { Placeholder } from "@tiptap/extensions";
-import { Markdown } from "tiptap-markdown";
+import { TextAlign } from "@tiptap/extension-text-align";
+import { TextStyleKit } from "@tiptap/extension-text-style";
 import { useStore } from "../lib/store";
+import { editorFont } from "../lib/fonts";
 import { findNode } from "../lib/tree";
 import { loadSpeller, type Speller } from "../lib/spell";
+import { DEFAULT_TEXT_STYLE } from "../lib/types";
 import { autocorrectOptions, protectedWords, writingSettings } from "../lib/writing";
 import { Autocorrect, type AutocorrectStorage } from "./Autocorrect";
 import { CharacterMentions, mentionKey, type MentionStorage } from "./CharacterMentions";
+import { ParagraphFormat } from "./commands";
+import { setActiveEditor } from "./editorRef";
 import { SpellCheck, spellKey, type MisspelledWord, type SpellStorage } from "./SpellCheck";
-import { CharacterHoverCard } from "../components/CharacterHoverCard";
+import { Toolbar } from "./Toolbar";
 import { ContextMenu, type MenuItem } from "../components/ContextMenu";
-
-interface Hover {
-  characterId: string;
-  rect: DOMRect;
-}
-
-const HOVER_SHOW_MS = 250;
-const HOVER_HIDE_MS = 200;
+import { Crumbs } from "../components/Crumbs";
 
 function mentionTarget(event: MouseEvent): HTMLElement | null {
   return (event.target as HTMLElement).closest<HTMLElement>(".mention");
@@ -61,27 +59,29 @@ export function DocumentEditor({ path }: { path: string }) {
   const characters = useStore((s) => s.characters);
   const meta = useStore((s) => s.meta);
   const dictionary = useStore((s) => s.dictionary);
+  const zoom = useStore((s) => s.zoom);
   const clickOpens = useStore((s) => s.clickOpensCharacter);
   const setDocText = useStore((s) => s.setDocText);
   const open = useStore((s) => s.open);
+  const showRadial = useStore((s) => s.showRadial);
   const addToDictionary = useStore((s) => s.addToDictionary);
 
-  const [hover, setHover] = useState<Hover | null>(null);
   const [speller, setSpeller] = useState<Speller | null>(null);
   const [spellMenu, setSpellMenu] = useState<MisspelledWord | null>(null);
-  const showTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const hideTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const writing = writingSettings(meta);
   const protectedSet = useMemo(() => protectedWords(characters, dictionary), [characters, dictionary]);
   const correction = useMemo(() => autocorrectOptions(meta, protectedSet), [meta, protectedSet]);
+  const textStyle = { ...DEFAULT_TEXT_STYLE, ...meta?.textStyle };
 
   const editor = useEditor(
     {
       extensions: [
-        StarterKit.configure({ underline: false, link: false }),
+        StarterKit.configure({ link: false }),
+        TextStyleKit.configure({ lineHeight: false }),
+        TextAlign.configure({ types: ["heading", "paragraph"] }),
+        ParagraphFormat,
         Placeholder.configure({ placeholder: "Start writing…" }),
-        Markdown.configure({ html: false, tightLists: true, transformPastedText: true }),
         CharacterMentions,
         SpellCheck,
         Autocorrect,
@@ -89,13 +89,15 @@ export function DocumentEditor({ path }: { path: string }) {
       content: useStore.getState().docs[path] ?? "",
       // Our own checker replaces the browser's, so names and the book dictionary are respected.
       editorProps: { attributes: { spellcheck: "false", class: "prose" } },
-      onUpdate: ({ editor }) => {
-        const storage = editor.storage as unknown as { markdown: { getMarkdown(): string } };
-        setDocText(path, storage.markdown.getMarkdown());
-      },
+      onUpdate: ({ editor }) => setDocText(path, editor.getHTML()),
     },
     [path],
   );
+
+  useEffect(() => {
+    setActiveEditor(editor);
+    return () => setActiveEditor(null);
+  }, [editor]);
 
   // The dictionary loads on demand; the editor is usable while it does.
   useEffect(() => {
@@ -146,61 +148,40 @@ export function DocumentEditor({ path }: { path: string }) {
     ];
   };
 
-  useEffect(
-    () => () => {
-      clearTimeout(showTimer.current);
-      clearTimeout(hideTimer.current);
-    },
-    [],
-  );
-
-  const scheduleHide = () => {
-    clearTimeout(showTimer.current);
-    clearTimeout(hideTimer.current);
-    hideTimer.current = setTimeout(() => setHover(null), HOVER_HIDE_MS);
-  };
-
-  const onMouseOver = (event: MouseEvent) => {
-    const target = mentionTarget(event);
-    if (!target) return;
-    clearTimeout(hideTimer.current);
-    clearTimeout(showTimer.current);
-    const characterId = target.dataset.characterId;
-    if (!characterId) return;
-    showTimer.current = setTimeout(
-      () => setHover({ characterId, rect: target.getBoundingClientRect() }),
-      HOVER_SHOW_MS,
-    );
-  };
-
+  /** Clicking a character's name fans out their details; Ctrl/Cmd+click goes straight to their card. */
   const onClick = (event: MouseEvent) => {
-    const characterId = mentionTarget(event)?.dataset.characterId;
-    if (characterId && (clickOpens || event.ctrlKey || event.metaKey)) {
+    const target = mentionTarget(event);
+    const characterId = target?.dataset.characterId;
+    if (!target || !characterId) return;
+    if (event.ctrlKey || event.metaKey) {
       event.preventDefault();
-      setHover(null);
       open(characterId);
+    } else if (clickOpens) {
+      const rect = target.getBoundingClientRect();
+      showRadial({ characterId, x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
     }
   };
 
+  const pageStyle = {
+    "--doc-font": editorFont(textStyle.font).css,
+    "--doc-size": `${textStyle.size}pt`,
+    "--doc-leading": textStyle.lineHeight,
+    "--doc-space": `${textStyle.paragraphSpacing}pt`,
+    "--doc-indent": textStyle.firstLineIndent ? "1.5em" : "0",
+    zoom: zoom / 100,
+  } as CSSProperties;
+
   return (
-    <div className="editor-scroll" onMouseOver={onMouseOver} onMouseOut={scheduleHide} onClick={onClick}>
-      <div className="editor-column">
-        <DocumentTitle path={path} />
-        <EditorContent editor={editor} />
+    <div className="doc-view">
+      {editor && <Toolbar editor={editor} />}
+      <div className="canvas" onClick={onClick}>
+        <article className="page" style={pageStyle}>
+          <Crumbs />
+          <DocumentTitle path={path} />
+          <EditorContent editor={editor} />
+        </article>
       </div>
       {spellMenu && <ContextMenu x={spellMenu.x} y={spellMenu.y} items={spellItems(spellMenu)} onClose={() => setSpellMenu(null)} />}
-      {hover && (
-        <CharacterHoverCard
-          characterId={hover.characterId}
-          anchor={hover.rect}
-          onEnter={() => clearTimeout(hideTimer.current)}
-          onLeave={scheduleHide}
-          onOpen={() => {
-            setHover(null);
-            open(hover.characterId);
-          }}
-        />
-      )}
     </div>
   );
 }

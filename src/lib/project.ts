@@ -1,7 +1,9 @@
+import { marked } from "marked";
 import { fsApi, type ScanEntry } from "./api";
 import { countWords } from "./mentions";
 import { systemLanguageCode } from "./languages";
-import { childrenOf, collect, fileNameFor, joinPath, kindOf, sanitizeName, titleOf, ROOT_FOLDERS } from "./tree";
+import { htmlToText } from "./text";
+import { childrenOf, collect, fileNameFor, joinPath, kindOf, sanitizeName, titleOf, uniqueFileName, ROOT_FOLDERS } from "./tree";
 import type { Character, ProjectMeta, TreeNode } from "./types";
 
 export const newId = () => crypto.randomUUID();
@@ -9,6 +11,9 @@ export const newId = () => crypto.randomUUID();
 const META_FILE = "book.json";
 const ORDER_FILE = ".order.json";
 const DICTIONARY_FILE = ".dictionary.json";
+
+/** File name of the card created inside every new character folder. */
+export const CARD_NAME = "Character card";
 
 export interface LoadedProject {
   meta: ProjectMeta;
@@ -68,8 +73,28 @@ export async function createProject(parent: string, title: string, author: strin
   await fsApi.writeText(root, META_FILE, json(meta));
   await Promise.all(ROOT_FOLDERS.map((name) => fsApi.makeDir(root, name)));
   await fsApi.makeDir(root, "Manuscript/Chapter 1");
-  await fsApi.writeText(root, "Manuscript/Chapter 1/Scene 1.md", "");
+  await fsApi.writeText(root, "Manuscript/Chapter 1/Scene 1.html", "");
   return root;
+}
+
+/** Books from the first versions stored documents as Markdown; convert them to HTML once. */
+async function migrateMarkdownDocuments(root: string, entries: ScanEntry[], parent = ""): Promise<boolean> {
+  let changed = false;
+  for (const entry of entries) {
+    const path = joinPath(parent, entry.name);
+    if (entry.is_dir) {
+      changed = (await migrateMarkdownDocuments(root, entry.children, path)) || changed;
+    } else if (entry.name.endsWith(".md")) {
+      const html = marked.parse((await fsApi.readText(root, path)) ?? "", { async: false });
+      const target = path.slice(0, -3) + ".html";
+      if (!(await fsApi.exists(root, target))) {
+        await fsApi.writeText(root, target, html);
+        await fsApi.remove(root, path);
+        changed = true;
+      }
+    }
+  }
+  return changed;
 }
 
 function parseCharacter(path: string, text: string | null): Character | null {
@@ -88,7 +113,9 @@ export async function loadProject(root: string): Promise<LoadedProject> {
   if (!metaText) throw new Error("This folder is not a book (book.json is missing).");
   const meta = JSON.parse(metaText) as ProjectMeta;
 
-  const tree = buildTree(await fsApi.scanTree(root));
+  let entries = await fsApi.scanTree(root);
+  if (await migrateMarkdownDocuments(root, entries)) entries = await fsApi.scanTree(root);
+  const tree = buildTree(entries);
   const docNodes = collect(tree, "document");
   const characterNodes = collect(tree, "character");
   const texts = await fsApi.readMany(
@@ -100,7 +127,7 @@ export async function loadProject(root: string): Promise<LoadedProject> {
   const words: Record<string, number> = {};
   docNodes.forEach((node, i) => {
     docs[node.path] = texts[i] ?? "";
-    words[node.path] = countWords(docs[node.path]);
+    words[node.path] = countWords(htmlToText(docs[node.path]));
   });
 
   const characters = characterNodes
@@ -139,12 +166,27 @@ export const writeOrder = (root: string, folderPath: string, names: string[]) =>
 /** Names of a folder's children in display order. */
 export const orderOf = (tree: TreeNode[], folderPath: string) => childrenOf(tree, folderPath).map((n) => n.name);
 
-/** Copies a picked image into the book's hidden assets folder and returns its book-relative path. */
-export async function importImage(root: string, source: string): Promise<string> {
-  const ext = source.split(".").pop()?.toLowerCase() ?? "png";
-  const rel = `.assets/${newId()}.${ext}`;
-  await fsApi.importFile(root, rel, source);
-  return rel;
+/**
+ * Copies a picked image into a folder of the book, next to the documents it belongs to.
+ * Returns the file name it was saved under.
+ */
+export async function importImage(root: string, folder: TreeNode, source: string): Promise<string> {
+  const original = source.split(/[\\/]/).pop() ?? "image.png";
+  const dot = original.lastIndexOf(".");
+  const base = sanitizeName(dot > 0 ? original.slice(0, dot) : original) || "image";
+  const ext = dot > 0 ? original.slice(dot).toLowerCase() : ".png";
+  const name = uniqueFileName(folder.children ?? [], base + ext);
+  await fsApi.importFile(root, joinPath(folder.path, name), source);
+  return name;
+}
+
+/** Creates a character: a folder named after them holding their character card. Returns the card's path. */
+export async function createCharacterFiles(root: string, folderPath: string, name: string): Promise<{ card: Character }> {
+  const cardPath = joinPath(folderPath, fileNameFor(CARD_NAME, "character"));
+  await fsApi.makeDir(root, folderPath);
+  const card = emptyCharacter(cardPath, name);
+  await saveCharacter(root, card);
+  return { card };
 }
 
 export { fileNameFor };

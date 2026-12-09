@@ -31,6 +31,8 @@ function inlines(list: Inline[]): string {
           return `#strong[${inlines(node.c)}]`;
         case "del":
           return `#strike[${inlines(node.c)}]`;
+        case "u":
+          return `#underline[${inlines(node.c)}]`;
         case "code":
           return `#raw(${typstString(node.text)})`;
         case "br":
@@ -48,9 +50,11 @@ function blocks(list: Block[], glyph: string): string {
     .map((block) => {
       switch (block.t) {
         case "p":
-          return `${inlines(block.c)}\n\n`;
+          return block.align && block.align !== "justify"
+            ? `#align(${block.align})[#par(first-line-indent: 0pt)[${inlines(block.c)}]]\n\n`
+            : `${inlines(block.c)}\n\n`;
         case "h":
-          return `#block(width: 100%, above: 1.4em, below: 0.9em)[#align(center)[#strong[${inlines(block.c)}]]]\n\n`;
+          return `#block(width: 100%, above: 1.4em, below: 0.9em)[#align(${block.align ?? "center"})[#strong[${inlines(block.c)}]]]\n\n`;
         case "quote":
           return `#pad(left: 1.6em, right: 1em)[#set par(first-line-indent: 0pt)\n${blocks(block.c, glyph)}]\n\n`;
         case "list": {

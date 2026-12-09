@@ -27,6 +27,27 @@ export const DEFAULT_WRITING: WritingSettings = {
   replacements: {},
 };
 
+/** The book's default text style (like "Normal text" in Google Docs). Per-selection formatting overrides it. */
+export interface TextStyleSettings {
+  /** Font id from `EDITOR_FONTS`. */
+  font: string;
+  /** Points. */
+  size: number;
+  lineHeight: number;
+  /** Space after each paragraph, in points. */
+  paragraphSpacing: number;
+  /** Indent the first line of each paragraph (novel style). */
+  firstLineIndent: boolean;
+}
+
+export const DEFAULT_TEXT_STYLE: TextStyleSettings = {
+  font: "literata",
+  size: 12,
+  lineHeight: 1.5,
+  paragraphSpacing: 8,
+  firstLineIndent: false,
+};
+
 export interface ProjectMeta {
   version: 1;
   title: string;
@@ -36,18 +57,19 @@ export interface ProjectMeta {
   language?: string;
   copyright?: string;
   dedication?: string;
+  textStyle?: Partial<TextStyleSettings>;
   writing?: Partial<WritingSettings>;
   export?: Partial<ExportSettings>;
 }
 
-export type NodeKind = "folder" | "document" | "character";
+export type NodeKind = "folder" | "document" | "character" | "image";
 
 /** An item in the book tree. `path` is the book-relative path and doubles as the item's identity. */
 export interface TreeNode {
   path: string;
   /** File or folder name on disk (with extension). */
   name: string;
-  /** Name shown to the writer (no extension). */
+  /** Name shown to the writer (no extension, except for images). */
   title: string;
   kind: NodeKind;
   children?: TreeNode[];
@@ -58,8 +80,9 @@ export interface CustomField {
   value: string;
 }
 
+/** A character card. The card lives in the character's folder, next to their notes and images. */
 export interface Character {
-  /** Book-relative path of the character file. Runtime only, never saved. */
+  /** Book-relative path of the card file. Runtime only, never saved. */
   id: string;
   name: string;
   aliases: string[];
@@ -73,15 +96,15 @@ export interface Character {
   color: string;
   /** When false, the character's names are not highlighted in the text. */
   highlight: boolean;
-  /** Book-relative path of the main character sheet image. */
+  /** Portrait: a file name in the card's folder (so moving the folder never breaks it). */
   image?: string;
-  /** Book-relative paths of additional design images. */
+  /** Other design images, as file names in the card's folder. */
   gallery: string[];
   fields: CustomField[];
 }
 
 export type View =
   | { kind: "none" }
-  | { kind: "document" | "character" | "folder"; path: string };
+  | { kind: "document" | "character" | "folder" | "image"; path: string };
 
-export type ThemeMode = "auto" | "light" | "dark";
+export type { ThemeMode } from "./themes";

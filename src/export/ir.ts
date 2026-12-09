@@ -1,15 +1,17 @@
 import type { Language } from "../lib/languages";
 import type { ExportSettings } from "./options";
 
+export type Align = "center" | "right" | "justify";
+
 export type Inline =
   | { t: "text"; text: string }
-  | { t: "em" | "strong" | "del"; c: Inline[] }
+  | { t: "em" | "strong" | "del" | "u"; c: Inline[] }
   | { t: "code"; text: string }
   | { t: "br" };
 
 export type Block =
-  | { t: "p"; c: Inline[] }
-  | { t: "h"; level: number; c: Inline[] }
+  | { t: "p"; c: Inline[]; align?: Align }
+  | { t: "h"; level: number; c: Inline[]; align?: Align }
   | { t: "quote"; c: Block[] }
   | { t: "list"; ordered: boolean; items: Block[][] }
   | { t: "hr" }

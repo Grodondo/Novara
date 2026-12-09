@@ -4,7 +4,8 @@ import { countWords } from "../lib/mentions";
 import { childrenOf } from "../lib/tree";
 import type { ProjectMeta, TreeNode } from "../lib/types";
 import type { Block, BodyItem, Book, Inline } from "./ir";
-import { parseMarkdown } from "./markdown";
+import { parseHtml } from "./htmlParse";
+import { htmlToText } from "../lib/text";
 import { DEFAULT_EXPORT, type ExportSettings } from "./options";
 
 export interface CompileInput {
@@ -27,7 +28,7 @@ function smartenInlines(inlines: Inline[], style: QuoteStyle, state = { prev: un
       }
       return { t: "text", text };
     }
-    if (node.t === "em" || node.t === "strong" || node.t === "del") {
+    if (node.t === "em" || node.t === "strong" || node.t === "del" || node.t === "u") {
       return { ...node, c: smartenInlines(node.c, style, state) };
     }
     return node;
@@ -63,9 +64,9 @@ export function compileBook(input: CompileInput): Book {
   let wordCount = 0;
 
   const blocksOf = (path: string): Block[] => {
-    const text = docs[path] ?? "";
-    const blocks = parseMarkdown(text);
-    if (blocks.length) wordCount += countWords(text);
+    const html = docs[path] ?? "";
+    const blocks = parseHtml(html);
+    if (blocks.length) wordCount += countWords(htmlToText(html));
     return style === "straight" ? blocks : smartenBlocks(blocks, style);
   };
 

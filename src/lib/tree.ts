@@ -2,8 +2,12 @@ import type { NodeKind, TreeNode } from "./types";
 
 export const ROOT_FOLDERS = ["Manuscript", "Characters", "Places", "Notes", "Research"] as const;
 
-const DOC_EXT = ".md";
+const DOC_EXT = ".html";
 const CHARACTER_EXT = ".character.json";
+export const IMAGE_EXTENSIONS = ["png", "jpg", "jpeg", "webp", "gif"];
+
+export const extensionOf = (name: string) => (name.includes(".") ? name.slice(name.lastIndexOf(".") + 1).toLowerCase() : "");
+export const isImageName = (name: string) => IMAGE_EXTENSIONS.includes(extensionOf(name));
 
 export const joinPath = (parent: string, name: string) => (parent ? `${parent}/${name}` : name);
 
@@ -28,6 +32,7 @@ export function kindOf(name: string, isDir: boolean): NodeKind | null {
   if (isDir) return "folder";
   if (name.endsWith(CHARACTER_EXT)) return "character";
   if (name.endsWith(DOC_EXT)) return "document";
+  if (isImageName(name)) return "image";
   return null;
 }
 
@@ -37,8 +42,25 @@ export function titleOf(name: string, kind: NodeKind): string {
   return name;
 }
 
+/** The file name for a title. Images keep their extension, which is part of their title. */
 export function fileNameFor(title: string, kind: NodeKind): string {
   return kind === "character" ? title + CHARACTER_EXT : kind === "document" ? title + DOC_EXT : title;
+}
+
+/** A character folder is a folder with a character card inside. */
+export function cardOf(node: TreeNode): TreeNode | undefined {
+  return node.kind === "folder" ? node.children?.find((c) => c.kind === "character") : undefined;
+}
+
+/** "Portrait.png", "Portrait 2.png", ... that doesn't clash with a sibling (case-insensitive). */
+export function uniqueFileName(siblings: TreeNode[], fileName: string): string {
+  const taken = new Set(siblings.map((s) => s.name.toLowerCase()));
+  const dot = fileName.lastIndexOf(".");
+  const base = dot > 0 ? fileName.slice(0, dot) : fileName;
+  const ext = dot > 0 ? fileName.slice(dot) : "";
+  let candidate = fileName;
+  for (let n = 2; taken.has(candidate.toLowerCase()); n++) candidate = `${base} ${n}${ext}`;
+  return candidate;
 }
 
 /** Makes a name safe for Windows, macOS and Linux file systems. */

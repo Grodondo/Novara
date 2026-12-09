@@ -2,12 +2,15 @@ import { create } from "zustand";
 import { confirmAction } from "./api";
 import { buildMatcher, countWords, type MentionMatcher } from "./mentions";
 import * as project from "./project";
-import { applyTheme, getStoredTheme } from "./theme";
+import { applyTheme, getStoredAccent, getStoredTheme } from "./theme";
+import { htmlToText } from "./text";
 import {
   childrenOf,
   collect,
+  extensionOf,
   fileNameFor,
   findNode,
+  isImageName,
   isRootFolder,
   joinPath,
   parentOf,
@@ -24,6 +27,8 @@ import type { Character, NodeKind, ProjectMeta, ThemeMode, TreeNode, View } from
 const RECENTS_KEY = "recent-books";
 const CLICK_KEY = "click-names-opens-character";
 const SIDEBAR_KEY = "sidebar-width";
+const SIDEBAR_OPEN_KEY = "sidebar-open";
+const ZOOM_KEY = "editor-zoom";
 const SAVE_DELAY_MS = 800;
 
 export function getRecents(): string[] {
@@ -62,7 +67,18 @@ const errorMessage = (e: unknown) => (e instanceof Error ? e.message : String(e)
 
 export type SaveState = "saved" | "saving" | "error";
 
-export type Dialog = { kind: "settings"; tab: "details" | "writing" } | { kind: "export" } | null;
+export type Dialog =
+  | { kind: "settings"; tab: "details" | "writing" | "style" }
+  | { kind: "export" }
+  | { kind: "wordcount" }
+  | null;
+
+/** The open radial reveal: which character, and where on screen the clicked name is. */
+export interface Radial {
+  characterId: string;
+  x: number;
+  y: number;
+}
 
 interface State {
   root: string | null;
@@ -74,6 +90,7 @@ interface State {
   matcher: MentionMatcher | null;
   dictionary: string[];
   dialog: Dialog;
+  radial: Radial | null;
   view: View;
   history: View[];
   expanded: Record<string, boolean>;
@@ -82,6 +99,9 @@ interface State {
   saveState: SaveState;
   clickOpensCharacter: boolean;
   theme: ThemeMode;
+  accent: string;
+  zoom: number;
+  sidebarOpen: boolean;
   sidebarWidth: number;
 
   createBook: (parent: string, title: string, author: string) => Promise<void>;
@@ -91,19 +111,26 @@ interface State {
   setDictionary: (words: string[]) => void;
   addToDictionary: (word: string) => void;
   openDialog: (dialog: Dialog) => void;
+  showRadial: (radial: Radial | null) => void;
   notify: (message: string) => void;
   open: (path: string) => void;
   goBack: () => void;
   toggle: (path: string) => void;
   setRenaming: (path: string | null) => void;
   createItem: (parentPath: string, kind: NodeKind) => Promise<void>;
+  createCharacter: (parentPath: string) => Promise<void>;
+  addImage: (folderPath: string, source: string) => Promise<string | null>;
+  renameCharacter: (cardId: string, name: string) => Promise<void>;
   rename: (path: string, title: string) => Promise<void>;
   move: (path: string, targetPath: string, position: DropPosition) => Promise<void>;
   remove: (path: string) => Promise<void>;
-  setDocText: (path: string, text: string) => void;
+  setDocText: (path: string, html: string) => void;
   updateCharacter: (character: Character) => void;
   setClickOpens: (value: boolean) => void;
   setTheme: (mode: ThemeMode) => void;
+  setAccent: (accent: string) => void;
+  setZoom: (zoom: number) => void;
+  toggleSidebar: () => void;
   setSidebarWidth: (width: number) => void;
   dismissNotice: () => void;
   flush: () => Promise<void>;
@@ -217,6 +244,7 @@ export const useStore = create<State>((set, get) => {
     matcher: null,
     dictionary: [],
     dialog: null,
+    radial: null,
     view: { kind: "none" },
     history: [],
     expanded: {},
@@ -225,10 +253,14 @@ export const useStore = create<State>((set, get) => {
     saveState: "saved",
     clickOpensCharacter: localStorage.getItem(CLICK_KEY) !== "false",
     theme: getStoredTheme(),
+    accent: getStoredAccent(),
+    zoom: Number(localStorage.getItem(ZOOM_KEY)) || 100,
+    sidebarOpen: localStorage.getItem(SIDEBAR_OPEN_KEY) !== "false",
     sidebarWidth: Number(localStorage.getItem(SIDEBAR_KEY)) || 280,
 
     notify,
     openDialog: (dialog) => set({ dialog }),
+    showRadial: (radial) => set({ radial }),
 
     updateMeta: (patch) => {
       const { root, meta } = get();
@@ -263,6 +295,7 @@ export const useStore = create<State>((set, get) => {
         matcher: null,
         dictionary: [],
         dialog: null,
+        radial: null,
         view: { kind: "none" },
         history: [],
       });
@@ -314,19 +347,20 @@ export const useStore = create<State>((set, get) => {
       const parent = findNode(tree, parentPath);
       if (!root || !parent || parent.kind !== "folder") return;
       const siblings = parent.children ?? [];
-      const base = kind === "folder" ? "New folder" : kind === "character" ? "New character" : "New document";
+      const base = kind === "folder" ? "New folder" : kind === "character" ? project.CARD_NAME : "New document";
       const title = uniqueTitle(siblings, base, kind);
       const name = fileNameFor(title, kind);
       const path = joinPath(parentPath, name);
+      // A card inside a character's folder is that character's card.
+      const characterName = isRootFolder(parentPath) ? "New character" : parent.title;
       let createdCharacter: Character | undefined;
       try {
         await get().flush();
         if (kind === "folder") await fsApi.makeDir(root, path);
         else if (kind === "document") await fsApi.writeText(root, path, "");
         else {
-          const created = project.emptyCharacter(path, title);
-          createdCharacter = created;
-          await project.saveCharacter(root, created);
+          createdCharacter = project.emptyCharacter(path, characterName);
+          await project.saveCharacter(root, createdCharacter);
         }
         await project.writeOrder(root, parentPath, [...siblings.map((n) => n.name), name]);
         await refreshTree();
@@ -336,8 +370,59 @@ export const useStore = create<State>((set, get) => {
       }
       if (kind === "document") set((s) => ({ docs: { ...s.docs, [path]: "" }, words: { ...s.words, [path]: 0 } }));
       if (createdCharacter) setCharacters([...get().characters, createdCharacter]);
-      set((s) => ({ expanded: { ...s.expanded, [parentPath]: true }, renaming: path }));
+      set((s) => ({ expanded: { ...s.expanded, [parentPath]: true }, renaming: kind === "character" ? null : path }));
       get().open(path);
+    },
+
+    /** A character is a folder named after them, with a character card inside. */
+    createCharacter: async (parentPath) => {
+      const { root, tree } = get();
+      const parent = findNode(tree, parentPath);
+      if (!root || !parent || parent.kind !== "folder") return;
+      const siblings = parent.children ?? [];
+      const title = uniqueTitle(siblings, "New character", "folder");
+      const folderPath = joinPath(parentPath, title);
+      let card: Character;
+      try {
+        await get().flush();
+        ({ card } = await project.createCharacterFiles(root, folderPath, title));
+        await project.writeOrder(root, parentPath, [...siblings.map((n) => n.name), title]);
+        await refreshTree();
+      } catch (e) {
+        notify(errorMessage(e));
+        return;
+      }
+      setCharacters([...get().characters, card]);
+      set((s) => ({ expanded: { ...s.expanded, [parentPath]: true, [folderPath]: true }, renaming: folderPath }));
+      get().open(card.id);
+    },
+
+    /** Copies a picked image into a folder of the book and returns the file name it got. */
+    addImage: async (folderPath, source) => {
+      const { root, tree } = get();
+      const folder = findNode(tree, folderPath);
+      if (!root || !folder || folder.kind !== "folder") return null;
+      try {
+        const name = await project.importImage(root, folder, source);
+        await refreshTree();
+        set((s) => ({ expanded: { ...s.expanded, [folderPath]: true } }));
+        return name;
+      } catch (e) {
+        notify(errorMessage(e));
+        return null;
+      }
+    },
+
+    /** Changes a character's name; their folder is renamed along with it when it carried the old name. */
+    renameCharacter: async (cardId, name) => {
+      const { characters, tree } = get();
+      const character = characters.find((c) => c.id === cardId);
+      const clean = name.trim();
+      if (!character || !clean || clean === character.name) return;
+      const folderPath = parentOf(cardId);
+      const folder = findNode(tree, folderPath);
+      if (folder && !isRootFolder(folderPath) && folder.title === character.name) await get().rename(folderPath, clean);
+      else get().updateCharacter({ ...character, name: clean });
     },
 
     rename: async (path, title) => {
@@ -348,9 +433,10 @@ export const useStore = create<State>((set, get) => {
       if (!root || !node || isRootFolder(path) || !clean) return;
 
       const parent = parentOf(path);
-      const newName = fileNameFor(clean, node.kind);
+      // Images keep their extension even when the writer doesn't type it.
+      const newName =
+        node.kind === "image" ? (isImageName(clean) ? clean : `${clean}.${extensionOf(node.name)}`) : fileNameFor(clean, node.kind);
       const newPath = joinPath(parent, newName);
-      const rawName = title.trim();
 
       if (newName !== node.name) {
         const siblings = childrenOf(tree, parent);
@@ -375,9 +461,10 @@ export const useStore = create<State>((set, get) => {
         await refreshTree();
       }
 
-      if (node.kind === "character") {
-        const character = get().characters.find((c) => c.id === newPath);
-        if (character && character.name !== rawName) get().updateCharacter({ ...character, name: rawName });
+      // Renaming a character's folder renames the character.
+      if (node.kind === "folder") {
+        const card = get().characters.find((c) => parentOf(c.id) === newPath);
+        if (card && card.name === node.title && card.name !== title.trim()) get().updateCharacter({ ...card, name: title.trim() });
       }
     },
 
@@ -420,10 +507,6 @@ export const useStore = create<State>((set, get) => {
       try {
         await get().flush();
         await fsApi.remove(root, path);
-        const images = get()
-          .characters.filter((c) => inside(c.id))
-          .flatMap((c) => [c.image, ...c.gallery].filter((p): p is string => Boolean(p)));
-        await Promise.all(images.map((image) => fsApi.remove(root, image)));
       } catch (e) {
         notify(errorMessage(e));
         return;
@@ -442,10 +525,10 @@ export const useStore = create<State>((set, get) => {
       await refreshTree();
     },
 
-    setDocText: (path, text) => {
+    setDocText: (path, html) => {
       const { root } = get();
       if (!root) return;
-      set((s) => ({ docs: { ...s.docs, [path]: text }, words: { ...s.words, [path]: countWords(text) } }));
+      set((s) => ({ docs: { ...s.docs, [path]: html }, words: { ...s.words, [path]: countWords(htmlToText(html)) } }));
       schedule(`doc:${path}`, () => project.saveDocument(root, path, get().docs[path] ?? ""));
     },
 
@@ -465,8 +548,25 @@ export const useStore = create<State>((set, get) => {
     },
 
     setTheme: (mode) => {
-      applyTheme(mode);
+      applyTheme(mode, get().accent);
       set({ theme: mode });
+    },
+
+    setAccent: (accent) => {
+      applyTheme(get().theme, accent);
+      set({ accent });
+    },
+
+    setZoom: (zoom) => {
+      const clamped = Math.min(200, Math.max(50, Math.round(zoom)));
+      localStorage.setItem(ZOOM_KEY, String(clamped));
+      set({ zoom: clamped });
+    },
+
+    toggleSidebar: () => {
+      const sidebarOpen = !get().sidebarOpen;
+      localStorage.setItem(SIDEBAR_OPEN_KEY, String(sidebarOpen));
+      set({ sidebarOpen });
     },
 
     setSidebarWidth: (width) => {
@@ -498,5 +598,5 @@ export const useStore = create<State>((set, get) => {
   };
 });
 
-applyTheme(getStoredTheme());
+applyTheme(getStoredTheme(), getStoredAccent());
 window.addEventListener("blur", () => void useStore.getState().flush());

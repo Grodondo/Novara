@@ -12,6 +12,8 @@ function mdInlines(list: Inline[]): string {
           return `**${mdInlines(node.c)}**`;
         case "del":
           return `~~${mdInlines(node.c)}~~`;
+        case "u":
+          return mdInlines(node.c);
         case "code":
           return `\`${node.text}\``;
         case "br":
