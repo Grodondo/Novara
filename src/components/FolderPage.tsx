@@ -3,6 +3,7 @@ import { pickImage } from "../lib/api";
 import { useStore } from "../lib/store";
 import { cardOf, findNode, isRootFolder, totalsByPath } from "../lib/tree";
 import { Avatar } from "./Avatar";
+import { Crumbs } from "./Crumbs";
 import { formatCount, KIND_LABEL } from "./Sidebar";
 
 export function FolderPage({ path }: { path: string }) {
@@ -26,6 +27,7 @@ export function FolderPage({ path }: { path: string }) {
   return (
     <div className="page-scroll">
       <div className="folder-page">
+        <Crumbs />
         <p className="eyebrow">{root ? "Section" : character ? "Character" : "Folder"}</p>
         <h1 className="folder-title">{node.title}</h1>
         <p className="muted">

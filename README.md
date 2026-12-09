@@ -7,7 +7,7 @@ Built with **Tauri 2 (Rust) + React + TypeScript + TipTap + Typst**. Licensed un
 ## What works today
 
 **Writing, like Google Docs**
-- A white page on a grey canvas, a two-row header (logo, editable book title, save status, then the menu bar: File, Edit, View, Insert, Format, Tools, Help) and a formatting toolbar: styles, fonts, sizes, bold, italic, underline, strikethrough, colours, alignment, line spacing, lists, indent, clear formatting, zoom, undo and redo. The usual shortcuts work (Help → Keyboard shortcuts).
+- A white page on a grey canvas, a Google Docs-style header (logo, editable book title, "Saved on this computer", then the menu bar: File, Edit, View, Insert, Format, Tools, Extensions, Help) and a formatting toolbar: styles, fonts, sizes, bold, italic, underline, strikethrough, colours, alignment, line spacing, lists, indent, clear formatting, zoom, undo and redo. The usual shortcuts work (Help → Keyboard shortcuts).
 - **Page layout:** the book is shown as separate pages with margins and page numbers, like Google Docs. Turn it off for one continuous page (View → Show page layout, or Book settings → Text style, which also lets you pick Letter or A4).
 - Each book has a default text style (Book settings → Text style), such as a Docs-like "Document" look or an indented "Novel" look.
 - Autosave, word counts (Tools → Word count), inline document title.
@@ -18,7 +18,7 @@ Built with **Tauri 2 (Rust) + React + TypeScript + TipTap + Typst**. Licensed un
 - What you see in the app is what you see in Windows Explorer, so git, backups and sync just work.
 
 **Characters**
-- A character is a **folder** named after them, marked with a small sword in the tree. Inside: a **Character card** (name, aliases, role, age, colour, summary, appearance, personality, backstory, custom facts, design gallery), any documents you add and their images. Replacing a portrait deletes the old picture.
+- A character is a **folder** named after them, shown in the tree with their portrait (or a disc in their colour). Inside: a **Character card** (name, aliases, role, age, colour, summary, appearance, personality, backstory, custom facts, design gallery), any documents you add and their images. Replacing a portrait deletes the old picture.
 - **Click a character's name in the text** and their details fan out around it as cards joined by lines: portrait, any other images, role, aliases, summary, facts, where they appear. Clicking the name or portrait does not leave your document; the "Open character card" button does. Ctrl/Cmd+click on a name also opens the card.
 
 **Themes** (View → Theme): White, Warm yellow, Sage, Dark, Midnight, or match the system, plus accent colours.

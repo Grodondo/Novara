@@ -1,4 +1,5 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { HardDrive, PanelLeft } from "lucide-react";
 import { useEffect, useState } from "react";
 import logoUrl from "../../branding/logo.svg";
 import { useStore } from "../lib/store";
@@ -43,12 +44,12 @@ function BookTitle() {
   );
 }
 
+/** Laid out like Google Docs: logo on the left, the title and its status above the menus. */
 export function TitleBar() {
   const meta = useStore((s) => s.meta);
-  const canGoBack = useStore((s) => s.history.length > 0);
   const sidebarOpen = useStore((s) => s.sidebarOpen);
   const saveState = useStore((s) => s.saveState);
-  const { goBack, toggleSidebar, openDialog } = useStore.getState();
+  const { toggleSidebar, openDialog } = useStore.getState();
 
   // Ctrl+\ shows or hides the sidebar from anywhere.
   useEffect(() => {
@@ -68,16 +69,19 @@ export function TitleBar() {
         {meta ? (
           <>
             <button className={`icon-btn sidebar-toggle${sidebarOpen ? " on" : ""}`} onClick={toggleSidebar} title={sidebarOpen ? "Hide the sidebar (Ctrl+\\)" : "Show the sidebar (Ctrl+\\)"} aria-label="Toggle sidebar" aria-pressed={sidebarOpen}>
-              <span className="glyph-sidebar" />
+              <PanelLeft size={19} strokeWidth={1.9} />
             </button>
-            <img className="app-logo" src={logoUrl} alt="" draggable={false} />
-            <button className="icon-btn back-btn" onClick={goBack} disabled={!canGoBack} title="Back" aria-label="Back">
-              <span className="glyph-back" />
-            </button>
-            <BookTitle />
-            <span className={`save-pill ${saveState}`} title="Everything is saved on this computer">
-              {saveState === "saved" ? "Saved" : saveState === "saving" ? "Saving…" : "Save failed"}
-            </span>
+            <img className="app-logo" src={logoUrl} alt="" draggable={false} data-tauri-drag-region />
+            <div className="titleblock" data-tauri-drag-region>
+              <div className="title-line" data-tauri-drag-region>
+                <BookTitle />
+                <span className={`save-pill ${saveState}`} title="Everything is saved in your book's folder on this computer">
+                  <HardDrive size={14} strokeWidth={1.9} />
+                  {saveState === "saved" ? "Saved on this computer" : saveState === "saving" ? "Saving…" : "Save failed"}
+                </span>
+              </div>
+              <MenuBar />
+            </div>
             <div className="titlebar-spacer" data-tauri-drag-region />
             <button className="titlebar-export" onClick={() => openDialog({ kind: "export" })}>
               Export
@@ -100,11 +104,6 @@ export function TitleBar() {
           </div>
         )}
       </div>
-      {meta && (
-        <div className="menurow">
-          <MenuBar />
-        </div>
-      )}
     </header>
   );
 }

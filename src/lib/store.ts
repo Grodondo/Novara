@@ -5,6 +5,7 @@ import * as project from "./project";
 import { applyTheme, getStoredAccent, getStoredTheme } from "./theme";
 import { htmlToText } from "./text";
 import {
+  cardOf,
   childrenOf,
   collect,
   extensionOf,
@@ -380,8 +381,11 @@ export const useStore = create<State>((set, get) => {
     /** A character is a folder named after them, with a character card inside. */
     createCharacter: async (parentPath) => {
       const { root, tree } = get();
-      const parent = findNode(tree, parentPath);
+      let parent = findNode(tree, parentPath);
+      // A new character goes beside the character you're looking at, never inside their folder.
+      while (parent && !isRootFolder(parent.path) && cardOf(parent)) parent = findNode(tree, parentOf(parent.path));
       if (!root || !parent || parent.kind !== "folder") return;
+      parentPath = parent.path;
       const siblings = parent.children ?? [];
       const title = uniqueTitle(siblings, "New character", "folder");
       const folderPath = joinPath(parentPath, title);

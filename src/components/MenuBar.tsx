@@ -150,6 +150,10 @@ function buildMenus(): { label: string; items: MenuEntry[] }[] {
       ],
     },
     {
+      label: "Extensions",
+      items: [{ label: "No extensions installed yet", disabled: true }],
+    },
+    {
       label: "Help",
       items: [
         { label: "Keyboard shortcuts", onSelect: () => s.openDialog({ kind: "shortcuts" }) },

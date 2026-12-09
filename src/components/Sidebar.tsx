@@ -3,7 +3,7 @@ import { pickImage } from "../lib/api";
 import { useStore } from "../lib/store";
 import { cardOf, findNode, isRootFolder, parentOf, planMove, totalsByPath, type DropPosition } from "../lib/tree";
 import type { NodeKind, TreeNode } from "../lib/types";
-import { CharacterMark } from "./CharacterMark";
+import { Avatar } from "./Avatar";
 import { ContextMenu, type MenuItem } from "./ContextMenu";
 
 interface Drop {
@@ -68,7 +68,7 @@ const Row = memo(function Row({
   const expanded = useStore((s) => Boolean(s.expanded[node.path]));
   const active = useStore((s) => s.view.kind !== "none" && s.view.path === node.path);
   const renaming = useStore((s) => s.renaming === node.path);
-  // A character folder, or a loose card, gets the sword; a card inside its own folder doesn't repeat it.
+  // A character folder, or a loose card, shows the character's portrait; a card inside its own folder doesn't repeat it.
   const character = useStore((s) => {
     const card = node.kind === "character" ? node : cardOf(node);
     if (!card) return undefined;
@@ -107,7 +107,7 @@ const Row = memo(function Row({
         ) : (
           <span className="chevron-space" />
         )}
-        {character && <CharacterMark size={15} color={character.color} />}
+        {character && <Avatar character={character} size={16} />}
         {renaming ? <RenameInput node={node} /> : <span className="row-title">{node.title}</span>}
         {!renaming && total > 0 && <span className="row-count">{formatCount(total)}</span>}
       </div>

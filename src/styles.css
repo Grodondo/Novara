@@ -274,29 +274,40 @@ input[type="color"] {
 }
 .titlebar {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
-  height: 38px;
-  padding-left: 10px;
+  padding: 6px 0 4px 10px;
   user-select: none;
 }
 .titlebar-spacer {
   flex: 1;
-  height: 100%;
+  align-self: stretch;
 }
-.menurow {
+.titleblock {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.title-line {
   display: flex;
   align-items: center;
+  gap: 10px;
   height: 28px;
-  padding: 0 10px 0 52px;
+}
+.titlebar > .icon-btn,
+.titlebar > .app-logo,
+.titlebar > .titlebar-export {
+  margin-top: 5px;
 }
 .app-logo {
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
+  width: 36px;
+  height: 36px;
+  margin-top: 0 !important;
+  border-radius: 8px;
   flex: none;
 }
 .wordmark {
+  align-self: center;
   font-family: var(--book);
   font-style: italic;
   font-size: 15px;
@@ -305,8 +316,8 @@ input[type="color"] {
 .icon-btn {
   display: inline-grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   border: none;
   border-radius: 50%;
@@ -320,72 +331,16 @@ input[type="color"] {
 .icon-btn.on {
   color: var(--accent);
 }
-/* Drawn with borders so they follow the theme: a sidebar panel and a back arrow. */
-.glyph-sidebar {
-  position: relative;
-  display: block;
-  width: 16px;
-  height: 13px;
-  border: 1.6px solid currentColor;
-  border-radius: 3px;
-}
-.glyph-sidebar::before {
-  content: "";
-  position: absolute;
-  left: 3px;
-  top: 0;
-  bottom: 0;
-  width: 1.6px;
-  background: currentColor;
-}
-.icon-btn.sidebar-toggle.on .glyph-sidebar::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 3px;
-  background: currentColor;
-  opacity: 0.35;
-}
-.glyph-back {
-  position: relative;
-  display: block;
-  width: 14px;
-  height: 14px;
-}
-.glyph-back::before {
-  content: "";
-  position: absolute;
-  left: 1px;
-  top: 6px;
-  width: 12px;
-  height: 1.8px;
-  background: currentColor;
-  border-radius: 1px;
-}
-.glyph-back::after {
-  content: "";
-  position: absolute;
-  left: 1px;
-  top: 2.6px;
-  width: 7px;
-  height: 7px;
-  border-left: 1.8px solid currentColor;
-  border-bottom: 1.8px solid currentColor;
-  transform: rotate(45deg);
-  transform-origin: 30% 70%;
-}
 .book-title {
   min-width: 80px;
   max-width: 40vw;
-  padding: 2px 8px;
+  padding: 1px 7px;
   border: 1px solid transparent;
   border-radius: 6px;
   background: transparent;
-  font-family: var(--book);
-  font-weight: 600;
-  font-size: 15.5px;
+  font-family: var(--ui);
+  font-weight: 500;
+  font-size: 18px;
   color: var(--ink);
 }
 .book-title:hover {
@@ -397,7 +352,10 @@ input[type="color"] {
   outline: none;
 }
 .save-pill {
-  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
   color: var(--muted);
   white-space: nowrap;
 }
@@ -431,9 +389,9 @@ input[type="color"] {
 .menubar-item > button {
   border: none;
   border-radius: 6px;
-  padding: 3px 9px;
-  font-size: 13.5px;
-  color: var(--ink-2);
+  padding: 2px 8px;
+  font-size: 14px;
+  color: var(--ink);
 }
 .menubar-item > button:hover,
 .menubar-item > button.on {
@@ -500,6 +458,24 @@ input[type="color"] {
   white-space: nowrap;
   font-size: 12.5px;
 }
+.crumbs-back {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  margin-right: 6px;
+  border: none;
+  border-radius: 50%;
+  color: var(--ink-2);
+}
+.crumbs-back:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--accent);
+}
+.crumbs-back:disabled {
+  opacity: 0.3;
+}
 .crumb {
   border: none;
   padding: 0 2px;
@@ -520,7 +496,9 @@ input[type="color"] {
 }
 .window-controls {
   display: flex;
-  height: 100%;
+  align-self: flex-start;
+  height: 36px;
+  margin-top: -6px;
 }
 .wc {
   position: relative;
@@ -722,11 +700,7 @@ input[type="color"] {
   flex: none;
 }
 .avatar-fallback {
-  display: inline-grid;
-  place-items: center;
-}
-.character-mark {
-  flex: none;
+  display: inline-block;
 }
 .drag-ghost {
   position: fixed;
