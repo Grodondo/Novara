@@ -135,7 +135,7 @@ export function Sidebar() {
   const words = useStore((s) => s.words);
   const view = useStore((s) => s.view);
   const width = useStore((s) => s.sidebarWidth);
-  const { createItem, createCharacter, addImage, setRenaming, remove, move, setSidebarWidth, toggle, toggleSidebar } = useStore.getState();
+  const { createItem, createCharacter, createCanvas, createMap, addImage, setRenaming, remove, move, setSidebarWidth, toggle, toggleSidebar } = useStore.getState();
 
   const totals = useMemo(() => totalsByPath(tree, words), [tree, words]);
   const [menu, setMenu] = useState<{ x: number; y: number; path: string } | null>(null);
@@ -242,6 +242,14 @@ export function Sidebar() {
         { label: "New document", onSelect: () => void createItem(path, "document") },
         { label: "New character", onSelect: () => void createCharacter(path) },
         { label: "New folder", onSelect: () => void createItem(path, "folder") },
+        { label: "New canvas", onSelect: () => void createCanvas(path) },
+        {
+          label: "New map from image…",
+          onSelect: () =>
+            void pickImage().then((source) => {
+              if (source) void createMap(path, source);
+            }),
+        },
         { label: "New character card", onSelect: () => void createItem(path, "character"), separatorBefore: true },
         {
           label: "Add image…",
@@ -315,4 +323,4 @@ export function Sidebar() {
   );
 }
 
-export const KIND_LABEL: Record<NodeKind, string> = { folder: "Folder", document: "Document", character: "Character card", image: "Image" };
+export const KIND_LABEL: Record<NodeKind, string> = { folder: "Folder", document: "Document", character: "Character card", image: "Image", canvas: "Canvas", map: "Map" };

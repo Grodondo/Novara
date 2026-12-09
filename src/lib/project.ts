@@ -2,6 +2,7 @@ import { marked } from "marked";
 import { fsApi, type ScanEntry } from "./api";
 import { countWords } from "./mentions";
 import { systemLanguageCode } from "./languages";
+import { SAMPLE_TITLE, sampleFiles } from "./sample";
 import { htmlToText } from "./text";
 import { childrenOf, collect, fileNameFor, joinPath, kindOf, sanitizeName, titleOf, uniqueFileName, ROOT_FOLDERS } from "./tree";
 import type { Character, ProjectMeta, TreeNode } from "./types";
@@ -21,6 +22,8 @@ export interface LoadedProject {
   characters: Character[];
   docs: Record<string, string>;
   words: Record<string, number>;
+  /** Canvas and map files as raw JSON, by path. */
+  boards: Record<string, string>;
   dictionary: string[];
 }
 
@@ -77,6 +80,16 @@ export async function createProject(parent: string, title: string, author: strin
   return root;
 }
 
+/** Writes the sample book into a new folder inside `parent`, never touching an existing one. */
+export async function createSampleProject(parent: string): Promise<string> {
+  const base = parent.replace(/[\\/]+$/, "");
+  let root = `${base}/${SAMPLE_TITLE} (sample).book`;
+  for (let n = 2; await fsApi.exists(root, META_FILE); n++) root = `${base}/${SAMPLE_TITLE} (sample ${n}).book`;
+  for (const file of sampleFiles()) await fsApi.writeText(root, file.path, file.text);
+  await Promise.all(ROOT_FOLDERS.map((name) => fsApi.makeDir(root, name)));
+  return root;
+}
+
 /** Books from the first versions stored documents as Markdown; convert them to HTML once. */
 async function migrateMarkdownDocuments(root: string, entries: ScanEntry[], parent = ""): Promise<boolean> {
   let changed = false;
@@ -118,9 +131,10 @@ export async function loadProject(root: string): Promise<LoadedProject> {
   const tree = buildTree(entries);
   const docNodes = collect(tree, "document");
   const characterNodes = collect(tree, "character");
+  const boardNodes = [...collect(tree, "canvas"), ...collect(tree, "map")];
   const texts = await fsApi.readMany(
     root,
-    [...docNodes, ...characterNodes].map((n) => n.path),
+    [...docNodes, ...characterNodes, ...boardNodes].map((n) => n.path),
   );
 
   const docs: Record<string, string> = {};
@@ -135,7 +149,10 @@ export async function loadProject(root: string): Promise<LoadedProject> {
     .filter((c): c is Character => c !== null)
     .sort((a, b) => a.name.localeCompare(b.name));
 
-  return { meta, tree, characters, docs, words, dictionary: await loadDictionary(root) };
+  const boards: Record<string, string> = {};
+  boardNodes.forEach((node, i) => (boards[node.path] = texts[docNodes.length + characterNodes.length + i] ?? ""));
+
+  return { meta, tree, characters, docs, words, boards, dictionary: await loadDictionary(root) };
 }
 
 async function loadDictionary(root: string): Promise<string[]> {

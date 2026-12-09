@@ -6,6 +6,8 @@ export interface GraphSettings {
   // Filters
   orphans: boolean;
   existingOnly: boolean;
+  /** Show picture files (portraits, maps) as dots too. */
+  attachments: boolean;
   appearances: boolean;
   hidden: Section[];
   // Display
@@ -24,6 +26,7 @@ export interface GraphSettings {
 export const DEFAULT_GRAPH_SETTINGS: GraphSettings = {
   orphans: true,
   existingOnly: true,
+  attachments: false,
   appearances: true,
   hidden: [],
   arrows: false,

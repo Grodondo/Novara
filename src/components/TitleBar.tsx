@@ -1,7 +1,7 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { HardDrive } from "lucide-react";
 import { useEffect, useState } from "react";
-import logoUrl from "../../branding/logo.svg";
+import logoUrl from "../../branding/logo.png";
 import { useStore } from "../lib/store";
 import { MenuBar } from "./MenuBar";
 

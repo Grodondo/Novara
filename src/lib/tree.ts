@@ -4,7 +4,9 @@ export const ROOT_FOLDERS = ["Manuscript", "Characters", "Places", "Notes", "Res
 
 const DOC_EXT = ".html";
 const CHARACTER_EXT = ".character.json";
-export const IMAGE_EXTENSIONS = ["png", "jpg", "jpeg", "webp", "gif"];
+const CANVAS_EXT = ".canvas.json";
+const MAP_EXT = ".map.json";
+export const IMAGE_EXTENSIONS = ["png", "jpg", "jpeg", "webp", "gif", "svg"];
 
 export const extensionOf = (name: string) => (name.includes(".") ? name.slice(name.lastIndexOf(".") + 1).toLowerCase() : "");
 export const isImageName = (name: string) => IMAGE_EXTENSIONS.includes(extensionOf(name));
@@ -34,25 +36,33 @@ export function rebaseKeys<T>(record: Record<string, T>, from: string, to: strin
 export function kindOf(name: string, isDir: boolean): NodeKind | null {
   if (isDir) return "folder";
   if (name.endsWith(CHARACTER_EXT)) return "character";
+  if (name.endsWith(CANVAS_EXT)) return "canvas";
+  if (name.endsWith(MAP_EXT)) return "map";
   if (name.endsWith(DOC_EXT)) return "document";
   if (isImageName(name)) return "image";
   return null;
 }
 
+const SUFFIX: Partial<Record<NodeKind, string>> = { character: CHARACTER_EXT, canvas: CANVAS_EXT, map: MAP_EXT, document: DOC_EXT };
+
 export function titleOf(name: string, kind: NodeKind): string {
-  if (kind === "character") return name.slice(0, -CHARACTER_EXT.length);
-  if (kind === "document") return name.slice(0, -DOC_EXT.length);
-  return name;
+  const suffix = SUFFIX[kind];
+  return suffix ? name.slice(0, -suffix.length) : name;
 }
 
 /** The file name for a title. Images keep their extension, which is part of their title. */
 export function fileNameFor(title: string, kind: NodeKind): string {
-  return kind === "character" ? title + CHARACTER_EXT : kind === "document" ? title + DOC_EXT : title;
+  return title + (SUFFIX[kind] ?? "");
 }
 
 /** A character folder is a folder with a character card inside. */
 export function cardOf(node: TreeNode): TreeNode | undefined {
   return node.kind === "folder" ? node.children?.find((c) => c.kind === "character") : undefined;
+}
+
+/** A map folder is a folder holding a map (the pins file) and its image. */
+export function mapOf(node: TreeNode): TreeNode | undefined {
+  return node.kind === "folder" ? node.children?.find((c) => c.kind === "map") : undefined;
 }
 
 /** "Portrait.png", "Portrait 2.png", ... that doesn't clash with a sibling (case-insensitive). */

@@ -3,7 +3,7 @@ import { useStore } from "../lib/store";
 import { displayTitle, findNode } from "../lib/tree";
 
 /** Back arrow plus where the open item lives in the book, as clickable folder names. */
-export function Crumbs() {
+export function Crumbs({ reopen = true }: { reopen?: boolean }) {
   const tree = useStore((s) => s.tree);
   const view = useStore((s) => s.view);
   const sidebarOpen = useStore((s) => s.sidebarOpen);
@@ -16,7 +16,7 @@ export function Crumbs() {
   const parts = view.path.split("/");
   return (
     <nav className="crumbs" aria-label="Location">
-      {!sidebarOpen && (
+      {!sidebarOpen && reopen && (
         <button className="crumbs-back" onClick={toggleSidebar} title="Show sidebar (Ctrl+Shift+\)" aria-label="Show sidebar">
           <PanelLeftOpen size={16} strokeWidth={2} />
         </button>

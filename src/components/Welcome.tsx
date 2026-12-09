@@ -3,7 +3,7 @@ import { pickFolder } from "../lib/api";
 import { getRecents, useStore } from "../lib/store";
 
 export function Welcome() {
-  const { createBook, openBook } = useStore.getState();
+  const { createBook, createSampleBook, openBook } = useStore.getState();
   const [title, setTitle] = useState("");
   const [author, setAuthor] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -60,6 +60,19 @@ export function Welcome() {
           <h2>Continue writing</h2>
           <button disabled={busy} onClick={() => void open()}>
             Open an existing book…
+          </button>
+          <button
+            className="sample-btn"
+            disabled={busy}
+            title="A made-up book with characters, notes, a map and a canvas, to try everything out"
+            onClick={() =>
+              void run(async () => {
+                const parent = await pickFolder("Choose where to create the sample book");
+                if (parent) await createSampleBook(parent);
+              })
+            }
+          >
+            Try the sample book…
           </button>
           {recents.length > 0 && (
             <ul className="recents">

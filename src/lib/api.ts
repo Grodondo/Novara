@@ -29,7 +29,7 @@ export async function pickImage(): Promise<string | null> {
   const result = await open({
     multiple: false,
     title: "Choose an image",
-    filters: [{ name: "Images", extensions: ["png", "jpg", "jpeg", "webp", "gif"] }],
+    filters: [{ name: "Images", extensions: ["png", "jpg", "jpeg", "webp", "gif", "svg"] }],
   });
   return typeof result === "string" ? result : null;
 }

@@ -8,6 +8,7 @@ const MIME: Record<string, string> = {
   jpeg: "image/jpeg",
   webp: "image/webp",
   gif: "image/gif",
+  svg: "image/svg+xml",
 };
 
 /** Returns a blob URL for a project image. Image file names are unique, so caching is safe. */

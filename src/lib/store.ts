@@ -15,6 +15,7 @@ import {
   isImageName,
   isRootFolder,
   joinPath,
+  mapOf,
   parentOf,
   planMove,
   rebase,
@@ -24,6 +25,7 @@ import {
   type DropPosition,
 } from "./tree";
 import { fsApi } from "./api";
+import { emptyCanvas, type MapData } from "./boards";
 import type { Character, NodeKind, ProjectMeta, ThemeMode, TreeNode, View } from "./types";
 
 const RECENTS_KEY = "recent-books";
@@ -99,6 +101,8 @@ interface State {
   tree: TreeNode[];
   docs: Record<string, string>;
   words: Record<string, number>;
+  /** Canvas and map files as raw JSON, by path. */
+  boards: Record<string, string>;
   characters: Character[];
   matcher: MentionMatcher | null;
   dictionary: string[];
@@ -143,6 +147,13 @@ interface State {
   setHubFilter: (filter: HubFilter | null) => void;
   toggleLinksPanel: () => void;
   discardFile: (path: string) => Promise<void>;
+  setBoard: (path: string, json: string) => void;
+  /** Creates an empty canvas in a folder and opens it. */
+  createCanvas: (folderPath: string) => Promise<void>;
+  /** Makes a map from a picked image: a folder holding the image and its pins. Opens it. */
+  createMap: (folderPath: string, source: string) => Promise<void>;
+  /** Builds the sample book in a new folder inside `parent` and opens it. */
+  createSampleBook: (parent: string) => Promise<void>;
   renameCharacter: (cardId: string, name: string) => Promise<void>;
   rename: (path: string, title: string) => Promise<void>;
   move: (path: string, targetPath: string, position: DropPosition) => Promise<void>;
@@ -219,6 +230,7 @@ export const useStore = create<State>((set, get) => {
       tree: loaded.tree,
       docs: loaded.docs,
       words: loaded.words,
+      boards: loaded.boards,
       characters: loaded.characters,
       matcher: buildMatcher(loaded.characters),
       dictionary: loaded.dictionary,
@@ -247,9 +259,11 @@ export const useStore = create<State>((set, get) => {
     set((s) => ({
       docs: rebaseKeys(s.docs, from, to),
       words: rebaseKeys(s.words, from, to),
+      boards: rebaseKeys(s.boards, from, to),
       expanded: rebaseKeys(s.expanded, from, to),
       view: s.view.kind === "none" ? s.view : { ...s.view, path: rebase(s.view.path, from, to) },
       history: s.history.map((v) => (v.kind === "none" ? v : { ...v, path: rebase(v.path, from, to) })),
+      radial: s.radial ? { ...s.radial, characterId: rebase(s.radial.characterId, from, to) } : s.radial,
     }));
 
   const remapCharacters = (from: string, to: string) => {
@@ -263,6 +277,7 @@ export const useStore = create<State>((set, get) => {
     tree: [],
     docs: {},
     words: {},
+    boards: {},
     characters: [],
     matcher: null,
     dictionary: [],
@@ -316,6 +331,7 @@ export const useStore = create<State>((set, get) => {
         tree: [],
         docs: {},
         words: {},
+        boards: {},
         characters: [],
         matcher: null,
         dictionary: [],
@@ -327,9 +343,19 @@ export const useStore = create<State>((set, get) => {
     },
 
     open: (path) => {
-      const node = findNode(get().tree, path);
+      let node = findNode(get().tree, path);
       if (!node) return;
       const current = get().view;
+      // A map folder (map file + image) opens the map itself.
+      const inside = node.kind === "folder" ? mapOf(node) : undefined;
+      if (inside) {
+        if (current.kind === "map" && current.path === inside.path) {
+          get().toggle(path);
+          return;
+        }
+        node = inside;
+      }
+      path = node.path;
       if (current.kind !== "none" && current.path === path) {
         if (node.kind === "folder") get().toggle(path);
         return;
@@ -509,6 +535,63 @@ export const useStore = create<State>((set, get) => {
       }
     },
 
+    setBoard: (path, json) => {
+      const { root } = get();
+      if (!root) return;
+      set((s) => ({ boards: { ...s.boards, [path]: json } }));
+      schedule(`board:${path}`, () => fsApi.writeText(root, path, get().boards[path] ?? json));
+    },
+
+    createCanvas: async (folderPath) => {
+      const { root, tree } = get();
+      const folder = findNode(tree, folderPath);
+      if (!root || !folder || folder.kind !== "folder") return;
+      const siblings = folder.children ?? [];
+      const title = uniqueTitle(siblings, "Canvas", "canvas");
+      const name = fileNameFor(title, "canvas");
+      const path = joinPath(folderPath, name);
+      const json = JSON.stringify(emptyCanvas(), null, 2);
+      try {
+        await get().flush();
+        await fsApi.writeText(root, path, json);
+        await project.writeOrder(root, folderPath, [...siblings.map((n) => n.name), name]);
+        await refreshTree();
+      } catch (e) {
+        notify(errorMessage(e));
+        return;
+      }
+      set((s) => ({ boards: { ...s.boards, [path]: json }, expanded: { ...s.expanded, [folderPath]: true } }));
+      get().open(path);
+    },
+
+    createMap: async (folderPath, source) => {
+      const { root, tree } = get();
+      const parent = findNode(tree, folderPath);
+      if (!root || !parent || parent.kind !== "folder") return;
+      const siblings = parent.children ?? [];
+      const original = source.split(/[\\/]/).pop() ?? "Map";
+      const title = uniqueTitle(siblings, sanitizeName(original.replace(/\.[^.]+$/, "")) || "Map", "folder");
+      const mapFolder = joinPath(folderPath, title);
+      try {
+        await get().flush();
+        await fsApi.makeDir(root, mapFolder);
+        const image = await project.importImage(root, { path: mapFolder, name: title, title, kind: "folder", children: [] }, source);
+        const file = joinPath(mapFolder, fileNameFor("Map", "map"));
+        const json = JSON.stringify({ version: 1, image, pins: [] } satisfies MapData, null, 2);
+        await fsApi.writeText(root, file, json);
+        await project.writeOrder(root, folderPath, [...siblings.map((n) => n.name), title]);
+        await refreshTree();
+        set((s) => ({ boards: { ...s.boards, [file]: json }, expanded: { ...s.expanded, [folderPath]: true, [mapFolder]: true } }));
+        get().open(file);
+      } catch (e) {
+        notify(errorMessage(e));
+      }
+    },
+
+    createSampleBook: async (parent) => {
+      await load(await project.createSampleProject(parent));
+    },
+
     /** Changes a character's name; their folder is renamed along with it when it carried the old name. */
     renameCharacter: async (cardId, name) => {
       const { characters, tree } = get();
@@ -613,6 +696,7 @@ export const useStore = create<State>((set, get) => {
         return {
           docs: keep(s.docs),
           words: keep(s.words),
+          boards: keep(s.boards),
           history: s.history.filter((v) => v.kind === "none" || !inside(v.path)),
           view: s.view.kind !== "none" && inside(s.view.path) ? { kind: "folder", path: parentOf(path) } : s.view,
         };

@@ -11,7 +11,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "icons": "tauri icon branding/app-icon.png",
+    "icons": "tauri icon branding/icon.png --fit contain",
     "tauri": "tauri"
   },
   "devDependencies": {

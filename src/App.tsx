@@ -1,6 +1,8 @@
 import { useEffect } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { LinksPanel } from "./components/LinksPanel";
+import { CanvasView } from "./components/CanvasView";
+import { MapView } from "./components/MapView";
 import { NotesHub } from "./components/NotesHub";
 import { QuickSwitcher } from "./components/QuickSwitcher";
 import { DocumentEditor } from "./editor/DocumentEditor";
@@ -40,6 +42,8 @@ function Workspace() {
           )}
           {view.kind === "folder" && (hub ? <NotesHub key={view.path} path={view.path} /> : <FolderPage key={view.path} path={view.path} />)}
           {view.kind === "image" && <ImageView key={view.path} path={view.path} />}
+          {view.kind === "canvas" && <CanvasView key={view.path} path={view.path} />}
+          {view.kind === "map" && <MapView key={view.path} path={view.path} />}
           {view.kind === "none" && <div className="empty-state">Select something in the sidebar to begin.</div>}
         </main>
         {view.kind === "document" && linksPanel && <LinksPanel key={view.path} path={view.path} />}

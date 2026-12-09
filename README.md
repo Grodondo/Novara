@@ -11,7 +11,7 @@ Built with **Tauri 2 (Rust) + React + TypeScript + TipTap + Typst**. Licensed un
 - **Page layout:** the book is shown as separate pages with margins and page numbers, like Google Docs. Turn it off for one continuous page (View → Show page layout, or Book settings → Text style, which also lets you pick Letter or A4).
 - Each book has a default text style (Book settings → Text style), such as a Docs-like "Document" look or an indented "Novel" look.
 - Autosave, word counts (Tools → Word count), inline document title.
-- The sidebar hides with the button at the top-right of the sidebar and comes back with the arrow beside the location (or Ctrl+Shift+\). Ctrl+O jumps to any page, character or image.
+- **Sidebar** hides with the button at the top-right of the sidebar and comes back with the button right before the undo arrow in the toolbar (or beside the back arrow on pages without a toolbar). Ctrl+Shift+\ toggles it too, and Ctrl+O jumps to any page, character, map or image.
 - **Clear formatting** (toolbar, Edit menu or Ctrl+\) returns the selected text to the plain default style.
 
 **Organizing, like Windows folders**
@@ -25,10 +25,14 @@ Built with **Tauri 2 (Rust) + React + TypeScript + TipTap + Typst**. Licensed un
 - The **graph** (Notes, Places and maps and Research hubs → Graph, or View → Graph view): hover a dot to light up its neighbours, drag dots, pan, zoom, double-click to frame everything, click to open. Labels fade in as you zoom. The settings drawer has Obsidian's four groups: **Filters** (search, existing pages only, pages with no links, where characters appear in scenes), **Groups** (show or hide each section, coloured), **Display** (arrows, text fade threshold, node size, link thickness) and **Forces** (centre, repel, link force, link distance). Missing pages can be shown as hollow dots; clicking one creates it.
 - The hubs also give search, tags, a list with excerpts and link counts, and a "Whole book" switch. Notes also has *Today's note* (daily notes).
 - Characters keep their own folder, card and radial view; the notes system links to them like any other page.
+- **Canvas** (Notes → New canvas, or File → New canvas): an infinite Obsidian-style board. Pan by dragging, zoom with the wheel, double-click to write a card, bring in pages, characters, maps and pictures from the bottom toolbar, and join cards with curved arrows by dragging from the dots on a card's sides (letting go on empty space starts a new card). Cards can be coloured and resized; page cards show the page's text live. Canvases are plain `.canvas.json` files and count as links in backlinks and the graph.
+- **Maps** (Places and maps → New map…, or right-click a folder → New map from image…): a World Anvil-style map. Drop pins (double-click the map or *Add pin*), drag them, give each a title, description, colour and a link to a page, and click a pin for its card with *Open*, *Edit* and *Delete*. A pin list lets you jump between pins. A map is a folder holding the image and a `Map.map.json` with the pins, so moving the folder keeps them together. The Places and maps hub shows all maps as a gallery.
 
 **Characters**
 - A character is a **folder** named after them, shown in the tree with a filled profile bust on a disc in their colour (never their portrait). Inside: a **Character card** (name, aliases, role, age, colour, summary, appearance, personality, backstory, custom facts, design gallery), any documents you add and their images. Replacing a portrait deletes the old picture.
-- **Click a character's name in the text** and their details fan out around it as cards joined by lines: portrait, any other images, role, aliases, summary, facts, where they appear. Clicking the name or portrait does not leave your document; the "Open character card" button does. Ctrl/Cmd+click on a name also opens the card.
+- **Click a character's name in the text** and their details fan out around it as cards joined by lines: portrait, any other images, role, aliases, summary, facts, where they appear. **Click a picture to enlarge it** (zoom, drag to look around, arrow keys to flip through their pictures; small pictures are scaled up to fit the window) and **click the name to rename the character** right there. Clicking the name or portrait does not leave your document; the "Open character card" button does. Ctrl/Cmd+click on a name also opens the card.
+
+**Try it out:** on the start screen, *Try the sample book…* creates "The Salt Road", a made-up book with six characters, scenes, linked notes, a pinned map, research and a canvas.
 
 **Themes** (View → Theme): White, Warm yellow, Sage, Dark, Midnight, or match the system, plus accent colours.
 

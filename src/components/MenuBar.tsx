@@ -54,6 +54,14 @@ function buildMenus(): { label: string; items: MenuEntry[] }[] {
           },
         },
         { label: "Today’s note", onSelect: () => void s.openDailyNote() },
+        { label: "New canvas", onSelect: () => void s.createCanvas(targetFolder() === "Manuscript" ? "Notes" : targetFolder()) },
+        {
+          label: "New map from image…",
+          onSelect: async () => {
+            const source = await pickImage();
+            if (source) await s.createMap("Places", source);
+          },
+        },
         { label: "Add image to this folder…", onSelect: () => void addImage() },
         { label: "Export…", separatorBefore: true, onSelect: () => s.openDialog({ kind: "export" }) },
         { label: "Book settings…", onSelect: () => s.openDialog({ kind: "settings", tab: "details" }) },

@@ -275,15 +275,16 @@ export function DocumentEditor({ path }: { path: string }) {
           zoom: zoom / 100,
         };
   const pageStyle = pageVars as CSSProperties;
+  const showToolbar = !isNote || formatting;
 
   return (
     <div className={`doc-view${isNote ? " note-view" : ""}`}>
-      {editor && (!isNote || formatting) && <Toolbar editor={editor} />}
+      {editor && showToolbar && <Toolbar editor={editor} />}
       <div className="canvas" onClick={onClick} onMouseOver={onHover} onMouseLeave={() => setPreview(null)}>
         <article className={isNote ? "page note" : `page${view.pages ? " paged" : ""}`} style={pageStyle}>
           {isNote ? (
             <div className="note-bar">
-              <Crumbs />
+              <Crumbs reopen={!showToolbar} />
               <span className="note-actions">
                 <button className={`icon-btn small${linksPanel ? " on" : ""}`} onClick={toggleLinksPanel} title="Backlinks, tags, outline and graph" aria-label="Toggle connections panel" aria-pressed={linksPanel}>
                   <PanelRight size={15} />
@@ -294,7 +295,7 @@ export function DocumentEditor({ path }: { path: string }) {
               </span>
             </div>
           ) : (
-            <Crumbs />
+            <Crumbs reopen={false} />
           )}
           <DocumentTitle path={path} />
           <EditorContent editor={editor} />

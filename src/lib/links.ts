@@ -1,5 +1,6 @@
+import { boardLinks } from "./boards";
 import { decodeEntities, htmlToText } from "./text";
-import { collect, extensionOf } from "./tree";
+import { collect, extensionOf, parentOf } from "./tree";
 import type { Character, NodeKind, TreeNode } from "./types";
 
 export type Section = "manuscript" | "characters" | "places" | "notes" | "research" | "other";
@@ -93,6 +94,8 @@ export interface IndexInput {
   tree: TreeNode[];
   docs: Record<string, string>;
   characters: Character[];
+  /** Canvas and map files as raw JSON, by path. */
+  boards?: Record<string, string>;
 }
 
 /** Which item each link name points at. Depends only on names, so it stays cheap while typing. */
@@ -124,11 +127,21 @@ export function buildResolver(tree: TreeNode[], characters: Character[]): { entr
     claim(node.title, node.path);
     claim(node.title.slice(0, -(extensionOf(node.title).length + 1)), node.path);
   }
+  for (const node of collect(tree, "canvas")) {
+    add(node);
+    claim(node.title, node.path);
+  }
+  // A map is named after its folder ("Myrieth/Map.map.json" is the map "Myrieth").
+  for (const node of collect(tree, "map")) {
+    const title = parentOf(node.path).split("/").pop() || node.title;
+    entries.set(node.path, { path: node.path, title, kind: "map", section: sectionOf(node.path) });
+    claim(title, node.path);
+  }
 
   return { entries, resolve: (target) => names.get(normalize(target.split("#")[0])) ?? null };
 }
 
-export function buildLinkIndex({ tree, docs, characters }: IndexInput): LinkIndex {
+export function buildLinkIndex({ tree, docs, characters, boards = {} }: IndexInput): LinkIndex {
   const { entries, resolve } = buildResolver(tree, characters);
   const written = new Map<string, string[]>();
   const outgoing = new Map<string, string[]>();
@@ -137,25 +150,35 @@ export function buildLinkIndex({ tree, docs, characters }: IndexInput): LinkInde
   const tags = new Map<string, string[]>();
   const docTags = new Map<string, string[]>();
 
+  const record = (source: string, links: string[]) => {
+    const targets = new Set<string>();
+    for (const link of links) {
+      const path = resolve(link);
+      if (path && path !== source) targets.add(path);
+      else if (!path) {
+        const key = normalize(link);
+        const item = unresolved.get(key) ?? { target: link, sources: [] };
+        item.sources.push(source);
+        unresolved.set(key, item);
+      }
+    }
+    outgoing.set(source, [...targets]);
+    targets.forEach((t) => backlinks.set(t, [...(backlinks.get(t) ?? []), source]));
+  };
+
   for (const node of collect(tree, "document")) {
     const { links, tags: found } = extract(node.path, docs[node.path] ?? "");
     written.set(node.path, links);
     docTags.set(node.path, found);
     found.forEach((t) => tags.set(t, [...(tags.get(t) ?? []), node.path]));
-
-    const targets = new Set<string>();
-    for (const link of links) {
-      const path = resolve(link);
-      if (path && path !== node.path) targets.add(path);
-      else if (!path) {
-        const key = normalize(link);
-        const item = unresolved.get(key) ?? { target: link, sources: [] };
-        item.sources.push(node.path);
-        unresolved.set(key, item);
-      }
+    record(node.path, links);
+  }
+  for (const kind of ["canvas", "map"] as const) {
+    for (const node of collect(tree, kind)) {
+      const links = boardLinks(kind, boards[node.path]);
+      written.set(node.path, links);
+      record(node.path, links);
     }
-    outgoing.set(node.path, [...targets]);
-    targets.forEach((t) => backlinks.set(t, [...(backlinks.get(t) ?? []), node.path]));
   }
 
   return { entries, resolve, written, outgoing, backlinks, unresolved, tags, docTags };
@@ -239,6 +262,7 @@ export interface GraphNode {
   label: string;
   section: Section;
   degree: number;
+  kind?: NodeKind;
   /** A link target that has no page yet (drawn hollow; clicking it creates the page). */
   ghost?: boolean;
 }
@@ -281,7 +305,7 @@ export function buildGraph(
   for (const [key, { sources }] of index.unresolved) sources.forEach((s) => addEdge(s, `?${key}`, "link"));
   appearances?.forEach((cards, source) => cards.forEach((card) => addEdge(source, card, "appears")));
 
-  const base = [...index.entries.values()].map((e) => ({ id: e.path, label: e.title, section: e.section }));
+  const base = [...index.entries.values()].map((e) => ({ id: e.path, label: e.title, section: e.section, kind: e.kind }));
   return { edges, nodes: countDegrees([...base, ...ghosts.values()], edges) };
 }
 

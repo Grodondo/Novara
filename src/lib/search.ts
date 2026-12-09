@@ -24,16 +24,18 @@ export interface Suggestion {
   hint: string;
   target: string;
   path?: string;
+  kind?: Entry["kind"];
 }
 
-const hintFor = (e: Entry) => (e.kind === "character" ? "Character" : e.kind === "image" ? "Image" : SECTION_LABEL[e.section]);
+const hintFor = (e: Entry) =>
+  e.kind === "character" ? "Character" : e.kind === "image" ? "Image" : e.kind === "map" ? "Map" : e.kind === "canvas" ? "Canvas" : SECTION_LABEL[e.section];
 
 /** Items offered after `[[` or in the quick switcher: best matches first. */
 export function searchEntries(entries: Iterable<Entry>, query: string, limit = 8): Suggestion[] {
   const scored: (Suggestion & { score: number })[] = [];
   for (const e of entries) {
     const score = fuzzyScore(query, e.title);
-    if (score > 0) scored.push({ label: e.title, hint: hintFor(e), target: e.title, path: e.path, score });
+    if (score > 0) scored.push({ label: e.title, hint: hintFor(e), target: e.title, path: e.path, kind: e.kind, score });
   }
   return scored.sort((a, b) => b.score - a.score || a.label.localeCompare(b.label)).slice(0, limit);
 }

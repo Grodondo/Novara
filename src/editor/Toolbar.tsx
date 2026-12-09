@@ -1,6 +1,6 @@
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
-import { Link2, RemoveFormatting } from "lucide-react";
+import { Link2, PanelLeftOpen, RemoveFormatting } from "lucide-react";
 import { type ReactNode } from "react";
 import { EDITOR_FONTS, FONT_SIZES, editorFont } from "../lib/fonts";
 import { useStore } from "../lib/store";
@@ -28,6 +28,8 @@ export function Toolbar({ editor }: { editor: Editor }) {
   const meta = useStore((s) => s.meta);
   const zoom = useStore((s) => s.zoom);
   const setZoom = useStore((s) => s.setZoom);
+  const sidebarOpen = useStore((s) => s.sidebarOpen);
+  const toggleSidebar = useStore((s) => s.toggleSidebar);
   const linksPanel = useStore((s) => s.linksPanel);
   const toggleLinksPanel = useStore((s) => s.toggleLinksPanel);
   const base = { ...DEFAULT_TEXT_STYLE, ...meta?.textStyle };
@@ -66,6 +68,14 @@ export function Toolbar({ editor }: { editor: Editor }) {
 
   return (
     <div className="toolbar" role="toolbar" aria-label="Formatting">
+      {!sidebarOpen && (
+        <>
+          <Btn title="Show sidebar (Ctrl+Shift+\)" onClick={toggleSidebar}>
+            <PanelLeftOpen size={17} strokeWidth={1.9} />
+          </Btn>
+          <Divider />
+        </>
+      )}
       <Btn title="Undo (Ctrl+Z)" label="↶" disabled={!s.canUndo} onClick={() => chain().undo().run()} />
       <Btn title="Redo (Ctrl+Y)" label="↷" disabled={!s.canRedo} onClick={() => chain().redo().run()} />
       <Divider />

@@ -64,7 +64,7 @@ export interface ProjectMeta {
   export?: Partial<ExportSettings>;
 }
 
-export type NodeKind = "folder" | "document" | "character" | "image";
+export type NodeKind = "folder" | "document" | "character" | "image" | "canvas" | "map";
 
 /** An item in the book tree. `path` is the book-relative path and doubles as the item's identity. */
 export interface TreeNode {
@@ -107,6 +107,6 @@ export interface Character {
 
 export type View =
   | { kind: "none" }
-  | { kind: "document" | "character" | "folder" | "image"; path: string };
+  | { kind: "document" | "character" | "folder" | "image" | "canvas" | "map"; path: string };
 
 export type { ThemeMode } from "./themes";

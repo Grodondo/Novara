@@ -1,4 +1,4 @@
-import logoUrl from "../../branding/logo.svg";
+import logoUrl from "../../branding/logo.png";
 import { useStore } from "../lib/store";
 import { Modal } from "./Modal";
 
@@ -58,7 +58,7 @@ export function AboutDialog() {
   return (
     <Modal title="About" onClose={() => openDialog(null)}>
       <div className="about">
-        <img src={logoUrl} alt="" width={64} height={64} />
+        <img src={logoUrl} alt="" width={50} height={64} />
         <div>
           <h3>Book Writing App</h3>
           <p>A writing app for books that keeps everything on your computer. No account, no cloud.</p>

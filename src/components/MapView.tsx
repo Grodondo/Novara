@@ -1,0 +1,319 @@
+import { ChevronLeft, List as ListIcon, Maximize, MapPin as PinIcon, Minus, Plus } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { parseMap, PIN_COLORS, type MapData, type MapPin } from "../lib/boards";
+import { buildResolver } from "../lib/links";
+import { useStore } from "../lib/store";
+import { joinPath, parentOf } from "../lib/tree";
+import { Crumbs } from "./Crumbs";
+import { useImageUrl } from "./useImageUrl";
+
+const newId = () => crypto.randomUUID();
+
+/** The pin: a teardrop whose tip is the exact spot on the map. */
+function Marker({ color }: { color: string }) {
+  return (
+    <svg width="28" height="38" viewBox="0 0 28 38" aria-hidden>
+      <path d="M14 1C7 1 1.5 6.4 1.5 13.2c0 9.2 12.5 23.3 12.5 23.3s12.5-14.1 12.5-23.3C26.5 6.4 21 1 14 1z" fill={color} stroke="rgba(0,0,0,.35)" strokeWidth="1.2" />
+      <circle cx="14" cy="13.2" r="4.6" fill="#fff" />
+    </svg>
+  );
+}
+
+/** A map with pins you can add, move, describe and link to pages, like a World Anvil map. */
+export function MapView({ path }: { path: string }) {
+  const raw = useStore((s) => s.boards[path]);
+  const setBoard = useStore((s) => s.setBoard);
+  const open = useStore((s) => s.open);
+  const createNote = useStore((s) => s.createNote);
+  const tree = useStore((s) => s.tree);
+  const characters = useStore((s) => s.characters);
+  const resolver = useMemo(() => buildResolver(tree, characters), [tree, characters]);
+
+  const [data, setData] = useState<MapData>(() => parseMap(raw));
+  const dataRef = useRef(data);
+  dataRef.current = data;
+  const imageUrl = useImageUrl(data.image ? joinPath(parentOf(path), data.image) : undefined);
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const [view, setView] = useState({ x: 0, y: 0, k: 1 });
+  const viewRef = useRef(view);
+  viewRef.current = view;
+  const [selected, setSelected] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [draft, setDraft] = useState<MapPin | null>(null);
+  const [placing, setPlacing] = useState(false);
+  const [listOpen, setListOpen] = useState(false);
+  const [filter, setFilter] = useState("");
+  const box = useRef<HTMLDivElement>(null);
+
+  const change = (fn: (d: MapData) => MapData) => {
+    const next = fn(dataRef.current);
+    dataRef.current = next;
+    setData(next);
+    setBoard(path, JSON.stringify(next, null, 2));
+  };
+
+  const fit = (s = size) => {
+    const r = box.current?.getBoundingClientRect();
+    if (!r || !s) return;
+    const k = Math.min((r.width - 40) / s.w, (r.height - 40) / s.h);
+    setView({ k, x: (r.width - s.w * k) / 2, y: (r.height - s.h * k) / 2 });
+  };
+  useEffect(() => fit(), [size]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const zoomAt = (factor: number, px?: number, py?: number) => {
+    const r = box.current!.getBoundingClientRect();
+    const cx = px ?? r.width / 2;
+    const cy = py ?? r.height / 2;
+    const v = viewRef.current;
+    const k = Math.min(8, Math.max(0.05, v.k * factor));
+    setView({ k, x: cx - ((cx - v.x) / v.k) * k, y: cy - ((cy - v.y) / v.k) * k });
+  };
+
+  useEffect(() => {
+    const el = box.current!;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const r = el.getBoundingClientRect();
+      zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top);
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  });
+
+  const toFraction = (clientX: number, clientY: number) => {
+    const r = box.current!.getBoundingClientRect();
+    const v = viewRef.current;
+    return { x: Math.min(1, Math.max(0, (clientX - r.left - v.x) / v.k / size!.w)), y: Math.min(1, Math.max(0, (clientY - r.top - v.y) / v.k / size!.h)) };
+  };
+
+  const startEdit = (pin: MapPin) => {
+    setSelected(pin.id);
+    setEditing(pin.id);
+    setDraft(pin);
+  };
+
+  const addPinAt = (clientX: number, clientY: number) => {
+    if (!size) return;
+    const { x, y } = toFraction(clientX, clientY);
+    const pin: MapPin = { id: newId(), x, y, title: "New pin", text: "", color: PIN_COLORS[0] };
+    change((d) => ({ ...d, pins: [...d.pins, pin] }));
+    startEdit(pin);
+    setPlacing(false);
+  };
+
+  const onBackground = (e: ReactPointerEvent) => {
+    if ((e.target as HTMLElement).closest(".pin, .pin-popup, .map-controls, .pin-list, .map-top")) return;
+    if (placing) return addPinAt(e.clientX, e.clientY);
+    const start = { x: e.clientX, y: e.clientY, vx: viewRef.current.x, vy: viewRef.current.y, moved: false };
+    const move = (ev: PointerEvent) => {
+      if (Math.abs(ev.clientX - start.x) + Math.abs(ev.clientY - start.y) > 3) start.moved = true;
+      setView((v) => ({ ...v, x: start.vx + ev.clientX - start.x, y: start.vy + ev.clientY - start.y }));
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      if (!start.moved) {
+        setSelected(null);
+        setEditing(null);
+      }
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+
+  const dragPin = (e: ReactPointerEvent, pin: MapPin) => {
+    e.stopPropagation();
+    setSelected(pin.id);
+    const start = { x: e.clientX, y: e.clientY, moved: false };
+    const move = (ev: PointerEvent) => {
+      if (Math.abs(ev.clientX - start.x) + Math.abs(ev.clientY - start.y) > 4) start.moved = true;
+      if (!start.moved) return;
+      const { x, y } = toFraction(ev.clientX, ev.clientY);
+      const next = { ...dataRef.current, pins: dataRef.current.pins.map((p) => (p.id === pin.id ? { ...p, x, y } : p)) };
+      dataRef.current = next;
+      setData(next);
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      if (start.moved) setBoard(path, JSON.stringify(dataRef.current, null, 2));
+      else if (editing !== pin.id) setEditing(null);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+
+  const remove = (id: string) => {
+    change((d) => ({ ...d, pins: d.pins.filter((p) => p.id !== id) }));
+    setSelected(null);
+    setEditing(null);
+  };
+
+  const focusPin = (pin: MapPin) => {
+    const r = box.current!.getBoundingClientRect();
+    const k = Math.max(viewRef.current.k, 0.6);
+    setView({ k, x: r.width / 2 - pin.x * size!.w * k, y: r.height / 2 - pin.y * size!.h * k + 40 });
+    setSelected(pin.id);
+    setEditing(null);
+  };
+
+  const pin = data.pins.find((p) => p.id === selected);
+  const screen = (p: MapPin) => ({ left: view.x + p.x * (size?.w ?? 0) * view.k, top: view.y + p.y * (size?.h ?? 0) * view.k });
+  const targetPath = pin?.target ? resolver.resolve(pin.target) : null;
+  const shown = data.pins.filter((p) => !filter.trim() || p.title.toLowerCase().includes(filter.trim().toLowerCase()));
+
+  return (
+    <div ref={box} className={`map-view${placing ? " placing" : ""}`} onPointerDown={onBackground} onDoubleClick={(e) => !(e.target as HTMLElement).closest(".pin, .pin-popup, .map-controls, .pin-list, .map-top") && addPinAt(e.clientX, e.clientY)}>
+      {imageUrl && (
+        <div className="map-world" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.k})` }}>
+          <img src={imageUrl} alt="" draggable={false} onLoad={(e) => setSize({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })} />
+        </div>
+      )}
+      {!imageUrl && <p className="map-missing">The map image “{data.image}” can’t be found in this folder.</p>}
+
+      {size &&
+        data.pins.map((p) => (
+          <button
+            key={p.id}
+            className={`pin${selected === p.id ? " selected" : ""}`}
+            style={screen(p)}
+            onPointerDown={(e) => dragPin(e, p)}
+            onDoubleClick={(e) => {
+              e.stopPropagation();
+              startEdit(p);
+            }}
+            aria-label={p.title}
+          >
+            <Marker color={p.color} />
+            <span className="pin-label">{p.title}</span>
+          </button>
+        ))}
+
+      {pin && size && (
+        <div className="pin-popup" style={screen(pin)} onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
+          <button className="pin-close" onClick={() => { setSelected(null); setEditing(null); }} aria-label="Close">
+            ×
+          </button>
+          {editing === pin.id && draft ? (
+            <form
+              className="pin-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                change((d) => ({ ...d, pins: d.pins.map((p) => (p.id === draft.id ? { ...draft, title: draft.title.trim() || "Untitled pin", target: draft.target?.trim() || undefined } : p)) }));
+                setEditing(null);
+              }}
+            >
+              <input autoFocus value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} placeholder="Title" aria-label="Pin title" />
+              <textarea value={draft.text} onChange={(e) => setDraft({ ...draft, text: e.target.value })} placeholder="Describe this place…" rows={4} aria-label="Pin description" />
+              <input
+                list="map-targets"
+                value={draft.target ?? ""}
+                onChange={(e) => setDraft({ ...draft, target: e.target.value })}
+                placeholder="Link to a page (optional)"
+                aria-label="Linked page"
+              />
+              <datalist id="map-targets">
+                {[...resolver.entries.values()].filter((e) => e.kind !== "image" && e.path !== path).map((e) => (
+                  <option key={e.path} value={e.title} />
+                ))}
+              </datalist>
+              <div className="pin-colors">
+                {PIN_COLORS.map((c) => (
+                  <button type="button" key={c} className={`cv-swatch${draft.color === c ? " on" : ""}`} style={{ background: c }} onClick={() => setDraft({ ...draft, color: c })} aria-label={`Colour ${c}`} />
+                ))}
+              </div>
+              <div className="pin-actions">
+                <button type="submit" className="pin-btn dark">
+                  Save
+                </button>
+                <button type="button" className="pin-btn" onClick={() => setEditing(null)}>
+                  Cancel
+                </button>
+              </div>
+            </form>
+          ) : (
+            <>
+              <h3>{pin.title}</h3>
+              {pin.text && <p>{pin.text}</p>}
+              {pin.target &&
+                (targetPath ? (
+                  <button className="pin-link" onClick={() => open(targetPath)}>
+                    Open {resolver.entries.get(targetPath)?.title ?? pin.target} →
+                  </button>
+                ) : (
+                  <button
+                    className="pin-link"
+                    onClick={async () => {
+                      const created = await createNote(pin.target!, "Places");
+                      if (created) open(created);
+                    }}
+                  >
+                    Create the page “{pin.target}”
+                  </button>
+                ))}
+              <div className="pin-actions">
+                <button className="pin-btn dark" onClick={() => startEdit(pin)}>
+                  Edit
+                </button>
+                <button className="pin-btn red" onClick={() => remove(pin.id)}>
+                  Delete
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      <div className="map-top">
+        <Crumbs />
+      </div>
+
+      <div className="map-controls">
+        <button className={`cv-tool wide${placing ? " on" : ""}`} onClick={() => setPlacing(!placing)} title="Click, then click the map to drop a pin (or double-click the map)" aria-pressed={placing}>
+          <PinIcon size={16} /> {placing ? "Click the map…" : "Add pin"}
+        </button>
+        <div className="cv-group">
+          <button className="cv-tool" onClick={() => zoomAt(1.3)} aria-label="Zoom in" title="Zoom in">
+            <Plus size={17} />
+          </button>
+          <button className="cv-tool" onClick={() => fit()} aria-label="Fit the map" title="Fit the map">
+            <Maximize size={17} />
+          </button>
+          <button className="cv-tool" onClick={() => zoomAt(1 / 1.3)} aria-label="Zoom out" title="Zoom out">
+            <Minus size={17} />
+          </button>
+        </div>
+      </div>
+
+      <aside className={`pin-list${listOpen ? "" : " closed"}`}>
+        <button className="pin-list-toggle" onClick={() => setListOpen(!listOpen)} aria-label={listOpen ? "Hide pin list" : "Show pin list"} title="Pins">
+          {listOpen ? <ChevronLeft size={16} /> : <ListIcon size={16} />}
+          {!listOpen && (
+            <span className="pin-list-label">
+              Pins <span className="lp-count">{data.pins.length}</span>
+            </span>
+          )}
+        </button>
+        {listOpen && (
+          <>
+            <div className="pin-list-head">
+              Pins <span className="lp-count">{data.pins.length}</span>
+            </div>
+            <input type="search" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Find a pin…" />
+            <ul>
+              {shown.map((p) => (
+                <li key={p.id}>
+                  <button className={selected === p.id ? "on" : ""} onClick={() => focusPin(p)}>
+                    <i style={{ background: p.color }} />
+                    <span>{p.title}</span>
+                  </button>
+                </li>
+              ))}
+              {data.pins.length === 0 && <li className="pin-list-empty">No pins yet. Double-click the map to add one.</li>}
+            </ul>
+          </>
+        )}
+      </aside>
+    </div>
+  );
+}

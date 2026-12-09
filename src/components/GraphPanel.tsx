@@ -64,10 +64,10 @@ export function GraphPanel({ section = null, focus, compact }: Props) {
     const q = query.trim().toLowerCase();
     return filterGraph(
       base,
-      (n) => n.id === focus || (!settings.hidden.includes(n.section) && (!q || n.label.toLowerCase().includes(q))),
+      (n) => n.id === focus || (!settings.hidden.includes(n.section) && (settings.attachments || n.kind !== "image") && (!q || n.label.toLowerCase().includes(q))),
       !settings.orphans && !focus,
     );
-  }, [full, focus, depth, section, query, settings.hidden, settings.orphans]);
+  }, [full, focus, depth, section, query, settings.hidden, settings.orphans, settings.attachments]);
 
   const choose = async (id: string) => {
     if (!id.startsWith("?")) return open(id);
@@ -118,6 +118,7 @@ export function GraphPanel({ section = null, focus, compact }: Props) {
             <summary>Filters</summary>
             <input className="gs-search" type="search" placeholder="Search pages…" value={query} onChange={(e) => setQuery(e.target.value)} />
             <Switch label="Existing pages only" checked={settings.existingOnly} onChange={set("existingOnly")} />
+            <Switch label="Pictures" checked={settings.attachments} onChange={set("attachments")} />
             <Switch label="Pages with no links" checked={settings.orphans} onChange={set("orphans")} />
             <Switch label="Where characters appear" checked={settings.appearances} onChange={set("appearances")} />
           </details>

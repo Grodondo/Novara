@@ -8,8 +8,9 @@ import { htmlToText } from "./text";
 export function useLinkIndex(): LinkIndex {
   const tree = useStore((s) => s.tree);
   const docs = useStore((s) => s.docs);
+  const boards = useStore((s) => s.boards);
   const characters = useStore((s) => s.characters);
-  return useMemo(() => buildLinkIndex({ tree, docs, characters }), [tree, docs, characters]);
+  return useMemo(() => buildLinkIndex({ tree, docs, characters, boards }), [tree, docs, characters, boards]);
 }
 
 /** Which characters are named in each document (for the "appears in" lines of the graph). */

@@ -1,16 +1,35 @@
 import { useEffect, useMemo, useState } from "react";
-import { Network, Plus, CalendarDays, ImagePlus } from "lucide-react";
+import { Network, Plus, CalendarDays, ImagePlus, LayoutDashboard, Map as MapIcon } from "lucide-react";
 import { pickImage } from "../lib/api";
+import { parseMap } from "../lib/boards";
 import { excerptAround, SECTION_LABEL, type Section } from "../lib/links";
 import { fuzzyScore } from "../lib/search";
 import { useStore } from "../lib/store";
 import { htmlToText } from "../lib/text";
+import { collect, joinPath, parentOf } from "../lib/tree";
 import { useLinkIndex } from "../lib/useLinks";
 import { Crumbs } from "./Crumbs";
 import { GraphPanel } from "./GraphPanel";
 import { SECTION_COLOR } from "./GraphView";
+import { useImageUrl } from "./useImageUrl";
 
 type Tab = "list" | "graph" | "tags";
+
+/** A map in the gallery: its picture with the number of pins on it. */
+function MapCard({ path, title, pins, onOpen }: { path: string; title: string; pins: number; onOpen: () => void }) {
+  const raw = useStore((s) => s.boards[path]);
+  const image = parseMap(raw).image;
+  const url = useImageUrl(image ? joinPath(parentOf(path), image) : undefined);
+  return (
+    <button className="map-card" onClick={onOpen}>
+      <span className="map-card-art">{url ? <img src={url} alt="" /> : null}</span>
+      <strong>{title}</strong>
+      <small>
+        {pins} {pins === 1 ? "pin" : "pins"}
+      </small>
+    </button>
+  );
+}
 
 const INTRO: Partial<Record<Section, string>> = {
   notes: "Ideas, plans and loose threads. Link anything with [[double brackets]]: characters, places, other notes.",
@@ -26,6 +45,10 @@ export function NotesHub({ path }: { path: string }) {
   const createNote = useStore((s) => s.createNote);
   const openDailyNote = useStore((s) => s.openDailyNote);
   const addImage = useStore((s) => s.addImage);
+  const createCanvas = useStore((s) => s.createCanvas);
+  const createMap = useStore((s) => s.createMap);
+  const tree = useStore((s) => s.tree);
+  const boards = useStore((s) => s.boards);
   const hubFilter = useStore((s) => s.hubFilter);
   const setHubFilter = useStore((s) => s.setHubFilter);
   const index = useLinkIndex();
@@ -49,7 +72,7 @@ export function NotesHub({ path }: { path: string }) {
   const items = useMemo(() => {
     const q = query.trim();
     const rows = [...index.entries.values()]
-      .filter((e) => inScope(e.path) && (everything ? e.kind !== "folder" : e.kind === "document" || e.kind === "image"))
+      .filter((e) => inScope(e.path) && (everything ? e.kind !== "folder" : ["document", "image", "canvas", "map"].includes(e.kind)))
       .filter((e) => !tag || (index.docTags.get(e.path) ?? []).includes(tag))
       .map((e) => {
         const text = e.kind === "document" ? htmlToText(docs[e.path] ?? "") : "";
@@ -76,6 +99,20 @@ export function NotesHub({ path }: { path: string }) {
     const source = await pickImage();
     if (source) await addImage(path, source);
   };
+  const addMap = async () => {
+    const source = await pickImage();
+    if (source) await createMap(path, source);
+  };
+  const maps = useMemo(
+    () =>
+      collect(tree, "map")
+        .filter((m) => section === "places" && m.path.startsWith("Places/"))
+        .map((m) => {
+          const data = parseMap(boards[m.path]);
+          return { path: m.path, title: index.entries.get(m.path)?.title ?? m.title, pins: data.pins.length, image: data.image };
+        }),
+    [tree, boards, index, section],
+  );
 
   return (
     <div className={`page-scroll${tab === "graph" ? " hub-full" : ""}`}>
@@ -96,12 +133,34 @@ export function NotesHub({ path }: { path: string }) {
                   <CalendarDays size={15} /> Today’s note
                 </button>
               )}
-              {section !== "notes" && (
+              {section === "notes" && (
+                <button onClick={() => void createCanvas(path)}>
+                  <LayoutDashboard size={15} /> New canvas
+                </button>
+              )}
+              {section === "places" && (
+                <button onClick={() => void addMap()}>
+                  <MapIcon size={15} /> New map…
+                </button>
+              )}
+              {section === "research" && (
                 <button onClick={() => void addPicture()}>
-                  <ImagePlus size={15} /> {section === "places" ? "Add map or image…" : "Add image…"}
+                  <ImagePlus size={15} /> Add image…
+                </button>
+              )}
+              {section === "places" && (
+                <button onClick={() => void addPicture()}>
+                  <ImagePlus size={15} /> Add image…
                 </button>
               )}
             </div>
+            {section === "places" && maps.length > 0 && tab === "list" && !query && !tag && (
+              <section className="map-gallery" aria-label="Maps">
+                {maps.map((m) => (
+                  <MapCard key={m.path} path={m.path} title={m.title} pins={m.pins} onOpen={() => open(m.path)} />
+                ))}
+              </section>
+            )}
           </>
         )}
 

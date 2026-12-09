@@ -1,4 +1,4 @@
-import { useEffect, useMemo, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { layoutRadial, type Size } from "../lib/radial";
 import { buildMatcher, countMentions } from "../lib/mentions";
@@ -7,6 +7,7 @@ import { htmlToText } from "../lib/text";
 import { collect, joinPath, parentOf } from "../lib/tree";
 import type { Character } from "../lib/types";
 import { Avatar } from "./Avatar";
+import { ImageLightbox } from "./ImageLightbox";
 import { useImageUrl } from "./useImageUrl";
 
 interface CardSpec {
@@ -28,6 +29,50 @@ function Portrait({ character }: { character: Character }) {
   return url ? <img className="radial-portrait" src={url} alt={character.name} /> : <Avatar character={character} size={96} />;
 }
 
+/** The character's name, editable right here: Enter or clicking away saves, Escape undoes. */
+function NameField({ character }: { character: Character }) {
+  const rename = useStore((s) => s.renameCharacter);
+  const [draft, setDraft] = useState(character.name);
+  const editing = useRef(false);
+
+  useEffect(() => {
+    if (!editing.current) setDraft(character.name);
+  }, [character.name]);
+
+  const commit = () => {
+    editing.current = false;
+    const clean = draft.trim();
+    if (clean && clean !== character.name) void rename(character.id, clean);
+    else setDraft(character.name);
+  };
+
+  return (
+    <input
+      className="radial-name"
+      value={draft}
+      spellCheck={false}
+      aria-label="Character name"
+      title="Click to rename"
+      size={Math.max(8, draft.length + 1)}
+      onFocus={(e) => {
+        editing.current = true;
+        e.currentTarget.select();
+      }}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        e.stopPropagation();
+        if (e.key === "Enter") e.currentTarget.blur();
+        if (e.key === "Escape") {
+          setDraft(character.name);
+          editing.current = false;
+          e.currentTarget.blur();
+        }
+      }}
+    />
+  );
+}
+
 /** One of the character's other pictures. */
 function GalleryPicture({ character, name }: { character: Character; name: string }) {
   const url = useImageUrl(joinPath(parentOf(character.id), name));
@@ -40,11 +85,15 @@ export function RadialReveal() {
   const tree = useStore((s) => s.tree);
   const docs = useStore((s) => s.docs);
   const { showRadial, open } = useStore.getState();
+  const [lightbox, setLightbox] = useState<number | null>(null);
+
+  useEffect(() => setLightbox(null), [radial?.characterId]);
 
   useEffect(() => {
     if (!radial) return;
     const close = () => showRadial(null);
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
+    // While a picture is enlarged (or the name is being edited) Escape belongs to that, not to the fan.
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !e.defaultPrevented && close();
     window.addEventListener("keydown", onKey);
     window.addEventListener("resize", close);
     return () => {
@@ -52,6 +101,13 @@ export function RadialReveal() {
       window.removeEventListener("resize", close);
     };
   }, [radial, showRadial]);
+
+  // Every picture of this character, portrait first, as project paths.
+  const pictures = useMemo(() => {
+    if (!character) return [];
+    const folder = parentOf(character.id);
+    return [character.image, ...character.gallery].filter((n): n is string => Boolean(n)).map((n) => joinPath(folder, n));
+  }, [character]);
 
   const appearances = useMemo(() => {
     if (!character) return { scenes: 0, mentions: 0 };
@@ -81,13 +137,31 @@ export function RadialReveal() {
         tone: "primary",
         body: (
           <>
-            <Portrait character={character} />
-            <strong>{character.name}</strong>
+            {character.image ? (
+              <button className="radial-zoom" onClick={() => setLightbox(0)} title="Enlarge picture" aria-label="Enlarge portrait">
+                <Portrait character={character} />
+              </button>
+            ) : (
+              <Portrait character={character} />
+            )}
+            <NameField character={character} />
           </>
         ),
       },
     ];
-    character.gallery.slice(0, 4).forEach((name) => list.push({ key: `image-${name}`, size: { w: 118, h: 118 }, tone: "image", body: <GalleryPicture character={character} name={name} /> }));
+    const galleryOffset = character.image ? 1 : 0;
+    character.gallery.slice(0, 4).forEach((name, i) =>
+      list.push({
+        key: `image-${name}`,
+        size: { w: 118, h: 118 },
+        tone: "image",
+        body: (
+          <button className="radial-zoom" onClick={() => setLightbox(galleryOffset + i)} title="Enlarge picture" aria-label="Enlarge picture">
+            <GalleryPicture character={character} name={name} />
+          </button>
+        ),
+      }),
+    );
     const facts = [character.role, character.age && `Age ${character.age}`].filter(Boolean).join(" · ");
     if (facts) list.push({ key: "facts", size: { w: 190, h: 58 }, body: <><small>Role</small>{facts}</> });
     if (character.aliases.length) {
@@ -144,6 +218,7 @@ export function RadialReveal() {
   if (!radial || !character) return null;
 
   return createPortal(
+    <>
     <div className="radial" style={{ "--radial-color": character.color } as CSSProperties} onMouseDown={(e) => e.target === e.currentTarget && showRadial(null)} role="dialog" aria-label={`${character.name}, details`}>
       <svg className="radial-lines" width="100%" height="100%">
         {layout.map((p, i) => {
@@ -185,7 +260,11 @@ export function RadialReveal() {
           </div>
         );
       })}
-    </div>,
+    </div>
+    {lightbox !== null && pictures.length > 0 && (
+      <ImageLightbox paths={pictures} index={Math.min(lightbox, pictures.length - 1)} title={character.name} onIndex={setLightbox} onClose={() => setLightbox(null)} />
+    )}
+    </>,
     document.body,
   );
 }
