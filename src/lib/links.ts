@@ -188,13 +188,40 @@ export function unlinkedMentions(index: LinkIndex, docs: Record<string, string>,
 export function localGraph(graph: { nodes: GraphNode[]; edges: GraphEdge[] }, id: string, depth = 1): { nodes: GraphNode[]; edges: GraphEdge[] } {
   const keep = new Set([id]);
   for (let step = 0; step < depth; step++) {
+    const frontier = new Set(keep);
     for (const e of graph.edges) {
-      if (keep.has(e.source)) keep.add(e.target);
-      if (keep.has(e.target)) keep.add(e.source);
+      if (frontier.has(e.source)) keep.add(e.target);
+      if (frontier.has(e.target)) keep.add(e.source);
     }
   }
   const edges = graph.edges.filter((e) => keep.has(e.source) && keep.has(e.target));
   return { nodes: graph.nodes.filter((n) => keep.has(n.id)), edges };
+}
+
+/**
+ * Turns the first plain-text mention of `needle` in a document into a link to `target`
+ * (Obsidian's "Link" button on unlinked mentions). Returns null when there is nothing to link.
+ */
+export function linkFirstMention(html: string, needle: string, target: string): string | null {
+  const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
+  const escaped = needle.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const pattern = new RegExp(`(?<![\\p{L}\\p{N}_])${escaped}(?![\\p{L}\\p{N}_])`, "iu");
+  const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if ((node.parentElement as Element).closest("[data-wikilink]")) continue;
+    const match = pattern.exec(node.nodeValue ?? "");
+    if (!match) continue;
+    const text = node as Text;
+    const rest = text.splitText(match.index);
+    rest.splitText(match[0].length);
+    const span = doc.createElement("span");
+    span.className = "wikilink";
+    span.setAttribute("data-wikilink", target);
+    rest.replaceWith(span);
+    span.append(rest);
+    return doc.body.innerHTML;
+  }
+  return null;
 }
 
 /** Headings of a document in order, for the outline. */
@@ -212,6 +239,8 @@ export interface GraphNode {
   label: string;
   section: Section;
   degree: number;
+  /** A link target that has no page yet (drawn hollow; clicking it creates the page). */
+  ghost?: boolean;
 }
 export interface GraphEdge {
   source: string;
@@ -220,24 +249,50 @@ export interface GraphEdge {
   kind: "link" | "appears";
 }
 
-/** Everything connected in the book: notes, scenes, characters, places and their links. */
-export function buildGraph(index: LinkIndex, appearances?: Map<string, string[]>): { nodes: GraphNode[]; edges: GraphEdge[] } {
-  const edges: GraphEdge[] = [];
-  const seen = new Set<string>();
-  const addEdge = (source: string, target: string, kind: GraphEdge["kind"]) => {
-    const key = [source, target].sort().join("\n") + kind;
-    if (source === target || seen.has(key) || !index.entries.has(source) || !index.entries.has(target)) return;
-    seen.add(key);
-    edges.push({ source, target, kind });
-  };
-  for (const [source, targets] of index.outgoing) targets.forEach((t) => addEdge(source, t, "link"));
-  appearances?.forEach((cards, source) => cards.forEach((card) => addEdge(source, card, "appears")));
-
+const countDegrees = (nodes: Omit<GraphNode, "degree">[], edges: GraphEdge[]): GraphNode[] => {
   const degree = new Map<string, number>();
   edges.forEach((e) => {
     degree.set(e.source, (degree.get(e.source) ?? 0) + 1);
     degree.set(e.target, (degree.get(e.target) ?? 0) + 1);
   });
-  const nodes = [...index.entries.values()].map((e) => ({ id: e.path, label: e.title, section: e.section, degree: degree.get(e.path) ?? 0 }));
+  return nodes.map((n) => ({ ...n, degree: degree.get(n.id) ?? 0 }));
+};
+
+/** Everything connected in the book: notes, scenes, characters, places and their links. */
+export function buildGraph(
+  index: LinkIndex,
+  appearances?: Map<string, string[]>,
+  options: { unresolved?: boolean } = {},
+): { nodes: GraphNode[]; edges: GraphEdge[] } {
+  const edges: GraphEdge[] = [];
+  const seen = new Set<string>();
+  const ghosts = new Map<string, Omit<GraphNode, "degree">>();
+  if (options.unresolved) {
+    for (const [key, { target }] of index.unresolved) ghosts.set(`?${key}`, { id: `?${key}`, label: target, section: "other", ghost: true });
+  }
+  const known = (id: string) => index.entries.has(id) || ghosts.has(id);
+  const addEdge = (source: string, target: string, kind: GraphEdge["kind"]) => {
+    const key = [source, target].sort().join("\n") + kind;
+    if (source === target || seen.has(key) || !known(source) || !known(target)) return;
+    seen.add(key);
+    edges.push({ source, target, kind });
+  };
+  for (const [source, targets] of index.outgoing) targets.forEach((t) => addEdge(source, t, "link"));
+  for (const [key, { sources }] of index.unresolved) sources.forEach((s) => addEdge(s, `?${key}`, "link"));
+  appearances?.forEach((cards, source) => cards.forEach((card) => addEdge(source, card, "appears")));
+
+  const base = [...index.entries.values()].map((e) => ({ id: e.path, label: e.title, section: e.section }));
+  return { edges, nodes: countDegrees([...base, ...ghosts.values()], edges) };
+}
+
+/** Keeps the nodes `keep` allows (and the edges between them), re-counting connections so sizes stay honest. */
+export function filterGraph(graph: { nodes: GraphNode[]; edges: GraphEdge[] }, keep: (node: GraphNode) => boolean, dropOrphans = false) {
+  const ids = new Set(graph.nodes.filter(keep).map((n) => n.id));
+  const edges = graph.edges.filter((e) => ids.has(e.source) && ids.has(e.target));
+  let nodes = countDegrees(
+    graph.nodes.filter((n) => ids.has(n.id)),
+    edges,
+  );
+  if (dropOrphans) nodes = nodes.filter((n) => n.degree > 0);
   return { nodes, edges };
 }

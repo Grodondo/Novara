@@ -24,6 +24,6 @@ export function useAppearances(enabled: boolean): Map<string, string[]> | undefi
   }, [enabled, docs, matcher]);
 }
 
-export function useGraph(index: LinkIndex, appearances?: Map<string, string[]>) {
-  return useMemo(() => buildGraph(index, appearances), [index, appearances]);
+export function useGraph(index: LinkIndex, appearances?: Map<string, string[]>, unresolved = false) {
+  return useMemo(() => buildGraph(index, appearances, { unresolved }), [index, appearances, unresolved]);
 }

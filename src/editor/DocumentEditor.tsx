@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties, type MouseEvent } from "react";
+import { PanelRight, Type } from "lucide-react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { StarterKit } from "@tiptap/starter-kit";
 import { Placeholder } from "@tiptap/extensions";
@@ -24,6 +25,8 @@ import { SpellCheck, spellKey, type MisspelledWord, type SpellStorage } from "./
 import { Toolbar } from "./Toolbar";
 import { ContextMenu, type MenuItem } from "../components/ContextMenu";
 import { Crumbs } from "../components/Crumbs";
+
+const NOTE_SECTIONS = ["Notes", "Places", "Research"];
 
 function mentionTarget(event: MouseEvent): HTMLElement | null {
   return (event.target as HTMLElement).closest<HTMLElement>(".mention");
@@ -84,11 +87,20 @@ export function DocumentEditor({ path }: { path: string }) {
   const showRadial = useStore((s) => s.showRadial);
   const addToDictionary = useStore((s) => s.addToDictionary);
   const followLink = useStore((s) => s.followLink);
+  const linksPanel = useStore((s) => s.linksPanel);
+  const toggleLinksPanel = useStore((s) => s.toggleLinksPanel);
   const tree = useStore((s) => s.tree);
 
   const [speller, setSpeller] = useState<Speller | null>(null);
   const [spellMenu, setSpellMenu] = useState<MisspelledWord | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
+  // Notes, places and research read like Obsidian pages: no paper sheet, no page breaks, no toolbar unless asked for.
+  const isNote = NOTE_SECTIONS.includes(path.split("/")[0]);
+  const [formatting, setFormatting] = useState(() => localStorage.getItem("note-formatting-bar") === "true");
+  const toggleFormatting = () => {
+    localStorage.setItem("note-formatting-bar", String(!formatting));
+    setFormatting(!formatting);
+  };
   const resolver = useMemo(() => buildResolver(tree, characters), [tree, characters]);
 
   const writing = writingSettings(meta);
@@ -177,10 +189,10 @@ export function DocumentEditor({ path }: { path: string }) {
   useEffect(() => {
     if (!editor) return;
     const storage = (editor.storage as unknown as { pageLayout: PageStorage }).pageLayout;
-    storage.enabled = view.pages;
+    storage.enabled = view.pages && !isNote;
     storage.geometry = { sheet: PAPERS[view.paper].height, gap: PAGE_GAP, margin: PAGE_MARGIN };
     editor.view.dispatch(editor.state.tr.setMeta("relayout", true).setMeta("addToHistory", false));
-  }, [editor, view.pages, view.paper]);
+  }, [editor, view.pages, view.paper, isNote]);
 
   const spellItems = (info: MisspelledWord): MenuItem[] => {
     const suggestions = speller?.suggest(info.word) ?? [];
@@ -241,25 +253,49 @@ export function DocumentEditor({ path }: { path: string }) {
     if (preview?.title !== next.title || preview.x !== next.x) setPreview(next);
   };
 
-  const pageStyle = {
-    "--doc-font": editorFont(textStyle.font).css,
-    "--doc-size": `${textStyle.size}pt`,
-    "--doc-leading": textStyle.lineHeight,
-    "--doc-space": `${textStyle.paragraphSpacing}pt`,
-    "--doc-indent": textStyle.firstLineIndent ? "1.5em" : "0",
-    "--sheet-w": `${PAPERS[view.paper].width}px`,
-    "--sheet-h": `${PAPERS[view.paper].height}px`,
-    "--gap": `${PAGE_GAP}px`,
-    "--margin": `${PAGE_MARGIN}px`,
-    zoom: zoom / 100,
-  } as CSSProperties;
+  const pageVars: Record<string, string | number> = isNote
+      ? {
+          "--doc-font": "var(--ui)",
+          "--doc-size": "16px",
+          "--doc-leading": 1.65,
+          "--doc-space": "0.7em",
+          "--doc-indent": "0",
+          zoom: zoom / 100,
+        }
+      : {
+          "--doc-font": editorFont(textStyle.font).css,
+          "--doc-size": `${textStyle.size}pt`,
+          "--doc-leading": textStyle.lineHeight,
+          "--doc-space": `${textStyle.paragraphSpacing}pt`,
+          "--doc-indent": textStyle.firstLineIndent ? "1.5em" : "0",
+          "--sheet-w": `${PAPERS[view.paper].width}px`,
+          "--sheet-h": `${PAPERS[view.paper].height}px`,
+          "--gap": `${PAGE_GAP}px`,
+          "--margin": `${PAGE_MARGIN}px`,
+          zoom: zoom / 100,
+        };
+  const pageStyle = pageVars as CSSProperties;
 
   return (
-    <div className="doc-view">
-      {editor && <Toolbar editor={editor} />}
+    <div className={`doc-view${isNote ? " note-view" : ""}`}>
+      {editor && (!isNote || formatting) && <Toolbar editor={editor} />}
       <div className="canvas" onClick={onClick} onMouseOver={onHover} onMouseLeave={() => setPreview(null)}>
-        <article className={`page${view.pages ? " paged" : ""}`} style={pageStyle}>
-          <Crumbs />
+        <article className={isNote ? "page note" : `page${view.pages ? " paged" : ""}`} style={pageStyle}>
+          {isNote ? (
+            <div className="note-bar">
+              <Crumbs />
+              <span className="note-actions">
+                <button className={`icon-btn small${linksPanel ? " on" : ""}`} onClick={toggleLinksPanel} title="Backlinks, tags, outline and graph" aria-label="Toggle connections panel" aria-pressed={linksPanel}>
+                  <PanelRight size={15} />
+                </button>
+                <button className={`icon-btn small${formatting ? " on" : ""}`} onClick={toggleFormatting} title="Show or hide the formatting bar" aria-label="Formatting bar" aria-pressed={formatting}>
+                  <Type size={15} />
+                </button>
+              </span>
+            </div>
+          ) : (
+            <Crumbs />
+          )}
           <DocumentTitle path={path} />
           <EditorContent editor={editor} />
         </article>

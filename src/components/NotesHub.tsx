@@ -5,9 +5,10 @@ import { excerptAround, SECTION_LABEL, type Section } from "../lib/links";
 import { fuzzyScore } from "../lib/search";
 import { useStore } from "../lib/store";
 import { htmlToText } from "../lib/text";
-import { useAppearances, useGraph, useLinkIndex } from "../lib/useLinks";
+import { useLinkIndex } from "../lib/useLinks";
 import { Crumbs } from "./Crumbs";
-import { GraphView, SECTION_COLOR } from "./GraphView";
+import { GraphPanel } from "./GraphPanel";
+import { SECTION_COLOR } from "./GraphView";
 
 type Tab = "list" | "graph" | "tags";
 
@@ -33,7 +34,6 @@ export function NotesHub({ path }: { path: string }) {
   const [everything, setEverything] = useState(false);
   const [query, setQuery] = useState("");
   const [tag, setTag] = useState<string | null>(null);
-  const [showAppearances, setShowAppearances] = useState(true);
 
   // Tag clicks and menu items elsewhere can ask this page to open in a certain way.
   useEffect(() => {
@@ -62,19 +62,6 @@ export function NotesHub({ path }: { path: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index, docs, query, tag, everything, section]);
 
-  const appearances = useAppearances(tab === "graph" && showAppearances);
-  const fullGraph = useGraph(index, appearances);
-  const graph = useMemo(() => {
-    if (everything) return fullGraph;
-    const own = new Set(fullGraph.nodes.filter((n) => n.section === section).map((n) => n.id));
-    const keep = new Set(own);
-    fullGraph.edges.forEach((e) => {
-      if (own.has(e.source)) keep.add(e.target);
-      if (own.has(e.target)) keep.add(e.source);
-    });
-    return { nodes: fullGraph.nodes.filter((n) => keep.has(n.id)), edges: fullGraph.edges.filter((e) => keep.has(e.source) && keep.has(e.target)) };
-  }, [fullGraph, everything, section]);
-
   const tagList = useMemo(
     () => [...index.tags.entries()].map(([name, paths]) => ({ name, count: paths.filter(inScope).length })).filter((t) => t.count > 0).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -91,28 +78,32 @@ export function NotesHub({ path }: { path: string }) {
   };
 
   return (
-    <div className="page-scroll">
+    <div className={`page-scroll${tab === "graph" ? " hub-full" : ""}`}>
       <div className={`folder-page hub${tab === "graph" ? " hub-graph" : ""}`}>
         <Crumbs />
-        <p className="eyebrow">Section</p>
-        <h1 className="folder-title">{SECTION_LABEL[section]}</h1>
-        <p className="muted">{INTRO[section]}</p>
+        {tab !== "graph" && (
+          <>
+            <p className="eyebrow">Section</p>
+            <h1 className="folder-title">{SECTION_LABEL[section]}</h1>
+            <p className="muted">{INTRO[section]}</p>
 
-        <div className="folder-actions">
-          <button className="primary" onClick={() => void newNote()}>
-            <Plus size={15} /> {section === "places" ? "New place" : "New note"}
-          </button>
-          {section === "notes" && (
-            <button onClick={() => void openDailyNote()}>
-              <CalendarDays size={15} /> Today’s note
-            </button>
-          )}
-          {section !== "notes" && (
-            <button onClick={() => void addPicture()}>
-              <ImagePlus size={15} /> {section === "places" ? "Add map or image…" : "Add image…"}
-            </button>
-          )}
-        </div>
+            <div className="folder-actions">
+              <button className="primary" onClick={() => void newNote()}>
+                <Plus size={15} /> {section === "places" ? "New place" : "New note"}
+              </button>
+              {section === "notes" && (
+                <button onClick={() => void openDailyNote()}>
+                  <CalendarDays size={15} /> Today’s note
+                </button>
+              )}
+              {section !== "notes" && (
+                <button onClick={() => void addPicture()}>
+                  <ImagePlus size={15} /> {section === "places" ? "Add map or image…" : "Add image…"}
+                </button>
+              )}
+            </div>
+          </>
+        )}
 
         <div className="hub-bar">
           <div className="seg" role="tablist">
@@ -201,23 +192,9 @@ export function NotesHub({ path }: { path: string }) {
           ))}
 
         {tab === "graph" && (
-          <>
-            <div className="graph-legend">
-              {(["manuscript", "characters", "places", "notes", "research"] as Section[]).map((s) => (
-                <span key={s}>
-                  <i style={{ background: SECTION_COLOR[s] }} />
-                  {SECTION_LABEL[s]}
-                </span>
-              ))}
-              <label className="check">
-                <input type="checkbox" checked={showAppearances} onChange={(e) => setShowAppearances(e.target.checked)} />
-                Show where characters appear
-              </label>
-            </div>
-            <div className="graph-box">
-              {graph.nodes.length ? <GraphView nodes={graph.nodes} edges={graph.edges} onOpen={open} /> : <p className="empty-hint">Add some pages to see how they connect.</p>}
-            </div>
-          </>
+          <div className="graph-box">
+            <GraphPanel section={everything ? null : section} />
+          </div>
         )}
       </div>
     </div>

@@ -1,34 +1,52 @@
-import { X } from "lucide-react";
-import { useMemo } from "react";
+import { ListTree, Link2, ArrowUpRight, Tag, Waypoints, ChevronRight } from "lucide-react";
+import { useMemo, useState, type ReactNode } from "react";
 import { getActiveEditor } from "../editor/editorRef";
-import { excerptAround, extractHeadings, localGraph, SECTION_LABEL, unlinkedMentions } from "../lib/links";
+import { excerptAround, extractHeadings, linkFirstMention, SECTION_LABEL, unlinkedMentions } from "../lib/links";
 import { useStore } from "../lib/store";
 import { htmlToText } from "../lib/text";
-import { useAppearances, useGraph, useLinkIndex } from "../lib/useLinks";
-import { GraphView, SECTION_COLOR } from "./GraphView";
+import { useAppearances, useLinkIndex } from "../lib/useLinks";
+import { GraphPanel } from "./GraphPanel";
+import { SECTION_COLOR } from "./GraphView";
 
-function Group({ title, count, children }: { title: string; count?: number; children: React.ReactNode }) {
+type Tab = "backlinks" | "outgoing" | "tags" | "outline" | "graph";
+
+const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
+  { id: "backlinks", label: "Backlinks", icon: <Link2 size={16} /> },
+  { id: "outgoing", label: "Outgoing links", icon: <ArrowUpRight size={16} /> },
+  { id: "tags", label: "Tags", icon: <Tag size={16} /> },
+  { id: "outline", label: "Outline", icon: <ListTree size={16} /> },
+  { id: "graph", label: "Local graph", icon: <Waypoints size={16} /> },
+];
+
+const TAB_KEY = "links-tab";
+
+function Fold({ title, count, open = true, children }: { title: string; count?: number; open?: boolean; children: ReactNode }) {
   return (
-    <section className="lp-group">
-      <h3>
-        {title}
+    <details className="fold" open={open}>
+      <summary>
+        <ChevronRight size={14} className="fold-chevron" />
+        <span>{title}</span>
         {count !== undefined && <span className="lp-count">{count}</span>}
-      </h3>
-      {children}
-    </section>
+      </summary>
+      <div className="fold-body">{children}</div>
+    </details>
   );
 }
 
-/** The side panel beside a document: what links here, what it links to, tags, outline and a small graph. */
+/** The right-hand panel beside a page, laid out like Obsidian's: one tab each for backlinks, outgoing links, tags, outline and the local graph. */
 export function LinksPanel({ path }: { path: string }) {
   const docs = useStore((s) => s.docs);
   const open = useStore((s) => s.open);
   const createNote = useStore((s) => s.createNote);
+  const setDocText = useStore((s) => s.setDocText);
   const setHubFilter = useStore((s) => s.setHubFilter);
-  const toggle = useStore((s) => s.toggleLinksPanel);
   const index = useLinkIndex();
   const appearances = useAppearances(true);
-  const graph = useGraph(index, appearances);
+  const [tab, setTabState] = useState<Tab>(() => (localStorage.getItem(TAB_KEY) as Tab) || "backlinks");
+  const setTab = (t: Tab) => {
+    localStorage.setItem(TAB_KEY, t);
+    setTabState(t);
+  };
 
   const entry = index.entries.get(path);
   const html = docs[path] ?? "";
@@ -38,8 +56,8 @@ export function LinksPanel({ path }: { path: string }) {
   const tags = index.docTags.get(path) ?? [];
   const headings = useMemo(() => extractHeadings(html), [html]);
   const unlinked = useMemo(() => (entry ? unlinkedMentions(index, docs, path, entry.title) : []), [index, docs, path, entry]);
-  const local = useMemo(() => localGraph(graph, path, 1), [graph, path]);
   const appears = (appearances?.get(path) ?? []).filter((id) => index.entries.has(id));
+  const allTags = useMemo(() => [...index.tags.entries()].map(([name, paths]) => ({ name, count: paths.length })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)), [index]);
 
   const jumpToHeading = (n: number) => {
     const editor = getActiveEditor();
@@ -54,110 +72,156 @@ export function LinksPanel({ path }: { path: string }) {
     });
   };
 
-  const titleOf = (p: string) => index.entries.get(p)?.title ?? p;
-  const row = (p: string, excerptOf?: string) => (
-    <li key={p}>
+  const showTag = (t: string) => {
+    setHubFilter({ tag: t, tab: "list", everything: true });
+    open("Notes");
+  };
+
+  const section = (p: string) => index.entries.get(p)?.section ?? "other";
+  const row = (p: string, snippet?: string, action?: ReactNode) => (
+    <li key={p} className="lp-item">
       <button className="lp-row" onClick={() => open(p)}>
-        <span className="lp-dot" style={{ background: SECTION_COLOR[index.entries.get(p)?.section ?? "other"] }} />
-        <span className="lp-name">{titleOf(p)}</span>
-        <small>{SECTION_LABEL[index.entries.get(p)?.section ?? "other"]}</small>
-        {excerptOf !== undefined && <span className="lp-excerpt">{excerptAround(htmlToText(docs[p] ?? ""), excerptOf)}</span>}
+        <span className="lp-dot" style={{ background: SECTION_COLOR[section(p)] }} />
+        <span className="lp-name">{index.entries.get(p)?.title ?? p}</span>
+        <small>{SECTION_LABEL[section(p)]}</small>
       </button>
+      {snippet !== undefined && (
+        <p className="lp-excerpt">
+          {excerptAround(htmlToText(docs[p] ?? ""), snippet)}
+          {action}
+        </p>
+      )}
     </li>
   );
 
+  const linkIt = (source: string) => {
+    if (!entry) return;
+    const next = linkFirstMention(docs[source] ?? "", entry.title, entry.title);
+    if (next) setDocText(source, next);
+  };
+
   return (
     <aside className="links-panel" aria-label="Links and connections">
-      <header>
-        <strong>Connections</strong>
-        <button className="icon-btn small" onClick={toggle} title="Hide connections" aria-label="Hide connections">
-          <X size={15} />
-        </button>
-      </header>
+      <div className="lp-tabs" role="tablist">
+        {TABS.map((t) => (
+          <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? "on" : ""} title={t.label} aria-label={t.label} onClick={() => setTab(t.id)}>
+            {t.icon}
+          </button>
+        ))}
+      </div>
+      <div className="lp-heading">{TABS.find((t) => t.id === tab)?.label}</div>
+
       <div className="lp-scroll">
-        <Group title="Linked here" count={backlinks.length}>
-          {backlinks.length ? <ul>{backlinks.map((p) => row(p, entry?.title))}</ul> : <p className="lp-empty">Nothing links here yet. Type [[ in another note to link to this one.</p>}
-        </Group>
-
-        {unlinked.length > 0 && (
-          <Group title="Mentioned without a link" count={unlinked.length}>
-            <ul>{unlinked.map((p) => row(p, entry?.title))}</ul>
-          </Group>
+        {tab === "backlinks" && (
+          <>
+            <Fold title="Linked mentions" count={backlinks.length}>
+              {backlinks.length ? <ul>{backlinks.map((p) => row(p, entry?.title))}</ul> : <p className="lp-empty">No backlinks found. Type [[ in another page to link here.</p>}
+            </Fold>
+            <Fold title="Unlinked mentions" count={unlinked.length} open={false}>
+              {unlinked.length ? (
+                <ul>
+                  {unlinked.map((p) =>
+                    row(
+                      p,
+                      entry?.title,
+                      <button className="lp-link-it" onClick={() => linkIt(p)}>
+                        Link
+                      </button>,
+                    ),
+                  )}
+                </ul>
+              ) : (
+                <p className="lp-empty">No unlinked mentions found.</p>
+              )}
+            </Fold>
+          </>
         )}
 
-        <Group title="Links from this page" count={outgoing.length + broken.length}>
-          {outgoing.length + broken.length === 0 ? (
-            <p className="lp-empty">No links yet.</p>
-          ) : (
-            <ul>
-              {outgoing.map((p) => row(p))}
-              {broken.map((t) => (
-                <li key={`missing-${t}`}>
-                  <button
-                    className="lp-row missing"
-                    onClick={async () => {
-                      const created = await createNote(t);
-                      if (created) open(created);
-                    }}
-                    title="Create this note"
-                  >
-                    <span className="lp-dot hollow" />
-                    <span className="lp-name">{t}</span>
-                    <small>Create</small>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Group>
-
-        {appears.length > 0 && (
-          <Group title="Characters named here" count={appears.length}>
-            <ul>{appears.map((p) => row(p))}</ul>
-          </Group>
+        {tab === "outgoing" && (
+          <>
+            <Fold title="Links" count={outgoing.length}>
+              {outgoing.length ? <ul>{outgoing.map((p) => row(p))}</ul> : <p className="lp-empty">No outgoing links.</p>}
+            </Fold>
+            {broken.length > 0 && (
+              <Fold title="Not created yet" count={broken.length}>
+                <ul>
+                  {broken.map((t) => (
+                    <li key={t} className="lp-item">
+                      <button
+                        className="lp-row missing"
+                        title="Create this page"
+                        onClick={async () => {
+                          const created = await createNote(t);
+                          if (created) open(created);
+                        }}
+                      >
+                        <span className="lp-dot hollow" />
+                        <span className="lp-name">{t}</span>
+                        <small>Create</small>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </Fold>
+            )}
+            {appears.length > 0 && (
+              <Fold title="Characters named here" count={appears.length}>
+                <ul>{appears.map((p) => row(p))}</ul>
+              </Fold>
+            )}
+          </>
         )}
 
-        {tags.length > 0 && (
-          <Group title="Tags">
-            <div className="tag-chips">
-              {tags.map((t) => (
-                <button
-                  key={t}
-                  className="tag-chip"
-                  onClick={() => {
-                    setHubFilter({ tag: t, tab: "list", everything: true });
-                    open("Notes");
-                  }}
-                >
-                  #{t}
-                </button>
-              ))}
-            </div>
-          </Group>
+        {tab === "tags" && (
+          <>
+            <Fold title="In this page" count={tags.length}>
+              {tags.length ? (
+                <div className="tag-chips">
+                  {tags.map((t) => (
+                    <button key={t} className="tag-chip" onClick={() => showTag(t)}>
+                      #{t}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="lp-empty">No tags. Write #tag anywhere in the text.</p>
+              )}
+            </Fold>
+            <Fold title="All tags" count={allTags.length}>
+              {allTags.length ? (
+                <div className="tag-chips">
+                  {allTags.map((t) => (
+                    <button key={t.name} className="tag-chip" onClick={() => showTag(t.name)}>
+                      #{t.name} <span className="lp-count">{t.count}</span>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="lp-empty">No tags in the book yet.</p>
+              )}
+            </Fold>
+          </>
         )}
 
-        {headings.length > 0 && (
-          <Group title="Outline">
+        {tab === "outline" &&
+          (headings.length ? (
             <ul className="lp-outline">
               {headings.map((h, i) => (
-                <li key={i} style={{ paddingLeft: (h.level - 1) * 12 }}>
+                <li key={i} style={{ paddingLeft: (h.level - 1) * 14 }}>
                   <button onClick={() => jumpToHeading(i)}>{h.text}</button>
                 </li>
               ))}
             </ul>
-          </Group>
-        )}
-
-        <Group title="Around this page">
-          {local.nodes.length > 1 ? (
-            <div className="lp-graph">
-              <GraphView nodes={local.nodes} edges={local.edges} focus={path} compact onOpen={open} />
-            </div>
           ) : (
-            <p className="lp-empty">Links will draw a small map here.</p>
-          )}
-        </Group>
+            <p className="lp-empty">No headings. Start a line with # to make one.</p>
+          ))}
       </div>
+
+      {tab === "graph" && (
+        <div className="lp-graph">
+          <GraphPanel focus={path} compact />
+        </div>
+      )}
     </aside>
   );
 }
