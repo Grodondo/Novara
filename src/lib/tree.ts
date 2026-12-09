@@ -1,0 +1,126 @@
+import type { NodeKind, TreeNode } from "./types";
+
+export const ROOT_FOLDERS = ["Manuscript", "Characters", "Places", "Notes", "Research"] as const;
+
+const DOC_EXT = ".md";
+const CHARACTER_EXT = ".character.json";
+
+export const joinPath = (parent: string, name: string) => (parent ? `${parent}/${name}` : name);
+
+export function parentOf(path: string): string {
+  const i = path.lastIndexOf("/");
+  return i < 0 ? "" : path.slice(0, i);
+}
+
+export const isRootFolder = (path: string) => (ROOT_FOLDERS as readonly string[]).includes(path);
+
+/** Maps `p` to its new location after `from` was renamed or moved to `to`. */
+export function rebase(p: string, from: string, to: string): string {
+  if (p === from) return to;
+  return p.startsWith(`${from}/`) ? to + p.slice(from.length) : p;
+}
+
+export function rebaseKeys<T>(record: Record<string, T>, from: string, to: string): Record<string, T> {
+  return Object.fromEntries(Object.entries(record).map(([k, v]) => [rebase(k, from, to), v]));
+}
+
+export function kindOf(name: string, isDir: boolean): NodeKind | null {
+  if (isDir) return "folder";
+  if (name.endsWith(CHARACTER_EXT)) return "character";
+  if (name.endsWith(DOC_EXT)) return "document";
+  return null;
+}
+
+export function titleOf(name: string, kind: NodeKind): string {
+  if (kind === "character") return name.slice(0, -CHARACTER_EXT.length);
+  if (kind === "document") return name.slice(0, -DOC_EXT.length);
+  return name;
+}
+
+export function fileNameFor(title: string, kind: NodeKind): string {
+  return kind === "character" ? title + CHARACTER_EXT : kind === "document" ? title + DOC_EXT : title;
+}
+
+/** Makes a name safe for Windows, macOS and Linux file systems. */
+export function sanitizeName(title: string): string {
+  return title
+    .replace(/[<>:"/\\|?*\u0000-\u001f]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/[. ]+$/, "")
+    .slice(0, 120);
+}
+
+export function findNode(nodes: TreeNode[], path: string): TreeNode | undefined {
+  for (const node of nodes) {
+    if (node.path === path) return node;
+    if (node.children && path.startsWith(`${node.path}/`)) {
+      const found = findNode(node.children, path);
+      if (found) return found;
+    }
+  }
+  return undefined;
+}
+
+export function childrenOf(nodes: TreeNode[], folderPath: string): TreeNode[] {
+  return folderPath === "" ? nodes : (findNode(nodes, folderPath)?.children ?? []);
+}
+
+/** All nodes of the given kind, in tree order. */
+export function collect(nodes: TreeNode[], kind: NodeKind): TreeNode[] {
+  return nodes.flatMap((n) => [...(n.kind === kind ? [n] : []), ...collect(n.children ?? [], kind)]);
+}
+
+/** "New document", "New document 2", ... that doesn't clash with a sibling (case-insensitive). */
+export function uniqueTitle(siblings: TreeNode[], base: string, kind: NodeKind): string {
+  const taken = new Set(siblings.map((s) => s.name.toLowerCase()));
+  let title = base;
+  for (let n = 2; taken.has(fileNameFor(title, kind).toLowerCase()); n++) title = `${base} ${n}`;
+  return title;
+}
+
+/** Word totals for every node; folders sum their descendants. */
+export function totalsByPath(nodes: TreeNode[], words: Record<string, number>): Map<string, number> {
+  const totals = new Map<string, number>();
+  const visit = (node: TreeNode): number => {
+    const total = node.kind === "folder" ? (node.children ?? []).reduce((s, c) => s + visit(c), 0) : (words[node.path] ?? 0);
+    totals.set(node.path, total);
+    return total;
+  };
+  nodes.forEach(visit);
+  return totals;
+}
+
+export type DropPosition = "before" | "after" | "inside";
+
+export interface MovePlan {
+  destFolder: string;
+  /** New names of the destination folder's children, in order, including the moved item. */
+  order: string[];
+}
+
+/** Works out where a dragged item should land. Returns null for invalid drops. */
+export function planMove(
+  tree: TreeNode[],
+  path: string,
+  targetPath: string,
+  position: DropPosition,
+): MovePlan | null {
+  const node = findNode(tree, path);
+  const target = findNode(tree, targetPath);
+  if (!node || !target || isRootFolder(path)) return null;
+  if (targetPath === path || targetPath.startsWith(`${path}/`)) return null;
+  if (position === "inside" && target.kind !== "folder") return null;
+
+  const destFolder = position === "inside" ? target.path : parentOf(target.path);
+  if (destFolder === "") return null;
+
+  const siblings = childrenOf(tree, destFolder).filter((n) => n.path !== path);
+  if (destFolder !== parentOf(path) && siblings.some((n) => n.name.toLowerCase() === node.name.toLowerCase())) {
+    return null;
+  }
+  const order = siblings.map((n) => n.name);
+  const index = position === "inside" ? order.length : order.indexOf(target.name) + (position === "after" ? 1 : 0);
+  order.splice(index, 0, node.name);
+  return { destFolder, order };
+}

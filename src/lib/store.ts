@@ -1,0 +1,502 @@
+import { create } from "zustand";
+import { confirmAction } from "./api";
+import { buildMatcher, countWords, type MentionMatcher } from "./mentions";
+import * as project from "./project";
+import { applyTheme, getStoredTheme } from "./theme";
+import {
+  childrenOf,
+  collect,
+  fileNameFor,
+  findNode,
+  isRootFolder,
+  joinPath,
+  parentOf,
+  planMove,
+  rebase,
+  rebaseKeys,
+  sanitizeName,
+  uniqueTitle,
+  type DropPosition,
+} from "./tree";
+import { fsApi } from "./api";
+import type { Character, NodeKind, ProjectMeta, ThemeMode, TreeNode, View } from "./types";
+
+const RECENTS_KEY = "recent-books";
+const CLICK_KEY = "click-names-opens-character";
+const SIDEBAR_KEY = "sidebar-width";
+const SAVE_DELAY_MS = 800;
+
+export function getRecents(): string[] {
+  try {
+    return JSON.parse(localStorage.getItem(RECENTS_KEY) ?? "[]") as string[];
+  } catch {
+    return [];
+  }
+}
+
+function rememberRecent(root: string) {
+  const next = [root, ...getRecents().filter((r) => r !== root)].slice(0, 8);
+  localStorage.setItem(RECENTS_KEY, JSON.stringify(next));
+}
+
+const expandedKey = (root: string) => `expanded:${root}`;
+
+function loadExpanded(root: string, tree: TreeNode[]): Record<string, boolean> {
+  try {
+    const stored = localStorage.getItem(expandedKey(root));
+    if (stored) return JSON.parse(stored) as Record<string, boolean>;
+  } catch {
+    /* fall through to defaults */
+  }
+  const expanded: Record<string, boolean> = {};
+  tree.forEach((n) => (expanded[n.path] = true));
+  return expanded;
+}
+
+const ancestorsOf = (path: string): string[] => {
+  const parts = path.split("/").slice(0, -1);
+  return parts.map((_, i) => parts.slice(0, i + 1).join("/"));
+};
+
+const errorMessage = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+export type SaveState = "saved" | "saving" | "error";
+
+export type Dialog = { kind: "settings"; tab: "details" | "writing" } | { kind: "export" } | null;
+
+interface State {
+  root: string | null;
+  meta: ProjectMeta | null;
+  tree: TreeNode[];
+  docs: Record<string, string>;
+  words: Record<string, number>;
+  characters: Character[];
+  matcher: MentionMatcher | null;
+  dictionary: string[];
+  dialog: Dialog;
+  view: View;
+  history: View[];
+  expanded: Record<string, boolean>;
+  renaming: string | null;
+  notice: string | null;
+  saveState: SaveState;
+  clickOpensCharacter: boolean;
+  theme: ThemeMode;
+  sidebarWidth: number;
+
+  createBook: (parent: string, title: string, author: string) => Promise<void>;
+  openBook: (root: string) => Promise<void>;
+  closeBook: () => Promise<void>;
+  updateMeta: (patch: Partial<ProjectMeta>) => void;
+  setDictionary: (words: string[]) => void;
+  addToDictionary: (word: string) => void;
+  openDialog: (dialog: Dialog) => void;
+  notify: (message: string) => void;
+  open: (path: string) => void;
+  goBack: () => void;
+  toggle: (path: string) => void;
+  setRenaming: (path: string | null) => void;
+  createItem: (parentPath: string, kind: NodeKind) => Promise<void>;
+  rename: (path: string, title: string) => Promise<void>;
+  move: (path: string, targetPath: string, position: DropPosition) => Promise<void>;
+  remove: (path: string) => Promise<void>;
+  setDocText: (path: string, text: string) => void;
+  updateCharacter: (character: Character) => void;
+  setClickOpens: (value: boolean) => void;
+  setTheme: (mode: ThemeMode) => void;
+  setSidebarWidth: (width: number) => void;
+  dismissNotice: () => void;
+  flush: () => Promise<void>;
+}
+
+const timers = new Map<string, ReturnType<typeof setTimeout>>();
+let pendingSaves = 0;
+let noticeTimer: ReturnType<typeof setTimeout> | undefined;
+
+export const useStore = create<State>((set, get) => {
+  const notify = (message: string) => {
+    clearTimeout(noticeTimer);
+    set({ notice: message });
+    noticeTimer = setTimeout(() => set({ notice: null }), 5000);
+  };
+
+  /** Runs a save, reflecting progress and failures in the status bar. */
+  const track = async (task: () => Promise<unknown>) => {
+    pendingSaves++;
+    set({ saveState: "saving" });
+    try {
+      await task();
+      pendingSaves--;
+      if (pendingSaves === 0) set({ saveState: "saved" });
+    } catch (error) {
+      pendingSaves--;
+      console.error(error);
+      set({ saveState: "error" });
+    }
+  };
+
+  const schedule = (key: string, save: () => Promise<unknown> | undefined) => {
+    clearTimeout(timers.get(key));
+    set({ saveState: "saving" });
+    timers.set(
+      key,
+      setTimeout(() => {
+        timers.delete(key);
+        void track(async () => save());
+      }, SAVE_DELAY_MS),
+    );
+  };
+
+  const persistExpanded = () => {
+    const { root, expanded } = get();
+    if (root) localStorage.setItem(expandedKey(root), JSON.stringify(expanded));
+  };
+
+  const firstDocument = (tree: TreeNode[]): View => {
+    const manuscript = collect(childrenOf(tree, "Manuscript"), "document")[0] ?? collect(tree, "document")[0];
+    return manuscript ? { kind: "document", path: manuscript.path } : { kind: "none" };
+  };
+
+  const load = async (root: string) => {
+    const loaded = await project.loadProject(root);
+    rememberRecent(root);
+    const view = firstDocument(loaded.tree);
+    const expanded = loadExpanded(root, loaded.tree);
+    if (view.kind !== "none") ancestorsOf(view.path).forEach((p) => (expanded[p] = true));
+    set({
+      root,
+      meta: loaded.meta,
+      tree: loaded.tree,
+      docs: loaded.docs,
+      words: loaded.words,
+      characters: loaded.characters,
+      matcher: buildMatcher(loaded.characters),
+      dictionary: loaded.dictionary,
+      dialog: null,
+      view,
+      history: [],
+      expanded,
+      renaming: null,
+      saveState: "saved",
+    });
+  };
+
+  /** Re-reads the folder structure from disk (cheap: names only). */
+  const refreshTree = async () => {
+    const { root } = get();
+    if (root) set({ tree: await project.scanTree(root) });
+  };
+
+  const setCharacters = (characters: Character[]) => {
+    const sorted = [...characters].sort((a, b) => a.name.localeCompare(b.name));
+    set({ characters: sorted, matcher: buildMatcher(sorted) });
+  };
+
+  /** Updates every cached reference after `from` was renamed/moved to `to`. */
+  const remap = (from: string, to: string) =>
+    set((s) => ({
+      docs: rebaseKeys(s.docs, from, to),
+      words: rebaseKeys(s.words, from, to),
+      expanded: rebaseKeys(s.expanded, from, to),
+      view: s.view.kind === "none" ? s.view : { ...s.view, path: rebase(s.view.path, from, to) },
+      history: s.history.map((v) => (v.kind === "none" ? v : { ...v, path: rebase(v.path, from, to) })),
+    }));
+
+  const remapCharacters = (from: string, to: string) => {
+    const characters = get().characters.map((c) => ({ ...c, id: rebase(c.id, from, to) }));
+    setCharacters(characters);
+  };
+
+  return {
+    root: null,
+    meta: null,
+    tree: [],
+    docs: {},
+    words: {},
+    characters: [],
+    matcher: null,
+    dictionary: [],
+    dialog: null,
+    view: { kind: "none" },
+    history: [],
+    expanded: {},
+    renaming: null,
+    notice: null,
+    saveState: "saved",
+    clickOpensCharacter: localStorage.getItem(CLICK_KEY) !== "false",
+    theme: getStoredTheme(),
+    sidebarWidth: Number(localStorage.getItem(SIDEBAR_KEY)) || 280,
+
+    notify,
+    openDialog: (dialog) => set({ dialog }),
+
+    updateMeta: (patch) => {
+      const { root, meta } = get();
+      if (!root || !meta) return;
+      const next = { ...meta, ...patch };
+      set({ meta: next });
+      void track(() => project.saveMeta(root, next));
+    },
+
+    setDictionary: (words) => {
+      const { root } = get();
+      const unique = [...new Set(words.map((w) => w.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+      set({ dictionary: unique });
+      if (root) void track(() => project.saveDictionary(root, unique));
+    },
+
+    addToDictionary: (word) => get().setDictionary([...get().dictionary, word]),
+
+    createBook: async (parent, title, author) => {
+      await load(await project.createProject(parent, title, author));
+    },
+    openBook: load,
+    closeBook: async () => {
+      await get().flush();
+      set({
+        root: null,
+        meta: null,
+        tree: [],
+        docs: {},
+        words: {},
+        characters: [],
+        matcher: null,
+        dictionary: [],
+        dialog: null,
+        view: { kind: "none" },
+        history: [],
+      });
+    },
+
+    open: (path) => {
+      const node = findNode(get().tree, path);
+      if (!node) return;
+      const current = get().view;
+      if (current.kind !== "none" && current.path === path) {
+        if (node.kind === "folder") get().toggle(path);
+        return;
+      }
+      set((s) => {
+        const expanded = { ...s.expanded };
+        ancestorsOf(path).forEach((p) => (expanded[p] = true));
+        if (node.kind === "folder") expanded[path] = true;
+        return {
+          view: { kind: node.kind, path },
+          history: s.view.kind === "none" ? s.history : [...s.history, s.view].slice(-30),
+          expanded,
+        };
+      });
+      persistExpanded();
+    },
+
+    goBack: () => {
+      const { history, tree } = get();
+      const remaining = [...history];
+      while (remaining.length) {
+        const previous = remaining.pop()!;
+        if (previous.kind === "none" || findNode(tree, previous.path)) {
+          set({ view: previous, history: remaining });
+          return;
+        }
+      }
+      set({ history: [] });
+    },
+
+    toggle: (path) => {
+      set((s) => ({ expanded: { ...s.expanded, [path]: !s.expanded[path] } }));
+      persistExpanded();
+    },
+
+    setRenaming: (path) => set({ renaming: path }),
+
+    createItem: async (parentPath, kind) => {
+      const { root, tree } = get();
+      const parent = findNode(tree, parentPath);
+      if (!root || !parent || parent.kind !== "folder") return;
+      const siblings = parent.children ?? [];
+      const base = kind === "folder" ? "New folder" : kind === "character" ? "New character" : "New document";
+      const title = uniqueTitle(siblings, base, kind);
+      const name = fileNameFor(title, kind);
+      const path = joinPath(parentPath, name);
+      let createdCharacter: Character | undefined;
+      try {
+        await get().flush();
+        if (kind === "folder") await fsApi.makeDir(root, path);
+        else if (kind === "document") await fsApi.writeText(root, path, "");
+        else {
+          const created = project.emptyCharacter(path, title);
+          createdCharacter = created;
+          await project.saveCharacter(root, created);
+        }
+        await project.writeOrder(root, parentPath, [...siblings.map((n) => n.name), name]);
+        await refreshTree();
+      } catch (e) {
+        notify(errorMessage(e));
+        return;
+      }
+      if (kind === "document") set((s) => ({ docs: { ...s.docs, [path]: "" }, words: { ...s.words, [path]: 0 } }));
+      if (createdCharacter) setCharacters([...get().characters, createdCharacter]);
+      set((s) => ({ expanded: { ...s.expanded, [parentPath]: true }, renaming: path }));
+      get().open(path);
+    },
+
+    rename: async (path, title) => {
+      const { root, tree } = get();
+      const node = findNode(tree, path);
+      const clean = sanitizeName(title);
+      set({ renaming: null });
+      if (!root || !node || isRootFolder(path) || !clean) return;
+
+      const parent = parentOf(path);
+      const newName = fileNameFor(clean, node.kind);
+      const newPath = joinPath(parent, newName);
+      const rawName = title.trim();
+
+      if (newName !== node.name) {
+        const siblings = childrenOf(tree, parent);
+        if (siblings.some((n) => n.path !== path && n.name.toLowerCase() === newName.toLowerCase())) {
+          notify(`"${clean}" already exists in this folder.`);
+          return;
+        }
+        try {
+          await get().flush();
+          await fsApi.move(root, path, newPath);
+          await project.writeOrder(
+            root,
+            parent,
+            siblings.map((n) => (n.path === path ? newName : n.name)),
+          );
+        } catch (e) {
+          notify(errorMessage(e));
+          return;
+        }
+        remap(path, newPath);
+        remapCharacters(path, newPath);
+        await refreshTree();
+      }
+
+      if (node.kind === "character") {
+        const character = get().characters.find((c) => c.id === newPath);
+        if (character && character.name !== rawName) get().updateCharacter({ ...character, name: rawName });
+      }
+    },
+
+    move: async (path, targetPath, position) => {
+      const { root, tree } = get();
+      const node = findNode(tree, path);
+      const plan = planMove(tree, path, targetPath, position);
+      if (!root || !node) return;
+      if (!plan) {
+        if (!isRootFolder(path) && !targetPath.startsWith(`${path}/`) && targetPath !== path) {
+          notify("An item with that name already exists in the destination.");
+        }
+        return;
+      }
+      const newPath = joinPath(plan.destFolder, node.name);
+      try {
+        await get().flush();
+        if (newPath !== path) await fsApi.move(root, path, newPath);
+        await project.writeOrder(root, plan.destFolder, plan.order);
+      } catch (e) {
+        notify(errorMessage(e));
+        return;
+      }
+      if (newPath !== path) {
+        remap(path, newPath);
+        remapCharacters(path, newPath);
+      }
+      set((s) => ({ expanded: { ...s.expanded, [plan.destFolder]: true } }));
+      persistExpanded();
+      await refreshTree();
+    },
+
+    remove: async (path) => {
+      const { root, tree } = get();
+      const node = findNode(tree, path);
+      if (!root || !node || isRootFolder(path)) return;
+      const detail = node.kind === "folder" ? " and everything inside it" : "";
+      const inside = (p: string) => p === path || p.startsWith(`${path}/`);
+      if (!(await confirmAction(`Delete "${node.title}"${detail}? This can't be undone.`))) return;
+      try {
+        await get().flush();
+        await fsApi.remove(root, path);
+        const images = get()
+          .characters.filter((c) => inside(c.id))
+          .flatMap((c) => [c.image, ...c.gallery].filter((p): p is string => Boolean(p)));
+        await Promise.all(images.map((image) => fsApi.remove(root, image)));
+      } catch (e) {
+        notify(errorMessage(e));
+        return;
+      }
+      set((s) => {
+        const keep = <T,>(record: Record<string, T>) =>
+          Object.fromEntries(Object.entries(record).filter(([k]) => !inside(k)));
+        return {
+          docs: keep(s.docs),
+          words: keep(s.words),
+          history: s.history.filter((v) => v.kind === "none" || !inside(v.path)),
+          view: s.view.kind !== "none" && inside(s.view.path) ? { kind: "folder", path: parentOf(path) } : s.view,
+        };
+      });
+      setCharacters(get().characters.filter((c) => !inside(c.id)));
+      await refreshTree();
+    },
+
+    setDocText: (path, text) => {
+      const { root } = get();
+      if (!root) return;
+      set((s) => ({ docs: { ...s.docs, [path]: text }, words: { ...s.words, [path]: countWords(text) } }));
+      schedule(`doc:${path}`, () => project.saveDocument(root, path, get().docs[path] ?? ""));
+    },
+
+    updateCharacter: (character) => {
+      setCharacters(get().characters.map((c) => (c.id === character.id ? character : c)));
+      const { root } = get();
+      if (!root) return;
+      schedule(`char:${character.id}`, () => {
+        const latest = get().characters.find((c) => c.id === character.id);
+        return latest ? project.saveCharacter(root, latest) : undefined;
+      });
+    },
+
+    setClickOpens: (value) => {
+      localStorage.setItem(CLICK_KEY, String(value));
+      set({ clickOpensCharacter: value });
+    },
+
+    setTheme: (mode) => {
+      applyTheme(mode);
+      set({ theme: mode });
+    },
+
+    setSidebarWidth: (width) => {
+      const clamped = Math.min(520, Math.max(200, Math.round(width)));
+      localStorage.setItem(SIDEBAR_KEY, String(clamped));
+      set({ sidebarWidth: clamped });
+    },
+
+    dismissNotice: () => set({ notice: null }),
+
+    flush: async () => {
+      const { root, docs, characters } = get();
+      if (!root) return;
+      const writes: Promise<unknown>[] = [];
+      for (const [key, timer] of timers) {
+        clearTimeout(timer);
+        if (key.startsWith("doc:")) {
+          const path = key.slice(4);
+          writes.push(project.saveDocument(root, path, docs[path] ?? ""));
+        } else {
+          const character = characters.find((c) => c.id === key.slice(5));
+          if (character) writes.push(project.saveCharacter(root, character));
+        }
+      }
+      timers.clear();
+      await Promise.all(writes);
+      if (pendingSaves === 0) set({ saveState: "saved" });
+    },
+  };
+});
+
+applyTheme(getStoredTheme());
+window.addEventListener("blur", () => void useStore.getState().flush());

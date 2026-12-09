@@ -1,0 +1,117 @@
+import { useState } from "react";
+import { formatReplacements, parseReplacements, type QuoteStyle } from "../lib/autocorrect";
+import { languageOf, LANGUAGES } from "../lib/languages";
+import { useStore } from "../lib/store";
+import type { WritingSettings } from "../lib/types";
+import { writingSettings } from "../lib/writing";
+import { CommitField, Modal } from "./Modal";
+
+const QUOTE_LABELS: Record<QuoteStyle | "auto", string> = {
+  auto: "Follow the book language",
+  curly: "“Curly” quotes",
+  guillemets: "«Guillemets»",
+  german: "„German“ quotes",
+  straight: "Straight quotes (off)",
+};
+
+function Toggle({ label, hint, checked, onChange, disabled }: { label: string; hint?: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+  return (
+    <label className={`toggle${disabled ? " disabled" : ""}`}>
+      <input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+      <span>
+        {label}
+        {hint && <small>{hint}</small>}
+      </span>
+    </label>
+  );
+}
+
+export function BookSettings({ tab: initialTab }: { tab: "details" | "writing" }) {
+  const meta = useStore((s) => s.meta);
+  const dictionary = useStore((s) => s.dictionary);
+  const { updateMeta, openDialog, setDictionary } = useStore.getState();
+  const [tab, setTab] = useState(initialTab);
+  if (!meta) return null;
+
+  const writing = writingSettings(meta);
+  const setWriting = (patch: Partial<WritingSettings>) => updateMeta({ writing: { ...meta.writing, ...patch } });
+  const language = languageOf(meta.language);
+
+  return (
+    <Modal title="Book settings" onClose={() => openDialog(null)}>
+      <div className="tabs" role="tablist">
+        <button role="tab" aria-selected={tab === "details"} className={tab === "details" ? "on" : ""} onClick={() => setTab("details")}>
+          Details
+        </button>
+        <button role="tab" aria-selected={tab === "writing"} className={tab === "writing" ? "on" : ""} onClick={() => setTab("writing")}>
+          Writing aids
+        </button>
+      </div>
+
+      {tab === "details" && (
+        <div className="form-grid">
+          <CommitField label="Title" value={meta.title} onCommit={(title) => updateMeta({ title: title.trim() || meta.title })} />
+          <CommitField label="Subtitle" value={meta.subtitle ?? ""} onCommit={(subtitle) => updateMeta({ subtitle })} />
+          <CommitField label="Author" value={meta.author} onCommit={(author) => updateMeta({ author })} />
+          <label className="field">
+            <span>Language</span>
+            <select value={language.code} onChange={(e) => updateMeta({ language: e.target.value })}>
+              {LANGUAGES.map((l) => (
+                <option key={l.code} value={l.code}>
+                  {l.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <CommitField label="Copyright page" multiline rows={4} value={meta.copyright ?? ""} placeholder={"Copyright © 2026 Your Name.\n\nAll rights reserved."} onCommit={(copyright) => updateMeta({ copyright })} />
+          <CommitField label="Dedication" multiline rows={2} value={meta.dedication ?? ""} placeholder="For …" onCommit={(dedication) => updateMeta({ dedication })} />
+        </div>
+      )}
+
+      {tab === "writing" && (
+        <div className="form-grid">
+          <Toggle label="Check spelling as I write" hint={`Uses the built-in ${language.label} dictionary. Character names are never flagged.`} checked={writing.spellcheck} onChange={(spellcheck) => setWriting({ spellcheck })} />
+          <Toggle label="Autocorrect" hint="Fixes quotes, dashes and typos as you type. Press Backspace right after a correction to undo it." checked={writing.autocorrect} onChange={(autocorrect) => setWriting({ autocorrect })} />
+
+          <fieldset className="subsettings" disabled={!writing.autocorrect}>
+            <label className="field">
+              <span>Quotation marks</span>
+              <select value={writing.quotes} onChange={(e) => setWriting({ quotes: e.target.value as WritingSettings["quotes"] })}>
+                {(Object.keys(QUOTE_LABELS) as (keyof typeof QUOTE_LABELS)[]).map((q) => (
+                  <option key={q} value={q}>
+                    {QUOTE_LABELS[q]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <Toggle label="Dashes" hint="Two hyphens (--) become an em dash (—)" checked={writing.dashes} onChange={(dashes) => setWriting({ dashes })} />
+            <Toggle label="Ellipsis" hint="Three dots become …" checked={writing.ellipsis} onChange={(ellipsis) => setWriting({ ellipsis })} />
+            <Toggle label="Capitalize sentences" hint={`Not after a closing quote, so “Where?” he asked stays as written`} checked={writing.capitalize} onChange={(capitalize) => setWriting({ capitalize })} />
+            <Toggle label="Collapse double spaces" checked={writing.doubleSpace} onChange={(doubleSpace) => setWriting({ doubleSpace })} />
+            <Toggle label="Fix TWo INitial CApitals" checked={writing.initialCaps} onChange={(initialCaps) => setWriting({ initialCaps })} />
+            <CommitField
+              label="Your own corrections (one per line: typo = correction)"
+              multiline
+              rows={5}
+              value={formatReplacements(writing.replacements)}
+              placeholder={"teh = the\nalot = a lot"}
+              onCommit={(text) => setWriting({ replacements: parseReplacements(text) })}
+            />
+            <p className="muted small">
+              {Object.keys(language.replacements).length} common {language.label} corrections are built in. Yours take priority.
+            </p>
+          </fieldset>
+
+          <CommitField
+            label="This book's dictionary (one word per line)"
+            multiline
+            rows={5}
+            value={dictionary.join("\n")}
+            placeholder="Words you add from the right-click menu appear here"
+            onCommit={(text) => setDictionary(text.split(/\r?\n/))}
+          />
+        </div>
+      )}
+    </Modal>
+  );
+}
