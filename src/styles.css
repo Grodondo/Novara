@@ -268,23 +268,33 @@ input[type="color"] {
 }
 
 /* ---------- Title bar ---------- */
-.titlebar {
-  display: grid;
-  grid-template-columns: auto 1fr auto auto;
-  align-items: center;
-  height: 40px;
-  padding-left: 14px;
+.topbar {
+  flex: none;
   background: var(--app);
-  user-select: none;
 }
-.titlebar-left {
+.titlebar {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-width: 0;
+  gap: 8px;
+  height: 38px;
+  padding-left: 10px;
+  user-select: none;
 }
 .titlebar-spacer {
+  flex: 1;
   height: 100%;
+}
+.menurow {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 10px 0 52px;
+}
+.app-logo {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  flex: none;
 }
 .wordmark {
   font-family: var(--book);
@@ -292,37 +302,108 @@ input[type="color"] {
   font-size: 15px;
   color: var(--ink-2);
 }
-.titlebar-book {
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
   border: none;
-  padding: 0 4px 0 0;
+  border-radius: 50%;
+  color: var(--ink-2);
+  flex: none;
+}
+.icon-btn:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--ink);
+}
+.icon-btn.on {
+  color: var(--accent);
+}
+/* Drawn with borders so they follow the theme: a sidebar panel and a back arrow. */
+.glyph-sidebar {
+  position: relative;
+  display: block;
+  width: 16px;
+  height: 13px;
+  border: 1.6px solid currentColor;
+  border-radius: 3px;
+}
+.glyph-sidebar::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 0;
+  bottom: 0;
+  width: 1.6px;
+  background: currentColor;
+}
+.icon-btn.sidebar-toggle.on .glyph-sidebar::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: currentColor;
+  opacity: 0.35;
+}
+.glyph-back {
+  position: relative;
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+.glyph-back::before {
+  content: "";
+  position: absolute;
+  left: 1px;
+  top: 6px;
+  width: 12px;
+  height: 1.8px;
+  background: currentColor;
+  border-radius: 1px;
+}
+.glyph-back::after {
+  content: "";
+  position: absolute;
+  left: 1px;
+  top: 2.6px;
+  width: 7px;
+  height: 7px;
+  border-left: 1.8px solid currentColor;
+  border-bottom: 1.8px solid currentColor;
+  transform: rotate(45deg);
+  transform-origin: 30% 70%;
+}
+.book-title {
+  min-width: 80px;
+  max-width: 40vw;
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
   font-family: var(--book);
   font-weight: 600;
-  font-size: 15px;
-  max-width: 200px;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: 15.5px;
+  color: var(--ink);
+}
+.book-title:hover {
+  border-color: var(--line);
+}
+.book-title:focus {
+  border-color: var(--accent);
+  background: var(--raise);
+  outline: none;
+}
+.save-pill {
+  font-size: 12px;
+  color: var(--muted);
   white-space: nowrap;
 }
-.titlebar-book:hover:not(:disabled) {
-  background: none;
-  color: var(--accent);
-}
-.titlebar-back {
-  border: none;
-  padding: 0 6px;
-  font-size: 13px;
-  color: var(--muted);
-}
-.titlebar-back:not(:disabled):hover {
-  background: none;
-  color: var(--accent);
-}
-.titlebar-right {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  height: 100%;
-  padding-right: 10px;
+.save-pill.error {
+  color: var(--danger);
+  font-weight: 600;
 }
 .titlebar-export {
   background: var(--accent);
@@ -331,6 +412,7 @@ input[type="color"] {
   font-weight: 600;
   border-radius: 999px;
   padding: 3px 16px;
+  margin-right: 8px;
 }
 .titlebar-export:hover:not(:disabled) {
   background: color-mix(in srgb, var(--accent) 86%, var(--ink));
@@ -640,11 +722,81 @@ input[type="color"] {
   flex: none;
 }
 .avatar-fallback {
-  display: grid;
+  display: inline-grid;
   place-items: center;
-  color: #fff;
-  font-family: var(--book);
+}
+.character-mark {
+  flex: none;
+}
+.drag-ghost {
+  position: fixed;
+  z-index: 300;
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: var(--raise);
+  border: 1px solid var(--accent);
+  box-shadow: var(--shadow);
+  font-size: 13px;
+  pointer-events: none;
+}
+body.dragging-item {
+  cursor: grabbing;
+  user-select: none;
+}
+body.dragging-item * {
+  cursor: grabbing !important;
+}
+.radial-gallery-image {
+  display: block;
+  width: 96px;
+  height: 96px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: var(--accent-soft);
+}
+.radial-card.tone-image {
+  padding: 10px;
+  align-items: center;
+}
+.shortcut-group h3 {
+  margin: 4px 0 6px;
+  font-size: 11px;
   font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.shortcuts {
+  margin: 0 0 14px;
+}
+.shortcuts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--line);
+}
+.shortcuts dt {
+  margin: 0;
+}
+.shortcuts dd {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.about {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+.about h3 {
+  margin: 0 0 4px;
+  font-family: var(--book);
+  font-size: 20px;
+}
+.about p {
+  margin: 0 0 8px;
 }
 
 /* ---------- Context menu ---------- */
@@ -877,6 +1029,7 @@ input[type="color"] {
   padding: 18px 24px 48vh;
 }
 .page {
+  position: relative;
   width: 816px;
   max-width: 100%;
   min-height: 1056px;
@@ -886,6 +1039,45 @@ input[type="color"] {
   box-shadow: var(--page-shadow);
   border-radius: 2px;
   color: var(--ink);
+}
+/* Page layout: separate sheets with a gap, drawn as one repeating background behind the text. */
+.page.paged {
+  --period: calc(var(--sheet-h) + var(--gap));
+  width: var(--sheet-w);
+  min-height: calc(var(--pages, 1) * var(--period) - var(--gap));
+  padding: var(--margin) var(--margin) 0;
+  border-radius: 0;
+  box-shadow: none;
+  background:
+    repeating-linear-gradient(to bottom, var(--line) 0, var(--line) 1px, transparent 1px, transparent calc(var(--sheet-h) - 1px), var(--line) calc(var(--sheet-h) - 1px), var(--line) var(--sheet-h), transparent var(--sheet-h), transparent var(--period)),
+    repeating-linear-gradient(to bottom, var(--line) 0, var(--line) var(--sheet-h), transparent var(--sheet-h), transparent var(--period)) left top / 1px 100% no-repeat,
+    repeating-linear-gradient(to bottom, var(--line) 0, var(--line) var(--sheet-h), transparent var(--sheet-h), transparent var(--period)) right top / 1px 100% no-repeat,
+    repeating-linear-gradient(to bottom, var(--page) 0, var(--page) var(--sheet-h), transparent var(--sheet-h), transparent var(--period));
+}
+.page.paged .prose {
+  min-height: 0;
+}
+.page-spacer {
+  display: block;
+  pointer-events: none;
+  user-select: none;
+}
+.page-labels {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 0;
+  pointer-events: none;
+  user-select: none;
+}
+.page-labels span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font: 11px/16px var(--ui);
+  color: var(--muted);
 }
 .page .crumbs {
   margin-bottom: 14px;

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Placeholder logo. Replace this file with your own (keep it square); see branding/README.md. -->
+  <rect width="64" height="64" rx="14" fill="#9b3d2e"/>
+  <path d="M18 12h22l8 8v32a2 2 0 0 1-2 2H18a2 2 0 0 1-2-2V14a2 2 0 0 1 2-2z" fill="#fbf4e6"/>
+  <path d="M40 12v8h8" fill="none" stroke="#d9c7a8" stroke-width="2" stroke-linejoin="round"/>
+  <g stroke="#9b3d2e" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M42 24 L27 39" stroke-width="4"/>
+    <path d="M23.5 36 L30.5 43" stroke-width="3.2"/>
+    <path d="M26.8 39.6 L20 46.4" stroke-width="3.6"/>
+  </g>
+  <circle cx="19" cy="47.6" r="2" fill="#9b3d2e"/>
+</svg>

@@ -1,4 +1,6 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { useEffect, useState } from "react";
+import logoUrl from "../../branding/logo.svg";
 import { useStore } from "../lib/store";
 import { MenuBar } from "./MenuBar";
 
@@ -14,43 +16,93 @@ function windowAction(action: "minimize" | "toggleMaximize" | "close") {
   }
 }
 
+/** The book's title, editable in place like a document name in Google Docs. */
+function BookTitle() {
+  const title = useStore((s) => s.meta?.title ?? "");
+  const updateMeta = useStore((s) => s.updateMeta);
+  const [draft, setDraft] = useState(title);
+  useEffect(() => setDraft(title), [title]);
+
+  return (
+    <input
+      className="book-title"
+      value={draft}
+      aria-label="Book title"
+      spellCheck={false}
+      style={{ width: `${Math.min(34, Math.max(8, draft.length + 1))}ch` }}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={() => (draft.trim() ? draft.trim() !== title && updateMeta({ title: draft.trim() }) : setDraft(title))}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") e.currentTarget.blur();
+        if (e.key === "Escape") {
+          setDraft(title);
+          e.currentTarget.blur();
+        }
+      }}
+    />
+  );
+}
+
 export function TitleBar() {
   const meta = useStore((s) => s.meta);
   const canGoBack = useStore((s) => s.history.length > 0);
-  const { goBack, closeBook, openDialog } = useStore.getState();
+  const sidebarOpen = useStore((s) => s.sidebarOpen);
+  const saveState = useStore((s) => s.saveState);
+  const { goBack, toggleSidebar, openDialog } = useStore.getState();
+
+  // Ctrl+\ shows or hides the sidebar from anywhere.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "\\") {
+        e.preventDefault();
+        useStore.getState().toggleSidebar();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   return (
-    <header className="titlebar" data-tauri-drag-region>
-      <div className="titlebar-left" data-tauri-drag-region>
+    <header className="topbar">
+      <div className="titlebar" data-tauri-drag-region>
         {meta ? (
           <>
-            <button className="titlebar-book" onClick={() => void closeBook()} title="Close this book">
-              {meta.title}
+            <button className={`icon-btn sidebar-toggle${sidebarOpen ? " on" : ""}`} onClick={toggleSidebar} title={sidebarOpen ? "Hide the sidebar (Ctrl+\\)" : "Show the sidebar (Ctrl+\\)"} aria-label="Toggle sidebar" aria-pressed={sidebarOpen}>
+              <span className="glyph-sidebar" />
             </button>
-            <MenuBar />
-            <button className="titlebar-back" onClick={goBack} disabled={!canGoBack}>
-              Back
+            <img className="app-logo" src={logoUrl} alt="" draggable={false} />
+            <button className="icon-btn back-btn" onClick={goBack} disabled={!canGoBack} title="Back" aria-label="Back">
+              <span className="glyph-back" />
+            </button>
+            <BookTitle />
+            <span className={`save-pill ${saveState}`} title="Everything is saved on this computer">
+              {saveState === "saved" ? "Saved" : saveState === "saving" ? "Saving…" : "Save failed"}
+            </span>
+            <div className="titlebar-spacer" data-tauri-drag-region />
+            <button className="titlebar-export" onClick={() => openDialog({ kind: "export" })}>
+              Export
             </button>
           </>
         ) : (
-          <span className="wordmark" data-tauri-drag-region>
-            Book Writing App
-          </span>
+          <>
+            <img className="app-logo" src={logoUrl} alt="" draggable={false} />
+            <span className="wordmark" data-tauri-drag-region>
+              Book Writing App
+            </span>
+            <div className="titlebar-spacer" data-tauri-drag-region />
+          </>
+        )}
+        {!isMac && (
+          <div className="window-controls">
+            <button aria-label="Minimize" className="wc wc-min" onClick={() => windowAction("minimize")} />
+            <button aria-label="Maximize" className="wc wc-max" onClick={() => windowAction("toggleMaximize")} />
+            <button aria-label="Close" className="wc wc-close" onClick={() => windowAction("close")} />
+          </div>
         )}
       </div>
-      <div className="titlebar-spacer" data-tauri-drag-region />
-      <div className="titlebar-right" data-tauri-drag-region>
-        {meta && (
-          <button className="titlebar-export" onClick={() => openDialog({ kind: "export" })}>
-            Export
-          </button>
-        )}
-      </div>
-      {!isMac && (
-        <div className="window-controls">
-          <button aria-label="Minimize" className="wc wc-min" onClick={() => windowAction("minimize")} />
-          <button aria-label="Maximize" className="wc wc-max" onClick={() => windowAction("toggleMaximize")} />
-          <button aria-label="Close" className="wc wc-close" onClick={() => windowAction("close")} />
+      {meta && (
+        <div className="menurow">
+          <MenuBar />
         </div>
       )}
     </header>

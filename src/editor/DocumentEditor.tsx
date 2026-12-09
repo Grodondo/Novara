@@ -14,6 +14,8 @@ import { Autocorrect, type AutocorrectStorage } from "./Autocorrect";
 import { CharacterMentions, mentionKey, type MentionStorage } from "./CharacterMentions";
 import { ParagraphFormat } from "./commands";
 import { setActiveEditor } from "./editorRef";
+import { PageLayoutExtension, type PageStorage } from "./PageLayout";
+import { DEFAULT_VIEW, PAGE_GAP, PAGE_MARGIN, PAPERS } from "../lib/paper";
 import { SpellCheck, spellKey, type MisspelledWord, type SpellStorage } from "./SpellCheck";
 import { Toolbar } from "./Toolbar";
 import { ContextMenu, type MenuItem } from "../components/ContextMenu";
@@ -73,6 +75,7 @@ export function DocumentEditor({ path }: { path: string }) {
   const protectedSet = useMemo(() => protectedWords(characters, dictionary), [characters, dictionary]);
   const correction = useMemo(() => autocorrectOptions(meta, protectedSet), [meta, protectedSet]);
   const textStyle = { ...DEFAULT_TEXT_STYLE, ...meta?.textStyle };
+  const view = { ...DEFAULT_VIEW, ...meta?.view };
 
   const editor = useEditor(
     {
@@ -85,6 +88,7 @@ export function DocumentEditor({ path }: { path: string }) {
         CharacterMentions,
         SpellCheck,
         Autocorrect,
+        PageLayoutExtension,
       ],
       content: useStore.getState().docs[path] ?? "",
       // Our own checker replaces the browser's, so names and the book dictionary are respected.
@@ -135,6 +139,14 @@ export function DocumentEditor({ path }: { path: string }) {
     (editor.storage as unknown as { autocorrect: AutocorrectStorage }).autocorrect.options = correction;
   }, [editor, correction]);
 
+  useEffect(() => {
+    if (!editor) return;
+    const storage = (editor.storage as unknown as { pageLayout: PageStorage }).pageLayout;
+    storage.enabled = view.pages;
+    storage.geometry = { sheet: PAPERS[view.paper].height, gap: PAGE_GAP, margin: PAGE_MARGIN };
+    editor.view.dispatch(editor.state.tr.setMeta("relayout", true).setMeta("addToHistory", false));
+  }, [editor, view.pages, view.paper]);
+
   const spellItems = (info: MisspelledWord): MenuItem[] => {
     const suggestions = speller?.suggest(info.word) ?? [];
     return [
@@ -168,6 +180,10 @@ export function DocumentEditor({ path }: { path: string }) {
     "--doc-leading": textStyle.lineHeight,
     "--doc-space": `${textStyle.paragraphSpacing}pt`,
     "--doc-indent": textStyle.firstLineIndent ? "1.5em" : "0",
+    "--sheet-w": `${PAPERS[view.paper].width}px`,
+    "--sheet-h": `${PAPERS[view.paper].height}px`,
+    "--gap": `${PAGE_GAP}px`,
+    "--margin": `${PAGE_MARGIN}px`,
     zoom: zoom / 100,
   } as CSSProperties;
 
@@ -175,7 +191,7 @@ export function DocumentEditor({ path }: { path: string }) {
     <div className="doc-view">
       {editor && <Toolbar editor={editor} />}
       <div className="canvas" onClick={onClick}>
-        <article className="page" style={pageStyle}>
+        <article className={`page${view.pages ? " paged" : ""}`} style={pageStyle}>
           <Crumbs />
           <DocumentTitle path={path} />
           <EditorContent editor={editor} />

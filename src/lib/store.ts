@@ -71,6 +71,8 @@ export type Dialog =
   | { kind: "settings"; tab: "details" | "writing" | "style" }
   | { kind: "export" }
   | { kind: "wordcount" }
+  | { kind: "shortcuts" }
+  | { kind: "about" }
   | null;
 
 /** The open radial reveal: which character, and where on screen the clicked name is. */
@@ -120,6 +122,7 @@ interface State {
   createItem: (parentPath: string, kind: NodeKind) => Promise<void>;
   createCharacter: (parentPath: string) => Promise<void>;
   addImage: (folderPath: string, source: string) => Promise<string | null>;
+  discardFile: (path: string) => Promise<void>;
   renameCharacter: (cardId: string, name: string) => Promise<void>;
   rename: (path: string, title: string) => Promise<void>;
   move: (path: string, targetPath: string, position: DropPosition) => Promise<void>;
@@ -410,6 +413,18 @@ export const useStore = create<State>((set, get) => {
       } catch (e) {
         notify(errorMessage(e));
         return null;
+      }
+    },
+
+    /** Deletes a file without asking: used when the writer has just replaced it (e.g. an old portrait). */
+    discardFile: async (path) => {
+      const { root, tree } = get();
+      if (!root || !findNode(tree, path)) return;
+      try {
+        await fsApi.remove(root, path);
+        await refreshTree();
+      } catch (e) {
+        notify(errorMessage(e));
       }
     },
 

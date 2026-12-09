@@ -12,7 +12,7 @@ import { useImageUrl } from "./useImageUrl";
 interface CardSpec {
   key: string;
   size: Size;
-  tone?: "primary" | "action";
+  tone?: "primary" | "action" | "image";
   onClick?: () => void;
   body: ReactNode;
 }
@@ -26,6 +26,12 @@ function Portrait({ character }: { character: Character }) {
   const path = character.image ? joinPath(parentOf(character.id), character.image) : undefined;
   const url = useImageUrl(path);
   return url ? <img className="radial-portrait" src={url} alt={character.name} /> : <Avatar character={character} size={96} />;
+}
+
+/** One of the character's other pictures. */
+function GalleryPicture({ character, name }: { character: Character; name: string }) {
+  const url = useImageUrl(joinPath(parentOf(character.id), name));
+  return url ? <img className="radial-gallery-image" src={url} alt="" /> : <span className="radial-gallery-image empty" />;
 }
 
 export function RadialReveal() {
@@ -73,7 +79,6 @@ export function RadialReveal() {
         key: "portrait",
         size: { w: 156, h: 176 },
         tone: "primary",
-        onClick: openCard,
         body: (
           <>
             <Portrait character={character} />
@@ -82,6 +87,7 @@ export function RadialReveal() {
         ),
       },
     ];
+    character.gallery.slice(0, 4).forEach((name) => list.push({ key: `image-${name}`, size: { w: 118, h: 118 }, tone: "image", body: <GalleryPicture character={character} name={name} /> }));
     const facts = [character.role, character.age && `Age ${character.age}`].filter(Boolean).join(" · ");
     if (facts) list.push({ key: "facts", size: { w: 190, h: 58 }, body: <><small>Role</small>{facts}</> });
     if (character.aliases.length) {
@@ -115,7 +121,6 @@ export function RadialReveal() {
     list.push({
       key: "appears",
       size: { w: 190, h: 58 },
-      onClick: openCard,
       body: appearances.scenes ? (
         <>
           <small>In the book</small>
@@ -128,7 +133,7 @@ export function RadialReveal() {
       ),
     });
     list.push({ key: "open", size: { w: 168, h: 44 }, tone: "action", onClick: openCard, body: <>Open character card →</> });
-    return list.slice(0, 10);
+    return list.slice(0, 13);
   }, [character, appearances, open, showRadial]);
 
   const layout = useMemo(
@@ -155,9 +160,9 @@ export function RadialReveal() {
           );
         })}
       </svg>
-      <button className="radial-center" style={{ left: radial.x, top: radial.y }} onClick={() => { showRadial(null); open(character.id); }} title="Open character card">
+      <div className="radial-center" style={{ left: radial.x, top: radial.y }}>
         {character.name}
-      </button>
+      </div>
       {cards.map((card, i) => {
         const p = layout[i];
         const style = {

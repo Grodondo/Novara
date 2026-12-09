@@ -31,6 +31,8 @@ Local-only (no network by default) · one self-contained `.exe` · open plain-fi
 - **Radial reveal** (`src/components/RadialReveal.tsx`, `src/lib/radial.ts`): clicking a name fans cards out around it. The pure layout opens toward the middle of the screen and keeps every card on screen and clear of the others.
 - **Safety:** the Rust file API rejects paths outside the book folder, writes via temp file + rename, and never overwrites on move.
 - **State:** a single Zustand store (`src/lib/store.ts`) with debounced autosave, flushed on blur, structural changes and window close.
+- **Page layout** (`src/editor/PageLayout.ts`, `src/lib/pagination.ts`): pages are decoration-only (spacer widgets and page-number labels), so saved documents never contain page breaks. Blocks jump to the next sheet whole; a pure function decides where, and the plugin re-measures after edits, zoom and font loads.
+- **Sidebar dragging** uses pointer events, not HTML5 drag-and-drop, because the latter is unreliable in the desktop webview. Moves go through the same validated `planMove` as before.
 - **Menus and toolbar** share one set of editor commands (`src/editor/commands.ts`), so every action works the same from either.
 
 ## Roadmap

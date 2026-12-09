@@ -2,6 +2,7 @@ import { useState } from "react";
 import { formatReplacements, parseReplacements, type QuoteStyle } from "../lib/autocorrect";
 import { EDITOR_FONTS } from "../lib/fonts";
 import { languageOf, LANGUAGES } from "../lib/languages";
+import { DEFAULT_VIEW, PAPERS, type PaperSize, type ViewSettings } from "../lib/paper";
 import { useStore } from "../lib/store";
 import { DEFAULT_TEXT_STYLE, type TextStyleSettings, type WritingSettings } from "../lib/types";
 import { writingSettings } from "../lib/writing";
@@ -39,6 +40,8 @@ export function BookSettings({ tab: initialTab }: { tab: "details" | "writing" |
   const language = languageOf(meta.language);
   const style = { ...DEFAULT_TEXT_STYLE, ...meta.textStyle };
   const setStyle = (patch: Partial<TextStyleSettings>) => updateMeta({ textStyle: { ...meta.textStyle, ...patch } });
+  const view = { ...DEFAULT_VIEW, ...meta.view };
+  const setView = (patch: Partial<ViewSettings>) => updateMeta({ view: { ...meta.view, ...patch } });
 
   return (
     <Modal title="Book settings" onClose={() => openDialog(null)}>
@@ -87,6 +90,17 @@ export function BookSettings({ tab: initialTab }: { tab: "details" | "writing" |
             </label>
           </div>
           <Toggle label="Indent the first line of each paragraph" hint="The usual look of a printed novel" checked={style.firstLineIndent} onChange={(firstLineIndent) => setStyle({ firstLineIndent })} />
+          <Toggle label="Show the book as pages" hint="Like Google Docs. Turn off for one continuous page with no page breaks." checked={view.pages} onChange={(pages) => setView({ pages })} />
+          <label className="field">
+            <span>Page size</span>
+            <select value={view.paper} disabled={!view.pages} onChange={(e) => setView({ paper: e.target.value as PaperSize })}>
+              {(Object.keys(PAPERS) as PaperSize[]).map((p) => (
+                <option key={p} value={p}>
+                  {PAPERS[p].label}
+                </option>
+              ))}
+            </select>
+          </label>
           <p className="muted small">Exports (PDF, Word, EPUB) have their own typography, set in Export.</p>
         </div>
       )}

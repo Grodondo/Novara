@@ -1,5 +1,6 @@
 import type { QuoteStyle } from "./autocorrect";
 import type { ExportSettings } from "../export/options";
+import type { ViewSettings } from "./paper";
 
 export interface WritingSettings {
   spellcheck: boolean;
@@ -58,6 +59,7 @@ export interface ProjectMeta {
   copyright?: string;
   dedication?: string;
   textStyle?: Partial<TextStyleSettings>;
+  view?: Partial<ViewSettings>;
   writing?: Partial<WritingSettings>;
   export?: Partial<ExportSettings>;
 }

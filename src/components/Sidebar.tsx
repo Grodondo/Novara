@@ -1,19 +1,24 @@
-import { memo, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { pickImage } from "../lib/api";
 import { useStore } from "../lib/store";
 import { cardOf, findNode, isRootFolder, parentOf, planMove, totalsByPath, type DropPosition } from "../lib/tree";
 import type { NodeKind, TreeNode } from "../lib/types";
-import { Avatar } from "./Avatar";
+import { CharacterMark } from "./CharacterMark";
 import { ContextMenu, type MenuItem } from "./ContextMenu";
+
+interface Drop {
+  path: string;
+  position: DropPosition;
+}
 
 interface Dnd {
   dragPath: string | null;
-  drop: { path: string; position: DropPosition } | null;
-  start: (path: string) => void;
-  over: (event: DragEvent<HTMLElement>, node: TreeNode) => void;
-  end: () => void;
-  commit: () => void;
+  drop: Drop | null;
+  begin: (event: React.PointerEvent, node: TreeNode) => void;
 }
+
+const DRAG_THRESHOLD = 5;
+const AUTO_EXPAND_MS = 700;
 
 export function formatCount(n: number): string {
   return n >= 10000 ? `${Math.round(n / 1000)}k` : n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n);
@@ -34,6 +39,7 @@ function RenameInput({ node }: { node: TreeNode }) {
       defaultValue={node.title}
       onClick={(e) => e.stopPropagation()}
       onDoubleClick={(e) => e.stopPropagation()}
+      onPointerDown={(e) => e.stopPropagation()}
       onBlur={(e) => void rename(node.path, e.target.value)}
       onKeyDown={(e) => {
         if (e.key === "Enter") e.currentTarget.blur();
@@ -62,9 +68,12 @@ const Row = memo(function Row({
   const expanded = useStore((s) => Boolean(s.expanded[node.path]));
   const active = useStore((s) => s.view.kind !== "none" && s.view.path === node.path);
   const renaming = useStore((s) => s.renaming === node.path);
+  // A character folder, or a loose card, gets the sword; a card inside its own folder doesn't repeat it.
   const character = useStore((s) => {
     const card = node.kind === "character" ? node : cardOf(node);
-    return card ? s.characters.find((c) => c.id === card.path) : undefined;
+    if (!card) return undefined;
+    if (node.kind === "character" && cardOf(findNode(s.tree, parentOf(node.path)) ?? node)) return undefined;
+    return s.characters.find((c) => c.id === card.path);
   });
   const locked = isRootFolder(node.path);
   const dropHere = dnd.drop?.path === node.path ? dnd.drop.position : null;
@@ -75,18 +84,8 @@ const Row = memo(function Row({
       <div
         className={`row kind-${node.kind}${locked ? " root" : ""}${active ? " active" : ""}${dropHere ? ` drop-${dropHere}` : ""}${dnd.dragPath === node.path ? " dragging" : ""}`}
         style={{ paddingLeft: 10 + depth * 16 }}
-        draggable={!renaming && !locked}
-        onDragStart={(e) => {
-          e.dataTransfer.effectAllowed = "move";
-          e.dataTransfer.setData("text/plain", node.path);
-          dnd.start(node.path);
-        }}
-        onDragEnd={dnd.end}
-        onDragOver={(e) => dnd.over(e, node)}
-        onDrop={(e) => {
-          e.preventDefault();
-          dnd.commit();
-        }}
+        data-path={node.path}
+        onPointerDown={(e) => !renaming && !locked && e.button === 0 && dnd.begin(e, node)}
         onClick={() => open(node.path)}
         onDoubleClick={() => !locked && setRenaming(node.path)}
         onContextMenu={(e) => {
@@ -99,6 +98,7 @@ const Row = memo(function Row({
             className={`chevron${expanded ? " open" : ""}`}
             aria-label={expanded ? "Collapse" : "Expand"}
             tabIndex={-1}
+            onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => {
               e.stopPropagation();
               toggle(node.path);
@@ -107,7 +107,7 @@ const Row = memo(function Row({
         ) : (
           <span className="chevron-space" />
         )}
-        {character && <Avatar character={character} size={18} />}
+        {character && <CharacterMark size={15} color={character.color} />}
         {renaming ? <RenameInput node={node} /> : <span className="row-title">{node.title}</span>}
         {!renaming && total > 0 && <span className="row-count">{formatCount(total)}</span>}
       </div>
@@ -122,17 +122,28 @@ const Row = memo(function Row({
   );
 });
 
+function positionFor(node: TreeNode, ratio: number): DropPosition {
+  if (isRootFolder(node.path)) return "inside";
+  if (node.kind === "folder") return ratio < 0.25 ? "before" : ratio > 0.75 ? "after" : "inside";
+  return ratio < 0.5 ? "before" : "after";
+}
+
 export function Sidebar() {
   const tree = useStore((s) => s.tree);
   const words = useStore((s) => s.words);
   const view = useStore((s) => s.view);
   const width = useStore((s) => s.sidebarWidth);
-  const { createItem, createCharacter, addImage, setRenaming, remove, move, setSidebarWidth } = useStore.getState();
+  const { createItem, createCharacter, addImage, setRenaming, remove, move, setSidebarWidth, toggle } = useStore.getState();
 
   const totals = useMemo(() => totalsByPath(tree, words), [tree, words]);
   const [menu, setMenu] = useState<{ x: number; y: number; path: string } | null>(null);
   const [dragPath, setDragPath] = useState<string | null>(null);
-  const [drop, setDrop] = useState<Dnd["drop"]>(null);
+  const [drop, setDrop] = useState<Drop | null>(null);
+  const [ghost, setGhost] = useState<{ x: number; y: number; label: string } | null>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const treeRef = useRef(tree);
+  treeRef.current = tree;
+  const justDragged = useRef(false);
 
   // New items go into the selected folder, or next to the selected item.
   const targetFolder = (() => {
@@ -141,33 +152,91 @@ export function Sidebar() {
     return node?.kind === "folder" ? node.path : parentOf(view.path) || "Manuscript";
   })();
 
-  const dnd: Dnd = {
-    dragPath,
-    drop,
-    start: setDragPath,
-    end: () => {
-      setDragPath(null);
-      setDrop(null);
-    },
-    over: (event, node) => {
-      if (!dragPath || dragPath === node.path) return;
-      const rect = event.currentTarget.getBoundingClientRect();
-      const ratio = (event.clientY - rect.top) / rect.height;
-      const position: DropPosition =
-        node.kind === "folder" ? (ratio < 0.25 ? "before" : ratio > 0.75 ? "after" : "inside") : ratio < 0.5 ? "before" : "after";
-      if (!planMove(tree, dragPath, node.path, position)) {
-        setDrop(null);
-        return;
+  /**
+   * Dragging is done with pointer events rather than HTML5 drag-and-drop, which is unreliable inside
+   * the desktop webview. A folder or character moves together with everything inside it.
+   */
+  const beginDrag = (event: React.PointerEvent, node: TreeNode) => {
+    const startX = event.clientX;
+    const startY = event.clientY;
+    let dragging = false;
+    let current: Drop | null = null;
+    let expandTimer: ReturnType<typeof setTimeout> | undefined;
+    let expandTarget = "";
+
+    const update = (e: PointerEvent) => {
+      const row = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>(".row[data-path]");
+      const target = row ? findNode(treeRef.current, row.dataset.path!) : undefined;
+      let next: Drop | null = null;
+      if (row && target && target.path !== node.path) {
+        const rect = row.getBoundingClientRect();
+        const position = positionFor(target, (e.clientY - rect.top) / rect.height);
+        if (planMove(treeRef.current, node.path, target.path, position)) next = { path: target.path, position };
       }
-      event.preventDefault();
-      setDrop((current) => (current?.path === node.path && current.position === position ? current : { path: node.path, position }));
-    },
-    commit: () => {
-      if (dragPath && drop) void move(dragPath, drop.path, drop.position);
+      if (next?.path !== current?.path || next?.position !== current?.position) {
+        current = next;
+        setDrop(next);
+      }
+      // Hovering over a closed folder for a moment opens it, so items can be dropped deep inside.
+      const hoverFolder = next?.position === "inside" ? next.path : "";
+      if (hoverFolder !== expandTarget) {
+        clearTimeout(expandTimer);
+        expandTarget = hoverFolder;
+        if (hoverFolder && !useStore.getState().expanded[hoverFolder]) expandTimer = setTimeout(() => toggle(hoverFolder), AUTO_EXPAND_MS);
+      }
+      const list = listRef.current;
+      if (list) {
+        const box = list.getBoundingClientRect();
+        if (e.clientY < box.top + 28) list.scrollTop -= 14;
+        else if (e.clientY > box.bottom - 28) list.scrollTop += 14;
+      }
+    };
+
+    const onMove = (e: PointerEvent) => {
+      if (!dragging) {
+        if (Math.hypot(e.clientX - startX, e.clientY - startY) < DRAG_THRESHOLD) return;
+        dragging = true;
+        setDragPath(node.path);
+        document.body.classList.add("dragging-item");
+      }
+      setGhost({ x: e.clientX, y: e.clientY, label: node.title });
+      update(e);
+    };
+
+    const finish = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", finish);
+      window.removeEventListener("keydown", onKey);
+      clearTimeout(expandTimer);
+      document.body.classList.remove("dragging-item");
       setDragPath(null);
       setDrop(null);
-    },
+      setGhost(null);
+    };
+    const onUp = () => {
+      const target = current;
+      if (dragging) {
+        justDragged.current = true;
+        setTimeout(() => (justDragged.current = false), 0);
+        if (target) void move(node.path, target.path, target.position);
+      }
+      finish();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        current = null;
+        finish();
+      }
+    };
+
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", finish);
+    window.addEventListener("keydown", onKey);
   };
+
+  const dnd: Dnd = { dragPath, drop, begin: beginDrag };
 
   const menuItems = (path: string): MenuItem[] => {
     const node = findNode(tree, path);
@@ -189,24 +258,25 @@ export function Sidebar() {
       );
     }
     if (!isRootFolder(path)) {
-      items.push(
-        { label: "Rename", onSelect: () => setRenaming(path), separatorBefore: items.length > 0 },
-        { label: "Delete", onSelect: () => void remove(path), danger: true },
-      );
+      const parent = parentOf(path);
+      items.push({ label: "Rename", onSelect: () => setRenaming(path), separatorBefore: items.length > 0 });
+      // Lifts the item (with everything inside it) out of its folder, to sit right after that folder.
+      if (!isRootFolder(parent)) items.push({ label: "Move out of folder", onSelect: () => void move(path, parent, "after") });
+      items.push({ label: "Delete", onSelect: () => void remove(path), danger: true });
     }
     return items;
   };
 
   const startResize = (event: React.PointerEvent) => {
     event.preventDefault();
-    const move = (e: PointerEvent) => setSidebarWidth(e.clientX);
+    const onMove = (e: PointerEvent) => setSidebarWidth(e.clientX);
     const up = () => {
-      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", up);
       document.body.classList.remove("resizing");
     };
     document.body.classList.add("resizing");
-    window.addEventListener("pointermove", move);
+    window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", up);
   };
 
@@ -222,19 +292,31 @@ export function Sidebar() {
         if (e.key === "F2" && !isRootFolder(view.path)) setRenaming(view.path);
         if (e.key === "Delete") void remove(view.path);
       }}
+      onClickCapture={(e) => {
+        // The click that ends a drag must not also open the item.
+        if (justDragged.current) {
+          e.stopPropagation();
+          e.preventDefault();
+        }
+      }}
     >
       <div className="sidebar-actions" title={`New items go in “${targetTitle}”`}>
         <button onClick={() => void createItem(targetFolder, "document")}>New document</button>
         <button onClick={() => void createCharacter(targetFolder.startsWith("Characters") ? targetFolder : "Characters")}>Character</button>
         <button onClick={() => void createItem(targetFolder, "folder")}>Folder</button>
       </div>
-      <ul className="tree root-tree" role="tree">
+      <ul className="tree root-tree" role="tree" ref={listRef}>
         {tree.map((node) => (
           <Row key={node.path} node={node} depth={0} totals={totals} dnd={dnd} onMenu={(x, y, path) => setMenu({ x, y, path })} />
         ))}
       </ul>
       <div className="resizer" onPointerDown={startResize} role="separator" aria-orientation="vertical" />
       {menu && <ContextMenu x={menu.x} y={menu.y} items={menuItems(menu.path)} onClose={() => setMenu(null)} />}
+      {ghost && (
+        <div className="drag-ghost" style={{ left: ghost.x + 12, top: ghost.y + 8 }}>
+          {ghost.label}
+        </div>
+      )}
     </aside>
   );
 }

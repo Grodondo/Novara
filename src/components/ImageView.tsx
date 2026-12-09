@@ -26,7 +26,7 @@ export function ImageView({ path }: { path: string }) {
         <div className="image-frame">{url ? <img src={url} alt={node.name} onLoad={(e) => setDimensions(`${e.currentTarget.naturalWidth} × ${e.currentTarget.naturalHeight} px`)} /> : <p className="muted">Loading…</p>}</div>
         {card && (
           <div className="folder-actions">
-            <button className="primary" disabled={isPortrait} onClick={() => updateCharacter({ ...card, image: node.name, gallery: card.gallery.filter((g) => g !== node.name) })}>
+            <button className="primary" disabled={isPortrait} onClick={() => updateCharacter({ ...card, image: node.name, gallery: [...card.gallery.filter((g) => g !== node.name), ...(card.image && card.image !== node.name ? [card.image] : [])] })}>
               {isPortrait ? `Portrait of ${card.name}` : `Use as ${card.name}'s portrait`}
             </button>
           </div>

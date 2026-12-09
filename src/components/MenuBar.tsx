@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { getActiveEditor } from "../editor/editorRef";
 import { changeIndent, clearFormatting, setLineHeight, setParagraphStyle } from "../editor/commands";
 import { pickImage } from "../lib/api";
+import { DEFAULT_VIEW } from "../lib/paper";
 import { useStore } from "../lib/store";
 import { ACCENTS, THEMES } from "../lib/themes";
 import { findNode, parentOf } from "../lib/tree";
@@ -75,7 +76,13 @@ function buildMenus(): { label: string; items: MenuEntry[] }[] {
           children: ACCENTS.map((a) => ({ label: a.label, checked: s.accent === a.id, onSelect: () => s.setAccent(a.id) })),
         },
         { label: "Zoom", children: ZOOMS.map((z) => ({ label: `${z}%`, checked: s.zoom === z, onSelect: () => s.setZoom(z) })) },
-        { label: "Show sidebar", separatorBefore: true, checked: s.sidebarOpen, onSelect: s.toggleSidebar },
+        {
+          label: "Show page layout",
+          separatorBefore: true,
+          checked: s.meta?.view?.pages ?? DEFAULT_VIEW.pages,
+          onSelect: () => s.updateMeta({ view: { ...s.meta?.view, pages: !(s.meta?.view?.pages ?? DEFAULT_VIEW.pages) } }),
+        },
+        { label: "Show sidebar", checked: s.sidebarOpen, shortcut: "Ctrl+\\", onSelect: s.toggleSidebar },
       ],
     },
     {
@@ -142,6 +149,13 @@ function buildMenus(): { label: string; items: MenuEntry[] }[] {
         { label: "Text style of this book…", onSelect: () => s.openDialog({ kind: "settings", tab: "style" }) },
       ],
     },
+    {
+      label: "Help",
+      items: [
+        { label: "Keyboard shortcuts", onSelect: () => s.openDialog({ kind: "shortcuts" }) },
+        { label: "About", onSelect: () => s.openDialog({ kind: "about" }) },
+      ],
+    },
   ];
 }
 
@@ -184,6 +198,7 @@ export function MenuBar() {
   useStore((s) => s.sidebarOpen);
   useStore((s) => s.view);
   useStore((s) => s.tree);
+  useStore((s) => s.meta);
   const [open, setOpen] = useState<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
 

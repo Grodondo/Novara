@@ -3,6 +3,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { DocumentEditor } from "./editor/DocumentEditor";
 import { BookSettings } from "./components/BookSettings";
 import { ExportDialog } from "./components/ExportDialog";
+import { AboutDialog, ShortcutsDialog } from "./components/HelpDialogs";
 import { CharacterSheet } from "./components/CharacterSheet";
 import { FolderPage } from "./components/FolderPage";
 import { ImageView } from "./components/ImageView";
@@ -68,6 +69,8 @@ export default function App() {
       {dialog?.kind === "settings" && <BookSettings tab={dialog.tab} />}
       {dialog?.kind === "export" && <ExportDialog />}
       {dialog?.kind === "wordcount" && <WordCount />}
+      {dialog?.kind === "shortcuts" && <ShortcutsDialog />}
+      {dialog?.kind === "about" && <AboutDialog />}
     </div>
   );
 }

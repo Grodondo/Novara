@@ -87,7 +87,7 @@ function NameField({ character }: { character: Character }) {
 
 export function CharacterSheet({ characterId }: { characterId: string }) {
   const character = useStore((s) => s.characters.find((c) => c.id === characterId));
-  const { updateCharacter, remove, addImage } = useStore.getState();
+  const { updateCharacter, remove, addImage, discardFile } = useStore.getState();
   const [aliasDraft, setAliasDraft] = useState("");
 
   const folder = parentOf(characterId);
@@ -111,8 +111,14 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
     if (!source) return;
     const name = await addImage(folder, source);
     if (!name) return;
-    if (asPortrait || !character.image) set({ image: name });
-    else set({ gallery: [...character.gallery, name] });
+    if (asPortrait || !character.image) {
+      const previous = character.image;
+      set({ image: name });
+      // Replacing a portrait removes the old picture; one that is still in the gallery stays.
+      if (previous && previous !== name && !character.gallery.includes(previous)) await discardFile(joinPath(folder, previous));
+    } else {
+      set({ gallery: [...character.gallery, name] });
+    }
   };
 
   const makePortrait = (name: string) =>
