@@ -19,7 +19,10 @@ const SHORTCUTS: [string, [string, string][]][] = [
   [
     "Your book",
     [
-      ["Show or hide the sidebar", "Ctrl+\\"],
+      ["Show or hide the sidebar", "Ctrl+Shift+\\"],
+      ["Clear formatting (back to default text)", "Ctrl+\\"],
+      ["Open any note, scene or character", "Ctrl+O"],
+      ["Link to another note or character", "Type [["],
       ["Rename the selected item", "F2"],
       ["Delete the selected item", "Delete"],
       ["Open a character's card from their name", "Ctrl+click"],

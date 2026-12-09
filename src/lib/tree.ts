@@ -18,6 +18,9 @@ export function parentOf(path: string): string {
 
 export const isRootFolder = (path: string) => (ROOT_FOLDERS as readonly string[]).includes(path);
 
+/** What to show for an item's name. The "Places" folder is presented as "Places and maps". */
+export const displayTitle = (path: string, title: string) => (path === "Places" ? "Places and maps" : title);
+
 /** Maps `p` to its new location after `from` was renamed or moved to `to`. */
 export function rebase(p: string, from: string, to: string): string {
   if (p === from) return to;

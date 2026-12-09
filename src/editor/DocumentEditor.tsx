@@ -13,6 +13,10 @@ import { autocorrectOptions, protectedWords, writingSettings } from "../lib/writ
 import { Autocorrect, type AutocorrectStorage } from "./Autocorrect";
 import { CharacterMentions, mentionKey, type MentionStorage } from "./CharacterMentions";
 import { ParagraphFormat } from "./commands";
+import { WikiLink, wikiKey, type WikiLinkStorage } from "./WikiLink";
+import { buildResolver, excerptAround } from "../lib/links";
+import { searchEntries } from "../lib/search";
+import { htmlToText } from "../lib/text";
 import { setActiveEditor } from "./editorRef";
 import { PageLayoutExtension, type PageStorage } from "./PageLayout";
 import { DEFAULT_VIEW, PAGE_GAP, PAGE_MARGIN, PAPERS } from "../lib/paper";
@@ -23,6 +27,18 @@ import { Crumbs } from "../components/Crumbs";
 
 function mentionTarget(event: MouseEvent): HTMLElement | null {
   return (event.target as HTMLElement).closest<HTMLElement>(".mention");
+}
+
+function linkTarget(event: MouseEvent): HTMLElement | null {
+  return (event.target as HTMLElement).closest<HTMLElement>(".wikilink");
+}
+
+interface Preview {
+  x: number;
+  y: number;
+  title: string;
+  hint: string;
+  excerpt: string;
 }
 
 function DocumentTitle({ path }: { path: string }) {
@@ -67,9 +83,13 @@ export function DocumentEditor({ path }: { path: string }) {
   const open = useStore((s) => s.open);
   const showRadial = useStore((s) => s.showRadial);
   const addToDictionary = useStore((s) => s.addToDictionary);
+  const followLink = useStore((s) => s.followLink);
+  const tree = useStore((s) => s.tree);
 
   const [speller, setSpeller] = useState<Speller | null>(null);
   const [spellMenu, setSpellMenu] = useState<MisspelledWord | null>(null);
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const resolver = useMemo(() => buildResolver(tree, characters), [tree, characters]);
 
   const writing = writingSettings(meta);
   const protectedSet = useMemo(() => protectedWords(characters, dictionary), [characters, dictionary]);
@@ -86,6 +106,7 @@ export function DocumentEditor({ path }: { path: string }) {
         ParagraphFormat,
         Placeholder.configure({ placeholder: "Start writing…" }),
         CharacterMentions,
+        WikiLink,
         SpellCheck,
         Autocorrect,
         PageLayoutExtension,
@@ -128,6 +149,20 @@ export function DocumentEditor({ path }: { path: string }) {
 
   useEffect(() => {
     if (!editor) return;
+    const storage = (editor.storage as unknown as { wikiLink: WikiLinkStorage }).wikiLink;
+    storage.resolve = resolver.resolve;
+    storage.suggest = (query) => {
+      const found = searchEntries(resolver.entries.values(), query, 7).map(({ label, hint, target }) => ({ label, hint, target }));
+      const typed = query.trim();
+      if (typed && !resolver.resolve(typed)) found.push({ label: typed, hint: "Create new note", target: typed });
+      return found;
+    };
+    storage.version += 1;
+    editor.view.dispatch(editor.state.tr.setMeta(wikiKey, "rebuild").setMeta("addToHistory", false));
+  }, [editor, resolver]);
+
+  useEffect(() => {
+    if (!editor) return;
     const storage = (editor.storage as unknown as { spellCheck: SpellStorage }).spellCheck;
     storage.speller = speller;
     storage.onContextMenu = setSpellMenu;
@@ -162,6 +197,14 @@ export function DocumentEditor({ path }: { path: string }) {
 
   /** Clicking a character's name fans out their details; Ctrl/Cmd+click goes straight to their card. */
   const onClick = (event: MouseEvent) => {
+    const link = linkTarget(event);
+    if (link?.dataset.wikilink) {
+      event.preventDefault();
+      setPreview(null);
+      const rect = link.getBoundingClientRect();
+      void followLink(link.dataset.wikilink, { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }, event.ctrlKey || event.metaKey);
+      return;
+    }
     const target = mentionTarget(event);
     const characterId = target?.dataset.characterId;
     if (!target || !characterId) return;
@@ -172,6 +215,30 @@ export function DocumentEditor({ path }: { path: string }) {
       const rect = target.getBoundingClientRect();
       showRadial({ characterId, x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
     }
+  };
+
+  /** Hovering a link shows the start of what it points at, like Obsidian's page preview. */
+  const onHover = (event: MouseEvent) => {
+    const link = linkTarget(event);
+    const target = link?.dataset.wikilink;
+    if (!link || !target) {
+      if (preview) setPreview(null);
+      return;
+    }
+    const path = resolver.resolve(target);
+    const entry = path ? resolver.entries.get(path) : undefined;
+    const rect = link.getBoundingClientRect();
+    const next: Preview = { x: rect.left, y: rect.bottom + 6, title: entry?.title ?? target, hint: "", excerpt: "" };
+    if (!path || !entry) next.hint = "Doesn't exist yet. Click to create it.";
+    else if (entry.kind === "character") {
+      const c = useStore.getState().characters.find((x) => x.id === path);
+      next.hint = "Character";
+      next.excerpt = c?.summary || c?.appearance || "";
+    } else if (entry.kind === "document") {
+      next.hint = "Note";
+      next.excerpt = excerptAround(htmlToText(useStore.getState().docs[path] ?? ""), "", 110);
+    } else next.hint = "Image";
+    if (preview?.title !== next.title || preview.x !== next.x) setPreview(next);
   };
 
   const pageStyle = {
@@ -190,13 +257,20 @@ export function DocumentEditor({ path }: { path: string }) {
   return (
     <div className="doc-view">
       {editor && <Toolbar editor={editor} />}
-      <div className="canvas" onClick={onClick}>
+      <div className="canvas" onClick={onClick} onMouseOver={onHover} onMouseLeave={() => setPreview(null)}>
         <article className={`page${view.pages ? " paged" : ""}`} style={pageStyle}>
           <Crumbs />
           <DocumentTitle path={path} />
           <EditorContent editor={editor} />
         </article>
       </div>
+      {preview && (
+        <div className="link-preview" style={{ left: Math.min(preview.x, window.innerWidth - 300), top: preview.y }}>
+          <strong>{preview.title}</strong>
+          {preview.hint && <small>{preview.hint}</small>}
+          {preview.excerpt && <p>{preview.excerpt}</p>}
+        </div>
+      )}
       {spellMenu && <ContextMenu x={spellMenu.x} y={spellMenu.y} items={spellItems(spellMenu)} onClose={() => setSpellMenu(null)} />}
     </div>
   );

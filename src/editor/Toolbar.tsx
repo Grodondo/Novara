@@ -1,5 +1,6 @@
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
+import { Link2, RemoveFormatting } from "lucide-react";
 import { type ReactNode } from "react";
 import { EDITOR_FONTS, FONT_SIZES, editorFont } from "../lib/fonts";
 import { useStore } from "../lib/store";
@@ -27,6 +28,8 @@ export function Toolbar({ editor }: { editor: Editor }) {
   const meta = useStore((s) => s.meta);
   const zoom = useStore((s) => s.zoom);
   const setZoom = useStore((s) => s.setZoom);
+  const linksPanel = useStore((s) => s.linksPanel);
+  const toggleLinksPanel = useStore((s) => s.toggleLinksPanel);
   const base = { ...DEFAULT_TEXT_STYLE, ...meta?.textStyle };
 
   const s = useEditorState({
@@ -166,7 +169,13 @@ export function Toolbar({ editor }: { editor: Editor }) {
         <span className="glyph indent-in" />
       </Btn>
       <Divider />
-      <Btn title="Clear formatting" label="Tx" onClick={() => clearFormatting(editor)} />
+      <Btn title="Clear formatting: back to plain default text (Ctrl+\)" onClick={() => clearFormatting(editor)}>
+        <RemoveFormatting size={17} strokeWidth={1.9} />
+      </Btn>
+      <Divider />
+      <Btn title={linksPanel ? "Hide connections" : "Show connections: backlinks, tags, outline"} active={linksPanel} onClick={toggleLinksPanel}>
+        <Link2 size={17} strokeWidth={1.9} />
+      </Btn>
     </div>
   );
 }

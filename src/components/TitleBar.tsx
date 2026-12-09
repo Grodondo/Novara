@@ -1,5 +1,5 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { HardDrive, PanelLeft } from "lucide-react";
+import { HardDrive } from "lucide-react";
 import { useEffect, useState } from "react";
 import logoUrl from "../../branding/logo.svg";
 import { useStore } from "../lib/store";
@@ -47,16 +47,20 @@ function BookTitle() {
 /** Laid out like Google Docs: logo on the left, the title and its status above the menus. */
 export function TitleBar() {
   const meta = useStore((s) => s.meta);
-  const sidebarOpen = useStore((s) => s.sidebarOpen);
   const saveState = useStore((s) => s.saveState);
-  const { toggleSidebar, openDialog } = useStore.getState();
+  const { openDialog } = useStore.getState();
 
-  // Ctrl+\ shows or hides the sidebar from anywhere.
+  // Ctrl+Shift+\ shows or hides the sidebar, Ctrl+O opens the quick switcher, from anywhere.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === "\\") {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      const state = useStore.getState();
+      if (e.shiftKey && (e.key === "\\" || e.key === "|")) {
         e.preventDefault();
-        useStore.getState().toggleSidebar();
+        state.toggleSidebar();
+      } else if (!e.shiftKey && !e.altKey && e.key.toLowerCase() === "o" && state.root) {
+        e.preventDefault();
+        state.openDialog({ kind: "switcher" });
       }
     };
     window.addEventListener("keydown", onKey);
@@ -68,9 +72,6 @@ export function TitleBar() {
       <div className="titlebar" data-tauri-drag-region>
         {meta ? (
           <>
-            <button className={`icon-btn sidebar-toggle${sidebarOpen ? " on" : ""}`} onClick={toggleSidebar} title={sidebarOpen ? "Hide the sidebar (Ctrl+\\)" : "Show the sidebar (Ctrl+\\)"} aria-label="Toggle sidebar" aria-pressed={sidebarOpen}>
-              <PanelLeft size={19} strokeWidth={1.9} />
-            </button>
             <img className="app-logo" src={logoUrl} alt="" draggable={false} data-tauri-drag-region />
             <div className="titleblock" data-tauri-drag-region>
               <div className="title-line" data-tauri-drag-region>

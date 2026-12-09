@@ -1,5 +1,8 @@
 import { useEffect } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { LinksPanel } from "./components/LinksPanel";
+import { NotesHub } from "./components/NotesHub";
+import { QuickSwitcher } from "./components/QuickSwitcher";
 import { DocumentEditor } from "./editor/DocumentEditor";
 import { BookSettings } from "./components/BookSettings";
 import { ExportDialog } from "./components/ExportDialog";
@@ -15,9 +18,14 @@ import { WordCount } from "./components/WordCount";
 import { Welcome } from "./components/Welcome";
 import { useStore } from "./lib/store";
 
+/** Sections that open as a hub (search, tags, graph) instead of a plain folder listing. */
+const HUBS = ["Notes", "Research", "Places"];
+
 function Workspace() {
   const view = useStore((s) => s.view);
   const sidebarOpen = useStore((s) => s.sidebarOpen);
+  const linksPanel = useStore((s) => s.linksPanel);
+  const hub = view.kind === "folder" && HUBS.includes(view.path);
 
   return (
     <>
@@ -30,10 +38,11 @@ function Workspace() {
               <CharacterSheet key={view.path} characterId={view.path} />
             </div>
           )}
-          {view.kind === "folder" && <FolderPage key={view.path} path={view.path} />}
+          {view.kind === "folder" && (hub ? <NotesHub key={view.path} path={view.path} /> : <FolderPage key={view.path} path={view.path} />)}
           {view.kind === "image" && <ImageView key={view.path} path={view.path} />}
           {view.kind === "none" && <div className="empty-state">Select something in the sidebar to begin.</div>}
         </main>
+        {view.kind === "document" && linksPanel && <LinksPanel key={view.path} path={view.path} />}
       </div>
       <StatusBar />
       <RadialReveal />
@@ -71,6 +80,7 @@ export default function App() {
       {dialog?.kind === "wordcount" && <WordCount />}
       {dialog?.kind === "shortcuts" && <ShortcutsDialog />}
       {dialog?.kind === "about" && <AboutDialog />}
+      {dialog?.kind === "switcher" && <QuickSwitcher />}
     </div>
   );
 }

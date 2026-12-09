@@ -1,7 +1,8 @@
+import { PanelLeftClose } from "lucide-react";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { pickImage } from "../lib/api";
 import { useStore } from "../lib/store";
-import { cardOf, findNode, isRootFolder, parentOf, planMove, totalsByPath, type DropPosition } from "../lib/tree";
+import { cardOf, displayTitle, findNode, isRootFolder, parentOf, planMove, totalsByPath, type DropPosition } from "../lib/tree";
 import type { NodeKind, TreeNode } from "../lib/types";
 import { Avatar } from "./Avatar";
 import { ContextMenu, type MenuItem } from "./ContextMenu";
@@ -108,7 +109,7 @@ const Row = memo(function Row({
           <span className="chevron-space" />
         )}
         {character && <Avatar character={character} size={16} />}
-        {renaming ? <RenameInput node={node} /> : <span className="row-title">{node.title}</span>}
+        {renaming ? <RenameInput node={node} /> : <span className="row-title">{displayTitle(node.path, node.title)}</span>}
         {!renaming && total > 0 && <span className="row-count">{formatCount(total)}</span>}
       </div>
       {node.kind === "folder" && expanded && node.children && node.children.length > 0 && (
@@ -130,10 +131,11 @@ function positionFor(node: TreeNode, ratio: number): DropPosition {
 
 export function Sidebar() {
   const tree = useStore((s) => s.tree);
+  const bookTitle = useStore((s) => s.meta?.title);
   const words = useStore((s) => s.words);
   const view = useStore((s) => s.view);
   const width = useStore((s) => s.sidebarWidth);
-  const { createItem, createCharacter, addImage, setRenaming, remove, move, setSidebarWidth, toggle } = useStore.getState();
+  const { createItem, createCharacter, addImage, setRenaming, remove, move, setSidebarWidth, toggle, toggleSidebar } = useStore.getState();
 
   const totals = useMemo(() => totalsByPath(tree, words), [tree, words]);
   const [menu, setMenu] = useState<{ x: number; y: number; path: string } | null>(null);
@@ -144,13 +146,6 @@ export function Sidebar() {
   const treeRef = useRef(tree);
   treeRef.current = tree;
   const justDragged = useRef(false);
-
-  // New items go into the selected folder, or next to the selected item.
-  const targetFolder = (() => {
-    if (view.kind === "none") return "Manuscript";
-    const node = findNode(tree, view.path);
-    return node?.kind === "folder" ? node.path : parentOf(view.path) || "Manuscript";
-  })();
 
   /**
    * Dragging is done with pointer events rather than HTML5 drag-and-drop, which is unreliable inside
@@ -280,8 +275,6 @@ export function Sidebar() {
     window.addEventListener("pointerup", up);
   };
 
-  const targetTitle = findNode(tree, targetFolder)?.title ?? "";
-
   return (
     <aside
       className="sidebar"
@@ -300,10 +293,11 @@ export function Sidebar() {
         }
       }}
     >
-      <div className="sidebar-actions" title={`New items go in “${targetTitle}”`}>
-        <button onClick={() => void createItem(targetFolder, "document")}>New document</button>
-        <button onClick={() => void createCharacter(targetFolder.startsWith("Characters") ? targetFolder : "Characters")}>Character</button>
-        <button onClick={() => void createItem(targetFolder, "folder")}>Folder</button>
+      <div className="sidebar-header">
+        <span className="sidebar-title">{bookTitle || "Book"}</span>
+        <button className="icon-btn small" onClick={toggleSidebar} title="Hide the sidebar (Ctrl+Shift+\)" aria-label="Hide sidebar">
+          <PanelLeftClose size={17} strokeWidth={1.9} />
+        </button>
       </div>
       <ul className="tree root-tree" role="tree" ref={listRef}>
         {tree.map((node) => (

@@ -11,14 +11,21 @@ Built with **Tauri 2 (Rust) + React + TypeScript + TipTap + Typst**. Licensed un
 - **Page layout:** the book is shown as separate pages with margins and page numbers, like Google Docs. Turn it off for one continuous page (View → Show page layout, or Book settings → Text style, which also lets you pick Letter or A4).
 - Each book has a default text style (Book settings → Text style), such as a Docs-like "Document" look or an indented "Novel" look.
 - Autosave, word counts (Tools → Word count), inline document title.
-- The sidebar hides and shows with the button at the top-left or Ctrl+\.
+- The sidebar hides with the button at the top-right of the sidebar and comes back with the arrow beside the location (or Ctrl+Shift+\). Ctrl+O jumps to any page, character or image.
+- **Clear formatting** (toolbar, Edit menu or Ctrl+\) returns the selected text to the plain default style.
 
 **Organizing, like Windows folders**
-- One tree with five sections (Manuscript, Characters, Places, Notes, Research). Nested folders, documents, character cards and images anywhere; **drag items to reorder or move them, in or out of folders, with everything inside them** (or right-click → Move out of folder); rename inline (double-click or F2); word counts per folder.
+- One tree with five sections (Manuscript, Characters, Places and maps, Notes, Research). Nested folders, documents, character cards and images anywhere; **drag items to reorder or move them, in or out of folders, with everything inside them** (or right-click → Move out of folder); rename inline (double-click or F2); word counts per folder.
 - What you see in the app is what you see in Windows Explorer, so git, backups and sync just work.
 
+**Notes, places and research: everything connects (the Obsidian way)**
+- Type `[[` in any page to link to a note, character, place or image (`[[Name|shown text]]` works too). Links to things that do not exist yet are dashed; click one to create it. Hovering a link previews the page; clicking a character link fans out their details.
+- The **Connections** panel (link button at the end of the toolbar, or View) shows, for the open page: what links here (with context), pages that mention it without a link, its outgoing links, characters named in it, `#tags`, an outline and a small local graph.
+- The **Notes, Places and maps and Research** sections open as hubs: search titles and text, tags, a list with excerpts and link counts, and a **graph** coloured by section (optionally showing which characters appear in which scenes). "Whole book" widens any hub to everything. Notes also has *Today's note* (daily notes).
+- Characters keep their own folder, card and radial view; the notes system links to them like any other page.
+
 **Characters**
-- A character is a **folder** named after them, shown in the tree with their portrait (or a disc in their colour). Inside: a **Character card** (name, aliases, role, age, colour, summary, appearance, personality, backstory, custom facts, design gallery), any documents you add and their images. Replacing a portrait deletes the old picture.
+- A character is a **folder** named after them, shown in the tree with a profile icon on a disc in their colour (never their portrait). Inside: a **Character card** (name, aliases, role, age, colour, summary, appearance, personality, backstory, custom facts, design gallery), any documents you add and their images. Replacing a portrait deletes the old picture.
 - **Click a character's name in the text** and their details fan out around it as cards joined by lines: portrait, any other images, role, aliases, summary, facts, where they appear. Clicking the name or portrait does not leave your document; the "Open character card" button does. Ctrl/Cmd+click on a name also opens the card.
 
 **Themes** (View → Theme): White, Warm yellow, Sage, Dark, Midnight, or match the system, plus accent colours.

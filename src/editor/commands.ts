@@ -7,6 +7,10 @@ const BLOCKS = ["paragraph", "heading"];
 /** Paragraph-level formatting that Google Docs has and plain HTML doesn't: indent level and line spacing. */
 export const ParagraphFormat = Extension.create({
   name: "paragraphFormat",
+  addKeyboardShortcuts() {
+    // Same shortcut as Google Docs' "Clear formatting".
+    return { "Mod-\\": () => (clearFormatting(this.editor), true) };
+  },
   addGlobalAttributes() {
     return [
       {
@@ -85,8 +89,33 @@ export function setLineHeight(editor: Editor, value: number | null) {
     .run();
 }
 
+/** Back to plain default text: no marks (links are kept), normal paragraph, left aligned, no indent or custom spacing. */
 export function clearFormatting(editor: Editor) {
-  editor.chain().focus().unsetAllMarks().clearNodes().unsetTextAlign().run();
+  editor
+    .chain()
+    .focus()
+    .unsetBold()
+    .unsetItalic()
+    .unsetUnderline()
+    .unsetStrike()
+    .unsetColor()
+    .unsetBackgroundColor()
+    .unsetFontFamily()
+    .unsetFontSize()
+    .removeEmptyTextStyle()
+    .clearNodes()
+    .unsetTextAlign()
+    .command(({ tr, state, dispatch }) => {
+      const { from, to } = state.selection;
+      state.doc.nodesBetween(from, to, (node, pos) => {
+        if (BLOCKS.includes(node.type.name) && (node.attrs.indent || node.attrs.lineHeight)) {
+          tr.setNodeMarkup(pos, undefined, { ...node.attrs, indent: 0, lineHeight: null });
+        }
+      });
+      dispatch?.(tr);
+      return true;
+    })
+    .run();
 }
 
 export function setFontSize(editor: Editor, pt: number) {

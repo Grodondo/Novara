@@ -3,6 +3,7 @@ import { confirmAction } from "./api";
 import { buildMatcher, countWords, type MentionMatcher } from "./mentions";
 import * as project from "./project";
 import { applyTheme, getStoredAccent, getStoredTheme } from "./theme";
+import { buildResolver } from "./links";
 import { htmlToText } from "./text";
 import {
   cardOf,
@@ -29,6 +30,7 @@ const RECENTS_KEY = "recent-books";
 const CLICK_KEY = "click-names-opens-character";
 const SIDEBAR_KEY = "sidebar-width";
 const SIDEBAR_OPEN_KEY = "sidebar-open";
+const LINKS_PANEL_KEY = "links-panel";
 const ZOOM_KEY = "editor-zoom";
 const SAVE_DELAY_MS = 800;
 
@@ -74,6 +76,7 @@ export type Dialog =
   | { kind: "wordcount" }
   | { kind: "shortcuts" }
   | { kind: "about" }
+  | { kind: "switcher" }
   | null;
 
 /** The open radial reveal: which character, and where on screen the clicked name is. */
@@ -81,6 +84,13 @@ export interface Radial {
   characterId: string;
   x: number;
   y: number;
+}
+
+/** What the Notes/Research hub should show when it opens (set by tag clicks, the graph menu item…). */
+export interface HubFilter {
+  tag?: string;
+  tab?: "list" | "graph";
+  everything?: boolean;
 }
 
 interface State {
@@ -94,6 +104,8 @@ interface State {
   dictionary: string[];
   dialog: Dialog;
   radial: Radial | null;
+  hubFilter: HubFilter | null;
+  linksPanel: boolean;
   view: View;
   history: View[];
   expanded: Record<string, boolean>;
@@ -123,6 +135,13 @@ interface State {
   createItem: (parentPath: string, kind: NodeKind) => Promise<void>;
   createCharacter: (parentPath: string) => Promise<void>;
   addImage: (folderPath: string, source: string) => Promise<string | null>;
+  /** Creates a note (or any document) with this title in a folder and returns its path. */
+  createNote: (title: string, folderPath?: string) => Promise<string | null>;
+  openDailyNote: () => Promise<void>;
+  /** Follows a [[link]]: opens the target, shows a character's details, or creates the missing note. */
+  followLink: (target: string, anchor?: { x: number; y: number }, openCard?: boolean) => Promise<void>;
+  setHubFilter: (filter: HubFilter | null) => void;
+  toggleLinksPanel: () => void;
   discardFile: (path: string) => Promise<void>;
   renameCharacter: (cardId: string, name: string) => Promise<void>;
   rename: (path: string, title: string) => Promise<void>;
@@ -249,6 +268,8 @@ export const useStore = create<State>((set, get) => {
     dictionary: [],
     dialog: null,
     radial: null,
+    hubFilter: null,
+    linksPanel: localStorage.getItem(LINKS_PANEL_KEY) === "true",
     view: { kind: "none" },
     history: [],
     expanded: {},
@@ -418,6 +439,62 @@ export const useStore = create<State>((set, get) => {
         notify(errorMessage(e));
         return null;
       }
+    },
+
+    /** Creates a document with this title in a folder (made if needed) and returns its path. */
+    createNote: async (title, folderPath = "Notes") => {
+      const { root } = get();
+      if (!root) return null;
+      try {
+        if (!findNode(get().tree, folderPath)) {
+          await fsApi.makeDir(root, folderPath);
+          await refreshTree();
+        }
+        const folder = findNode(get().tree, folderPath);
+        if (!folder || folder.kind !== "folder") return null;
+        const siblings = folder.children ?? [];
+        const clean = uniqueTitle(siblings, sanitizeName(title) || "Untitled", "document");
+        const name = fileNameFor(clean, "document");
+        const path = joinPath(folderPath, name);
+        await get().flush();
+        await fsApi.writeText(root, path, "");
+        await project.writeOrder(root, folderPath, [...siblings.map((n) => n.name), name]);
+        await refreshTree();
+        set((s) => ({ docs: { ...s.docs, [path]: "" }, words: { ...s.words, [path]: 0 }, expanded: { ...s.expanded, [folderPath]: true } }));
+        return path;
+      } catch (e) {
+        notify(errorMessage(e));
+        return null;
+      }
+    },
+
+    openDailyNote: async () => {
+      const now = new Date();
+      const title = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+      const existing = findNode(get().tree, `Notes/Daily/${title}.html`);
+      const path = existing?.path ?? (await get().createNote(title, "Notes/Daily"));
+      if (path) get().open(path);
+    },
+
+    followLink: async (target, anchor, openCard) => {
+      const { tree, characters } = get();
+      const path = buildResolver(tree, characters).resolve(target);
+      if (!path) {
+        const created = await get().createNote(target);
+        if (created) get().open(created);
+        return;
+      }
+      const isCard = findNode(tree, path)?.kind === "character";
+      if (isCard && anchor && !openCard) get().showRadial({ characterId: path, x: anchor.x, y: anchor.y });
+      else get().open(path);
+    },
+
+    setHubFilter: (hubFilter) => set({ hubFilter }),
+
+    toggleLinksPanel: () => {
+      const linksPanel = !get().linksPanel;
+      localStorage.setItem(LINKS_PANEL_KEY, String(linksPanel));
+      set({ linksPanel });
     },
 
     /** Deletes a file without asking: used when the writer has just replaced it (e.g. an old portrait). */

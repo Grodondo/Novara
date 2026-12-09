@@ -33,6 +33,7 @@ Local-only (no network by default) · one self-contained `.exe` · open plain-fi
 - **State:** a single Zustand store (`src/lib/store.ts`) with debounced autosave, flushed on blur, structural changes and window close.
 - **Page layout** (`src/editor/PageLayout.ts`, `src/lib/pagination.ts`): pages are decoration-only (spacer widgets and page-number labels), so saved documents never contain page breaks. Blocks jump to the next sheet whole; a pure function decides where, and the plugin re-measures after edits, zoom and font loads.
 - **Sidebar dragging** uses pointer events, not HTML5 drag-and-drop, because the latter is unreliable in the desktop webview. Moves go through the same validated `planMove` as before.
+- **Notes system** (`src/lib/links.ts`, `src/editor/WikiLink.ts`, `src/components/{LinksPanel,NotesHub,GraphView,QuickSwitcher}.tsx`): modelled on Obsidian (wikilinks with autocomplete, backlinks plus unlinked mentions, outgoing links, outline, tags, hover preview, local and global graph, quick switcher, daily notes). Links are stored in the HTML as `data-wikilink` spans, so the files stay plain. A pure index (`buildLinkIndex`) resolves names (characters and aliases first, then pages, then images) and caches per-document extraction, so it is cheap to rebuild while typing. Improvements over Obsidian: characters are first-class link targets (and open the radial view), the graph can show which characters appear in which scenes, and one "Whole book" switch widens any hub.
 - **Menus and toolbar** share one set of editor commands (`src/editor/commands.ts`), so every action works the same from either.
 
 ## Roadmap
@@ -44,7 +45,8 @@ Local-only (no network by default) · one self-contained `.exe` · open plain-fi
 4. Compile ✅ PDF (embedded Typst), DOCX, EPUB, HTML, Markdown, plain text
 5. **Google Docs-style editor** ✅ HTML documents, menu bar, formatting toolbar, zoom, 5 themes + accents, book text style
 6. **Character folders and radial reveal** ✅
-7. Next: real-app pass of PDF preview and export; then corkboard, snapshots (File → Version history), project-wide search (Edit → Find), outline, goals, import
+6b. **Notes system** ✅ wikilinks, connections panel, Notes/Places/Research hubs, graph, quick switcher, daily notes
+7. Next: real-app pass of PDF preview and export; then corkboard, snapshots (File → Version history), project-wide search (Edit → Find), goals, import. Research and maps still to deepen: source/property fields on research pages, map pins linked to places.
    - Places reserved in the Docs-like UI: Edit → Find, File → Version history, View → Corkboard/Outline, a right-hand panel for comments and notes
 8. Addons: plugin API, MCP client, sample translation addon
 9. Packaging, docs, i18n, app name and icon

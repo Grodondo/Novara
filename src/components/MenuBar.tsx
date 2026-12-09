@@ -46,6 +46,14 @@ function buildMenus(): { label: string; items: MenuEntry[] }[] {
         { label: "New document", onSelect: () => void s.createItem(targetFolder(), "document") },
         { label: "New chapter folder", onSelect: () => void s.createItem(targetFolder(), "folder") },
         { label: "New character", onSelect: () => void s.createCharacter("Characters") },
+        {
+          label: "New note",
+          onSelect: async () => {
+            const created = await s.createNote("Untitled note");
+            if (created) s.open(created);
+          },
+        },
+        { label: "Today’s note", onSelect: () => void s.openDailyNote() },
         { label: "Add image to this folder…", onSelect: () => void addImage() },
         { label: "Export…", separatorBefore: true, onSelect: () => s.openDialog({ kind: "export" }) },
         { label: "Book settings…", onSelect: () => s.openDialog({ kind: "settings", tab: "details" }) },
@@ -58,7 +66,7 @@ function buildMenus(): { label: string; items: MenuEntry[] }[] {
         { label: "Undo", shortcut: "Ctrl+Z", disabled: !has, onSelect: run(() => chain().undo().run()) },
         { label: "Redo", shortcut: "Ctrl+Y", disabled: !has, onSelect: run(() => chain().redo().run()) },
         { label: "Select all", shortcut: "Ctrl+A", separatorBefore: true, disabled: !has, onSelect: run(() => chain().selectAll().run()) },
-        { label: "Clear formatting", disabled: !has, onSelect: run(() => clearFormatting(editor!)) },
+        { label: "Clear formatting", shortcut: "Ctrl+\\", disabled: !has, onSelect: run(() => clearFormatting(editor!)) },
       ],
     },
     {
@@ -82,12 +90,22 @@ function buildMenus(): { label: string; items: MenuEntry[] }[] {
           checked: s.meta?.view?.pages ?? DEFAULT_VIEW.pages,
           onSelect: () => s.updateMeta({ view: { ...s.meta?.view, pages: !(s.meta?.view?.pages ?? DEFAULT_VIEW.pages) } }),
         },
-        { label: "Show sidebar", checked: s.sidebarOpen, shortcut: "Ctrl+\\", onSelect: s.toggleSidebar },
+        { label: "Show sidebar", checked: s.sidebarOpen, shortcut: "Ctrl+Shift+\\", onSelect: s.toggleSidebar },
+        { label: "Show connections panel", checked: s.linksPanel, onSelect: s.toggleLinksPanel },
+        {
+          label: "Graph view",
+          onSelect: () => {
+            s.setHubFilter({ tab: "graph", everything: true });
+            s.open("Notes");
+          },
+        },
+        { label: "Go to…", shortcut: "Ctrl+O", separatorBefore: true, onSelect: () => s.openDialog({ kind: "switcher" }) },
       ],
     },
     {
       label: "Insert",
       items: [
+        { label: "Link to a page or character", shortcut: "[[", disabled: !has, onSelect: run(() => chain().insertContent("[[").run()) },
         { label: "Scene break", disabled: !has, onSelect: run(() => chain().setHorizontalRule().run()) },
         { label: "Image into this folder…", onSelect: () => void addImage() },
       ],
@@ -200,6 +218,7 @@ export function MenuBar() {
   useStore((s) => s.accent);
   useStore((s) => s.zoom);
   useStore((s) => s.sidebarOpen);
+  useStore((s) => s.linksPanel);
   useStore((s) => s.view);
   useStore((s) => s.tree);
   useStore((s) => s.meta);
