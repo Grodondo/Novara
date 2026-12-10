@@ -29,6 +29,7 @@ import { fsApi } from "./api";
 import { emptyCanvas, type MapData } from "./boards";
 import { rememberBook, updateBook } from "./library";
 import { emptyDrawing, type MapSizeId, type MapThemeId } from "./mapDraw";
+import { generateLand, type LandPreset } from "./mapGenerate";
 import { drawingToImage } from "./mapRender";
 import { OVERVIEW_PATH, type Character, type NodeKind, type ProjectMeta, type ThemeMode, type TreeNode, type View } from "./types";
 
@@ -147,7 +148,7 @@ interface State {
   /** Makes a map from a picked image: a folder holding the image and its pins. Opens it. */
   createMap: (folderPath: string, source: string) => Promise<void>;
   /** A map drawn in the app (rather than imported as an image). */
-  createDrawnMap: (folderPath: string, options: { title: string; size: MapSizeId; theme: MapThemeId }) => Promise<void>;
+  createDrawnMap: (folderPath: string, options: { title: string; size: MapSizeId; theme: MapThemeId; land?: LandPreset }) => Promise<void>;
   renameCharacter: (cardId: string, name: string) => Promise<void>;
   rename: (path: string, title: string) => Promise<void>;
   move: (path: string, targetPath: string, position: DropPosition) => Promise<void>;
@@ -622,6 +623,7 @@ export const useStore = create<State>((set, get) => {
         await get().flush();
         await fsApi.makeDir(root, mapFolder);
         const drawing = emptyDrawing(options.size, options.theme);
+        if (options.land) drawing.land = generateLand(drawing.width, drawing.height, options.land, drawing.seed);
         await fsApi.writeBinary(root, joinPath(mapFolder, "Map.jpg"), await drawingToImage(drawing));
         const file = joinPath(mapFolder, fileNameFor("Map", "map"));
         const json = JSON.stringify({ version: 1, image: "Map.jpg", pins: [], drawing } satisfies MapData);

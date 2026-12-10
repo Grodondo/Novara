@@ -3791,6 +3791,30 @@ select {
   border-radius: 50%;
   border: 1.5px solid;
 }
+.md-chips {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+.md-chips.wide {
+  grid-template-columns: repeat(4, 1fr);
+}
+.md-chips button {
+  padding: 5px 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 12.5px;
+}
+.md-chips button.on {
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.md-wide {
+  width: 100%;
+}
 .md-layers {
   display: flex;
   flex-wrap: wrap;

@@ -11,6 +11,19 @@ describe("drawn maps", () => {
     expect(d.paths[0].id).toBeTruthy();
   });
 
+  it("reads maps saved before land had modes and roughness", () => {
+    const d = parseDrawing({ rugged: true, land: [{ r: 30, pts: [0, 0] }, { r: 30, erase: true, pts: [5, 5] }] })!;
+    expect(d.land[0]).toEqual({ r: 30, pts: [0, 0] });
+    expect(d.land[1]).toMatchObject({ mode: "lower" });
+    expect(d.style.shallows).toBe(1);
+  });
+
+  it("keeps roughness, modes and filled shapes", () => {
+    const d = parseDrawing({ land: [{ r: 1, fill: true, rough: 9, pts: [0, 0, 10, 0, 10, 10] }, { r: 20, mode: "smooth", pts: [1, 1] }] })!;
+    expect(d.land[0]).toMatchObject({ fill: true, rough: 2 });
+    expect(d.land[1].mode).toBe("smooth");
+  });
+
   it("is only present on maps that were drawn", () => {
     expect(parseMap(JSON.stringify({ image: "a.png", pins: [] })).drawing).toBeUndefined();
     const drawn = emptyDrawing("small", "ink");
@@ -29,7 +42,7 @@ describe("drawn maps", () => {
     const d = {
       ...emptyDrawing(),
       symbols: [{ id: "s", kind: "tree" as const, x: 100, y: 100, size: 40 }],
-      labels: [{ id: "l", text: "Harbour", x: 100, y: 80, size: 30, style: "place" as const, rotation: 0 }],
+      labels: [{ id: "l", text: "Harbour", x: 100, y: 80, size: 30, style: "place" as const, rotation: 0, curve: 0 }],
       paths: [{ id: "p", kind: "road" as const, width: 3, pts: [0, 300, 400, 300] }],
     };
     expect(pickAt(d, 100, 80)).toEqual({ type: "label", id: "l" });

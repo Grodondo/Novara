@@ -1,29 +1,11 @@
 /** Draws a map made in the built-in map maker onto a canvas. Browser-only; the data and geometry live in mapDraw.ts. */
-import { labelHalfSize, MAP_THEMES, type Drawing, type LandStroke, type MapLabel, type MapPath, type MapTheme, type Pick, type RegionStroke, type SymbolKind } from "./mapDraw";
+import { alpha, mix } from "./mapColor";
+import { hashId, labelHalfSize, MAP_THEMES, SYMBOL_BOX, type Drawing, type LandStroke, type MapLabel, type MapPath, type MapStyle, type MapTheme, type Pick, type RegionStroke } from "./mapDraw";
+import { seededRandom } from "./mapGenerate";
+import { drawSymbol } from "./mapSymbols";
+import { TerrainShaper } from "./mapTerrain";
 
-const channels = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
-export function mix(a: string, b: string, t: number): string {
-  const [ar, ag, ab] = channels(a);
-  const [br, bg, bb] = channels(b);
-  const part = (x: number, y: number) => Math.round(x + (y - x) * t).toString(16).padStart(2, "0");
-  return `#${part(ar, br)}${part(ag, bg)}${part(ab, bb)}`;
-}
-const alpha = (c: string, a: number) => {
-  const [r, g, b] = channels(c);
-  return `rgba(${r},${g},${b},${a})`;
-};
-
-/** A small repeatable random sequence, so a map's paper stains don't change every time it is drawn. */
-function seeded(seed: number) {
-  let a = seed >>> 0 || 1;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+export { drawSymbol, mix };
 
 function makeCanvas(w: number, h: number) {
   const c = document.createElement("canvas");
@@ -39,7 +21,7 @@ function grain(): HTMLCanvasElement {
   const c = makeCanvas(256, 256);
   const ctx = c.getContext("2d")!;
   const img = ctx.createImageData(256, 256);
-  const random = seeded(7);
+  const random = seededRandom(7);
   for (let i = 0; i < img.data.length; i += 4) {
     const v = random() < 0.5 ? 0 : 255;
     img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
@@ -50,7 +32,7 @@ function grain(): HTMLCanvasElement {
 }
 
 /** Smooths a drawn line by cutting its corners. */
-function smooth(pts: number[], rounds = 2): number[] {
+function smoothLine(pts: number[], rounds = 2): number[] {
   let p = pts;
   for (let k = 0; k < rounds && p.length >= 6; k++) {
     const q = [p[0], p[1]];
@@ -63,199 +45,28 @@ function smooth(pts: number[], rounds = 2): number[] {
   return p;
 }
 
-/** Smooth random values from a position, so a rugged coast is the same every time the map is redrawn. */
-function valueNoise(x: number, y: number, salt: number): number {
-  const hash = (ix: number, iy: number) => {
-    let h = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(salt, 2246822519);
-    h = Math.imul(h ^ (h >>> 13), 1274126177);
-    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-  };
-  const xi = Math.floor(x);
-  const yi = Math.floor(y);
-  const u = (x - xi) * (x - xi) * (3 - 2 * (x - xi));
-  const v = (y - yi) * (y - yi) * (3 - 2 * (y - yi));
-  const top = hash(xi, yi) * (1 - u) + hash(xi + 1, yi) * u;
-  const bottom = hash(xi, yi + 1) * (1 - u) + hash(xi + 1, yi + 1) * u;
-  return top * (1 - v) + bottom * v;
-}
-
-/**
- * Paints a brush stroke (from point `from` on, so a stroke in progress only adds its new part).
- * A rugged stroke is a row of overlapping dabs whose size wanders, which gives coasts their lumps and bays.
- */
-function paintStroke(ctx: CanvasRenderingContext2D, s: LandStroke, color: string, from = 0, rugged = false, salt = 1) {
-  const pts = s.pts;
-  if (pts.length < 2) return;
-  ctx.save();
-  ctx.lineCap = ctx.lineJoin = "round";
-  ctx.lineWidth = s.r * 2;
-  ctx.globalCompositeOperation = s.erase ? "destination-out" : "source-over";
-  ctx.strokeStyle = ctx.fillStyle = s.erase ? "#000" : color;
-  if (rugged) {
-    const coarse = Math.max(14, s.r * 1.3);
-    const fine = Math.max(6, s.r * 0.42);
-    const finer = Math.max(4, s.r * 0.17);
-    const dab = (x: number, y: number) => {
-      const n = 0.5 * valueNoise(x / coarse, y / coarse, salt) + 0.32 * valueNoise(x / fine, y / fine, salt + 7) + 0.18 * valueNoise(x / finer, y / finer, salt + 13);
-      ctx.beginPath();
-      ctx.arc(x, y, s.r * (0.5 + 0.95 * n), 0, Math.PI * 2);
-      ctx.fill();
-    };
-    const step = Math.max(2, s.r * 0.16);
-    if (from === 0) dab(pts[0], pts[1]);
-    for (let i = Math.max(0, from - 1) * 2; i + 3 < pts.length; i += 2) {
-      const dx = pts[i + 2] - pts[i];
-      const dy = pts[i + 3] - pts[i + 1];
-      const count = Math.max(1, Math.ceil(Math.hypot(dx, dy) / step));
-      for (let k = 1; k <= count; k++) dab(pts[i] + (dx * k) / count, pts[i + 1] + (dy * k) / count);
-    }
-    ctx.restore();
-    return;
+/** Makes a river wander: the points are pushed sideways by slow waves, more towards the mouth. */
+function meander(pts: number[], width: number, id: string): number[] {
+  const n = pts.length / 2;
+  if (n < 6) return pts;
+  const phase = (hashId(id) % 1000) / 160;
+  const out = pts.slice();
+  for (let i = 1; i < n - 1; i++) {
+    const dx = pts[(i + 1) * 2] - pts[(i - 1) * 2];
+    const dy = pts[(i + 1) * 2 + 1] - pts[(i - 1) * 2 + 1];
+    const len = Math.hypot(dx, dy) || 1;
+    const t = i / (n - 1);
+    const wave = Math.sin(i * 0.23 + phase) * 0.62 + Math.sin(i * 0.57 + phase * 1.7) * 0.38;
+    const push = wave * width * (0.9 + t * 1.6) * Math.min(1, i / 8) * Math.min(1, (n - 1 - i) / 4);
+    out[i * 2] += (-dy / len) * push;
+    out[i * 2 + 1] += (dx / len) * push;
   }
-  if (from === 0) {
-    ctx.beginPath();
-    ctx.arc(pts[0], pts[1], s.r, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  if (pts.length >= 4) {
-    const start = Math.max(0, from - 1) * 2;
-    ctx.beginPath();
-    ctx.moveTo(pts[start], pts[start + 1]);
-    for (let i = start + 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]);
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
-// ---------- Symbols ----------
-
-/** Draws one symbol with its base at (x, y). Everything is in units of the symbol's size. */
-export function drawSymbol(ctx: CanvasRenderingContext2D, kind: SymbolKind, x: number, y: number, size: number, theme: MapTheme) {
-  const paper = mix(theme.land, "#ffffff", 0.35);
-  const roof = mix(theme.ink, theme.land, 0.45);
-  const line = Math.min(2.4, Math.max(1, size * 0.045));
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(size, size);
-  ctx.lineWidth = line / size;
-  ctx.lineJoin = ctx.lineCap = "round";
-  ctx.strokeStyle = theme.ink;
-  const shade = alpha(theme.ink, 0.24);
-  const poly = (pts: number[], fill: string, stroke = true) => {
-    ctx.beginPath();
-    ctx.moveTo(pts[0], pts[1]);
-    for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]);
-    ctx.closePath();
-    ctx.fillStyle = fill;
-    ctx.fill();
-    if (stroke) ctx.stroke();
-  };
-  const house = (cx: number, base: number, w: number, h: number) => {
-    poly([cx - w / 2, base, cx - w / 2, base - h, cx + w / 2, base - h, cx + w / 2, base], paper);
-    poly([cx - w / 2 - 0.02, base - h, cx, base - h - w * 0.62, cx + w / 2 + 0.02, base - h], roof);
-  };
-
-  switch (kind) {
-    case "mountain":
-      poly([-0.5, 0, -0.12, -0.8, 0.06, -0.54, 0.2, -0.68, 0.52, 0], paper);
-      poly([-0.12, -0.8, 0.06, -0.54, 0.2, -0.68, 0.52, 0, 0, 0], shade, false);
-      ctx.beginPath();
-      ctx.moveTo(-0.12, -0.8);
-      ctx.lineTo(-0.02, 0);
-      ctx.moveTo(0.1, -0.35);
-      ctx.lineTo(0.2, -0.04);
-      ctx.moveTo(0.28, -0.3);
-      ctx.lineTo(0.36, -0.06);
-      ctx.stroke();
-      break;
-    case "hill":
-      ctx.beginPath();
-      ctx.moveTo(-0.5, 0);
-      ctx.bezierCurveTo(-0.34, -0.62, 0.34, -0.62, 0.5, 0);
-      ctx.closePath();
-      ctx.fillStyle = paper;
-      ctx.fill();
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(0.06, -0.36);
-      ctx.quadraticCurveTo(0.3, -0.3, 0.38, -0.06);
-      ctx.stroke();
-      break;
-    case "tree":
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(0, -0.22);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.ellipse(0, -0.5, 0.3, 0.32, 0, 0, Math.PI * 2);
-      ctx.fillStyle = theme.leaf;
-      ctx.fill();
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(-0.06, -0.55, 0.14, Math.PI * 1.1, Math.PI * 1.7);
-      ctx.stroke();
-      break;
-    case "pine":
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(0, -0.14);
-      ctx.stroke();
-      for (let i = 0; i < 3; i++) {
-        const base = -0.12 - i * 0.24;
-        const half = 0.3 - i * 0.07;
-        poly([-half, base, 0, base - 0.4, half, base], theme.leaf);
-      }
-      break;
-    case "village":
-      house(-0.3, -0.02, 0.26, 0.18);
-      house(0.32, 0, 0.26, 0.18);
-      house(0, 0.04, 0.3, 0.22);
-      break;
-    case "city":
-      poly([-0.5, 0, -0.5, -0.12, 0.5, -0.12, 0.5, 0], paper);
-      poly([-0.4, -0.12, -0.4, -0.52, -0.16, -0.52, -0.16, -0.12], paper);
-      poly([-0.43, -0.52, -0.28, -0.8, -0.13, -0.52], roof);
-      poly([-0.12, -0.12, -0.12, -0.74, 0.16, -0.74, 0.16, -0.12], paper);
-      poly([-0.15, -0.74, 0.02, -1, 0.19, -0.74], roof);
-      poly([0.2, -0.12, 0.2, -0.46, 0.42, -0.46, 0.42, -0.12], paper);
-      poly([0.17, -0.46, 0.31, -0.7, 0.45, -0.46], roof);
-      break;
-    case "castle":
-      poly([-0.32, 0, -0.32, -0.42, -0.2, -0.42, -0.2, -0.48, -0.08, -0.48, -0.08, -0.42, 0.08, -0.42, 0.08, -0.48, 0.2, -0.48, 0.2, -0.42, 0.32, -0.42, 0.32, 0], paper);
-      for (const tx of [-0.42, 0.42]) {
-        poly([tx - 0.12, 0, tx - 0.12, -0.66, tx + 0.12, -0.66, tx + 0.12, 0], paper);
-        poly([tx - 0.15, -0.66, tx, -0.96, tx + 0.15, -0.66], roof);
-      }
-      ctx.beginPath();
-      ctx.moveTo(-0.07, 0);
-      ctx.lineTo(-0.07, -0.16);
-      ctx.arc(0, -0.16, 0.07, Math.PI, 0);
-      ctx.lineTo(0.07, 0);
-      ctx.fillStyle = theme.ink;
-      ctx.fill();
-      break;
-    case "cave":
-      ctx.beginPath();
-      ctx.moveTo(-0.5, 0);
-      ctx.bezierCurveTo(-0.4, -0.7, 0.4, -0.7, 0.5, 0);
-      ctx.closePath();
-      ctx.fillStyle = paper;
-      ctx.fill();
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(-0.16, 0);
-      ctx.quadraticCurveTo(-0.16, -0.32, 0, -0.32);
-      ctx.quadraticCurveTo(0.16, -0.32, 0.16, 0);
-      ctx.closePath();
-      ctx.fillStyle = alpha(theme.ink, 0.85);
-      ctx.fill();
-      break;
-  }
-  ctx.restore();
+  return out;
 }
 
 function drawPath(ctx: CanvasRenderingContext2D, p: MapPath, theme: MapTheme, highlight: boolean) {
-  const pts = smooth(p.pts);
+  let pts = smoothLine(p.pts, p.kind === "river" ? 3 : 2);
+  if (p.kind === "river") pts = meander(pts, p.width, p.id);
   if (pts.length < 4) return;
   ctx.save();
   ctx.lineCap = ctx.lineJoin = "round";
@@ -279,7 +90,7 @@ function drawPath(ctx: CanvasRenderingContext2D, p: MapPath, theme: MapTheme, hi
         ctx.beginPath();
         ctx.moveTo(pts[(i - 1) * 2], pts[(i - 1) * 2 + 1]);
         ctx.lineTo(pts[i * 2], pts[i * 2 + 1]);
-        ctx.lineWidth = p.width * (0.35 + 0.65 * t) + extra;
+        ctx.lineWidth = p.width * (0.3 + 0.7 * t) + extra;
         ctx.strokeStyle = color;
         ctx.stroke();
       }
@@ -293,6 +104,10 @@ function drawPath(ctx: CanvasRenderingContext2D, p: MapPath, theme: MapTheme, hi
     } else if (p.kind === "trail") {
       ctx.strokeStyle = theme.road;
       ctx.setLineDash([p.width * 0.1, p.width * 2.6]);
+    } else if (p.kind === "sea") {
+      ctx.strokeStyle = alpha(mix(theme.ink, theme.water, 0.25), 0.8);
+      ctx.setLineDash([p.width * 6, p.width * 3.2]);
+      ctx.lineCap = "butt";
     } else {
       ctx.strokeStyle = alpha(theme.ink, 0.85);
       ctx.setLineDash([p.width * 5, p.width * 1.6, p.width * 0.5, p.width * 1.6]);
@@ -315,17 +130,105 @@ function drawLabel(ctx: CanvasRenderingContext2D, l: MapLabel, theme: MapTheme) 
   ctx.translate(l.x, l.y);
   ctx.rotate((l.rotation * Math.PI) / 180);
   ctx.font = labelFont(l);
-  const spacing = l.style === "region" ? 0.28 : l.style === "water" ? 0.1 : 0.02;
-  if ("letterSpacing" in ctx) (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = `${spacing * l.size}px`;
+  const spacing = (l.style === "region" ? 0.28 : l.style === "water" ? 0.1 : 0.02) * l.size;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.lineJoin = "round";
   const text = l.style === "region" ? l.text.toUpperCase() : l.text;
+  const halo = alpha(l.style === "water" ? theme.water : theme.land, 0.8);
+  const ink = l.style === "water" ? mix(theme.ink, theme.water, 0.3) : theme.ink;
   ctx.lineWidth = l.size * 0.3;
-  ctx.strokeStyle = alpha(l.style === "water" ? theme.water : theme.land, 0.8);
-  ctx.strokeText(text, 0, 0);
-  ctx.fillStyle = l.style === "water" ? mix(theme.ink, theme.water, 0.3) : theme.ink;
-  ctx.fillText(text, 0, 0);
+
+  if (Math.abs(l.curve) < 0.02) {
+    if ("letterSpacing" in ctx) (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = `${spacing}px`;
+    ctx.strokeStyle = halo;
+    ctx.strokeText(text, 0, 0);
+    ctx.fillStyle = ink;
+    ctx.fillText(text, 0, 0);
+    ctx.restore();
+    return;
+  }
+
+  // Text on an arc: each letter sits on the circle and turns with it.
+  if ("letterSpacing" in ctx) (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = "0px";
+  const chars = [...text];
+  const widths = chars.map((c) => ctx.measureText(c).width + spacing);
+  const total = widths.reduce((a, b) => a + b, 0);
+  const radius = total / (Math.abs(l.curve) * 1.7);
+  const dir = l.curve > 0 ? 1 : -1;
+  let at = -total / 2;
+  chars.forEach((ch, i) => {
+    const mid = at + widths[i] / 2;
+    at += widths[i];
+    const a = (mid / radius) * dir;
+    ctx.save();
+    ctx.translate(Math.sin(a) * radius * dir, dir * radius * (1 - Math.cos(a)));
+    ctx.rotate(a);
+    ctx.strokeStyle = halo;
+    ctx.lineWidth = l.size * 0.3;
+    ctx.strokeText(ch, 0, 0);
+    ctx.fillStyle = ink;
+    ctx.fillText(ch, 0, 0);
+    ctx.restore();
+  });
+  ctx.restore();
+}
+
+function drawGrid(ctx: CanvasRenderingContext2D, d: Drawing, theme: MapTheme, s: number) {
+  const size = d.style.gridSize;
+  ctx.save();
+  ctx.strokeStyle = alpha(theme.ink, 0.28);
+  ctx.lineWidth = 1.4 * s;
+  ctx.beginPath();
+  if (d.style.grid === "square") {
+    for (let x = size; x < d.width; x += size) {
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, d.height);
+    }
+    for (let y = size; y < d.height; y += size) {
+      ctx.moveTo(0, y);
+      ctx.lineTo(d.width, y);
+    }
+  } else {
+    // Hexagons with flat tops, `size` wide from point to point.
+    const r = size / 2;
+    const h = Math.sqrt(3) * r;
+    for (let col = -1, x = 0; x < d.width + size; col++, x = col * r * 1.5) {
+      for (let y = (col % 2 ? h / 2 : 0) - h; y < d.height + h; y += h) {
+        for (let k = 0; k < 6; k++) {
+          const a = (Math.PI / 3) * k;
+          const px = x + r * Math.cos(a);
+          const py = y + h / 2 + r * Math.sin(a);
+          if (k === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+      }
+    }
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawFrame(ctx: CanvasRenderingContext2D, d: Drawing, theme: MapTheme, s: number) {
+  ctx.save();
+  ctx.strokeStyle = theme.ink;
+  const inset = 20 * s;
+  ctx.lineWidth = 7 * s;
+  ctx.strokeRect(inset, inset, d.width - inset * 2, d.height - inset * 2);
+  ctx.lineWidth = 2 * s;
+  ctx.strokeRect(inset + 14 * s, inset + 14 * s, d.width - (inset + 14 * s) * 2, d.height - (inset + 14 * s) * 2);
+  ctx.fillStyle = theme.ink;
+  for (const [x, y] of [[inset, inset], [d.width - inset, inset], [inset, d.height - inset], [d.width - inset, d.height - inset]]) {
+    ctx.beginPath();
+    ctx.arc(x, y, 12 * s, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = theme.land;
+    ctx.beginPath();
+    ctx.arc(x, y, 5 * s, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = theme.ink;
+  }
   ctx.restore();
 }
 
@@ -335,8 +238,73 @@ export interface DrawOptions {
   selection?: Pick | null;
   /** While painting: skip the slow soft edges so the brush keeps up. */
   draft?: boolean;
-  /** A land or region stroke being drawn right now; it is added to the layer bit by bit. */
+  /** A land or region stroke being drawn right now; it is shown as it will look when finished. */
   live?: { kind: "land" | "region"; stroke: LandStroke | RegionStroke } | null;
+}
+
+/**
+ * One layer of brush strokes (land, or region colour). It paints only what is new, and keeps a copy from just before the
+ * last stroke so a single undo or redo is instant; anything else repaints the layer from the start.
+ */
+class StrokeLayer<T extends LandStroke> {
+  private applied: T[] = [];
+  private snapshot: HTMLCanvasElement | null = null;
+  private snapshotStrokes: T[] | null = null;
+
+  constructor(readonly canvas: HTMLCanvasElement) {}
+
+  resize(w: number, h: number) {
+    this.canvas.width = w;
+    this.canvas.height = h;
+    this.snapshot = null;
+    this.snapshotStrokes = null;
+    this.applied = [];
+  }
+
+  private keep() {
+    if (!this.snapshot) this.snapshot = makeCanvas(this.canvas.width, this.canvas.height);
+    const c = this.snapshot.getContext("2d")!;
+    c.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    c.drawImage(this.canvas, 0, 0);
+    this.snapshotStrokes = this.applied.slice();
+  }
+
+  /** Brings the layer up to date with `strokes`. Returns whether anything changed. */
+  sync(strokes: T[], paint: (s: T) => void): boolean {
+    const a = this.applied;
+    let common = 0;
+    while (common < a.length && common < strokes.length && a[common] === strokes[common]) common++;
+    if (common === a.length && strokes.length === a.length) return false;
+
+    if (common === a.length) {
+      for (let i = a.length; i < strokes.length; i++) {
+        if (i === strokes.length - 1) this.keep();
+        paint(strokes[i]);
+        this.applied.push(strokes[i]);
+      }
+      return true;
+    }
+
+    const snap = this.snapshotStrokes;
+    if (this.snapshot && snap && snap.length === strokes.length && snap.every((s, i) => s === strokes[i])) {
+      const ctx = this.canvas.getContext("2d")!;
+      ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+      ctx.drawImage(this.snapshot, 0, 0);
+      this.applied = snap.slice();
+      this.snapshotStrokes = null;
+      return true;
+    }
+
+    this.canvas.getContext("2d")!.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    this.applied = [];
+    this.snapshotStrokes = null;
+    strokes.forEach((s, i) => {
+      if (i === strokes.length - 1) this.keep();
+      paint(s);
+      this.applied.push(s);
+    });
+    return true;
+  }
 }
 
 /** Owns the canvas of one map and keeps its layers cached, so only what changed is repainted. */
@@ -346,23 +314,24 @@ export class MapPainter {
   private w = 0;
   private h = 0;
   private scale = 1;
-  private mask = makeCanvas(1, 1);
+  private shaper = new TerrainShaper();
+  private land = new StrokeLayer<LandStroke>(makeCanvas(1, 1));
+  private washes = new StrokeLayer<RegionStroke>(makeCanvas(1, 1));
+  private preview = makeCanvas(1, 1);
   private bg = makeCanvas(1, 1);
   private terrain = makeCanvas(1, 1);
-  private regions = makeCanvas(1, 1);
   private soft = makeCanvas(1, 1);
+  private clipped = makeCanvas(1, 1);
   private scratchA = makeCanvas(1, 1);
   private scratchB = makeCanvas(1, 1);
-  private ruggedKey = "";
-  private landRef: LandStroke[] | null = null;
-  private regionRef: RegionStroke[] | null = null;
   private bgKey = "";
+  private seedKey = "";
+  private styleKey = "";
   private terrainDirty = true;
   private terrainFull = false;
   private softDirty = true;
   private softFull = false;
-  private liveStroke: LandStroke | null = null;
-  private liveDone = 0;
+  private liveSig = "";
 
   constructor(canvas = document.createElement("canvas")) {
     this.canvas = canvas;
@@ -374,58 +343,48 @@ export class MapPainter {
     this.w = w;
     this.h = h;
     this.scale = Math.max(0.6, w / 2000);
-    for (const c of [this.canvas, this.mask, this.bg, this.terrain, this.regions, this.soft, this.scratchA, this.scratchB]) {
+    for (const c of [this.canvas, this.preview, this.bg, this.terrain, this.soft, this.clipped, this.scratchA, this.scratchB]) {
       c.width = w;
       c.height = h;
     }
-    this.landRef = this.regionRef = null;
-    this.bgKey = "";
+    this.land.resize(w, h);
+    this.washes.resize(w, h);
+    this.bgKey = this.seedKey = "";
     this.terrainDirty = this.softDirty = true;
   }
 
   private drawBackground(d: Drawing, theme: MapTheme) {
-    const key = `${d.theme}|${d.seed}|${this.w}x${this.h}`;
+    const key = `${d.theme}|${d.seed}|${this.w}x${this.h}|${d.style.grain}|${d.style.vignette}`;
     if (key === this.bgKey) return;
     this.bgKey = key;
     this.terrainDirty = true;
     const { w, h, scale: s } = this;
+    const grainAmount = theme.grain * d.style.grain;
     const ctx = this.bg.getContext("2d")!;
     ctx.globalCompositeOperation = "source-over";
     ctx.fillStyle = theme.water;
     ctx.fillRect(0, 0, w, h);
-    const random = seeded(d.seed);
+    const random = seededRandom(d.seed);
     for (let i = 0; i < 28; i++) {
       const x = random() * w;
       const y = random() * h;
       const r = (180 + random() * 420) * s;
       const g = ctx.createRadialGradient(x, y, 0, x, y, r);
       const c = random() < 0.5 ? "#000000" : "#ffffff";
-      g.addColorStop(0, alpha(c, 0.07 * theme.grain));
+      g.addColorStop(0, alpha(c, Math.min(0.2, 0.07 * grainAmount)));
       g.addColorStop(1, alpha(c, 0));
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, w, h);
     }
-    ctx.globalAlpha = 0.55 * theme.grain;
+    ctx.globalAlpha = Math.min(1, 0.55 * grainAmount);
     ctx.fillStyle = ctx.createPattern(grain(), "repeat")!;
     ctx.fillRect(0, 0, w, h);
     ctx.globalAlpha = 1;
     const v = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.hypot(w, h) / 2);
     v.addColorStop(0, "rgba(0,0,0,0)");
-    v.addColorStop(1, `rgba(0,0,0,${0.28 * theme.grain})`);
+    v.addColorStop(1, `rgba(0,0,0,${Math.min(0.6, 0.28 * Math.max(theme.grain, 0.5) * d.style.vignette)})`);
     ctx.fillStyle = v;
     ctx.fillRect(0, 0, w, h);
-  }
-
-  private replayLand(land: LandStroke[], rugged: boolean, salt: number) {
-    const ctx = this.mask.getContext("2d")!;
-    ctx.clearRect(0, 0, this.w, this.h);
-    for (const s of land) paintStroke(ctx, s, "#000", 0, rugged, salt);
-  }
-
-  private replayRegions(regions: RegionStroke[]) {
-    const ctx = this.regions.getContext("2d")!;
-    ctx.clearRect(0, 0, this.w, this.h);
-    for (const s of regions) paintStroke(ctx, s, s.color);
   }
 
   /** Turns everything drawn on a layer into a flat-coloured silhouette. */
@@ -437,7 +396,35 @@ export class MapPainter {
     ctx.globalCompositeOperation = "source-over";
   }
 
-  private buildTerrain(theme: MapTheme, hasLand: boolean, draft: boolean) {
+  /** Thin wave lines that follow the coast outwards, like the ripples on an engraved sea. */
+  private ripples(src: HTMLCanvasElement, theme: MapTheme, style: MapStyle) {
+    const { w, h, scale: s } = this;
+    const a = this.scratchA.getContext("2d")!;
+    const b = this.scratchB.getContext("2d")!;
+    const land = src.getContext("2d")!.getImageData(0, 0, w, h).data;
+    const [r, g, bl] = [1, 3, 5].map((i) => parseInt(mix(theme.outline, theme.water, 0.35).slice(i, i + 2), 16));
+    for (const [sigma, level, strength] of [[24, 0.3, 0.55], [42, 0.22, 0.4], [64, 0.16, 0.28]] as const) {
+      a.clearRect(0, 0, w, h);
+      a.filter = `blur(${sigma * s * style.shallows}px)`;
+      a.drawImage(src, 0, 0);
+      a.filter = "none";
+      const field = a.getImageData(0, 0, w, h);
+      const out = field.data;
+      for (let i = 3; i < out.length; i += 4) {
+        const v = out[i] / 255;
+        let line = 1 - Math.abs(v - level) / 0.02;
+        if (line < 0 || land[i] > 8) line = 0;
+        out[i - 3] = r;
+        out[i - 2] = g;
+        out[i - 1] = bl;
+        out[i] = line * strength * 255;
+      }
+      b.putImageData(field, 0, 0);
+      this.terrain.getContext("2d")!.drawImage(this.scratchB, 0, 0);
+    }
+  }
+
+  private buildTerrain(theme: MapTheme, style: MapStyle, src: HTMLCanvasElement, hasLand: boolean, draft: boolean) {
     const { w, h, scale: s } = this;
     const t = this.terrain.getContext("2d")!;
     const a = this.scratchA.getContext("2d")!;
@@ -449,13 +436,11 @@ export class MapPainter {
     this.terrainFull = !draft;
     if (!hasLand) return;
 
-    const mask = this.mask;
-
-    if (!draft) {
-      for (const [blur, times, opacity] of [[36 * s, 1, 0.55], [14 * s, 2, 0.9]] as const) {
+    if (!draft && style.shallows > 0.02) {
+      for (const [blur, times, opacity] of [[38 * s * style.shallows, 1, 0.55], [15 * s * style.shallows, 2, 0.9]] as const) {
         a.clearRect(0, 0, w, h);
         a.filter = `blur(${blur}px)`;
-        for (let i = 0; i < times; i++) a.drawImage(mask, 0, 0);
+        for (let i = 0; i < times; i++) a.drawImage(src, 0, 0);
         a.filter = "none";
         this.tint(this.scratchA, theme.shallow);
         t.globalAlpha = opacity;
@@ -463,18 +448,33 @@ export class MapPainter {
       }
       t.globalAlpha = 1;
     }
+    if (!draft && style.ripples) this.ripples(src, theme, style);
+
+    if (style.outline > 0.02) {
+      // A soft bleed of ink, then the line itself. While painting, a lighter version keeps the brush quick.
+      const reach = 2.2 * s * style.outline;
+      const steps = draft ? 4 : 8;
+      if (!draft) {
+        a.clearRect(0, 0, w, h);
+        a.filter = `blur(${2.6 * s * style.outline}px)`;
+        a.drawImage(src, 0, 0);
+        a.filter = "none";
+        this.tint(this.scratchA, theme.outline);
+        t.globalAlpha = 0.4;
+        t.drawImage(this.scratchA, 0, 0);
+      }
+      a.clearRect(0, 0, w, h);
+      for (let k = 0; k < steps; k++) a.drawImage(src, Math.cos((k / steps) * Math.PI * 2) * reach, Math.sin((k / steps) * Math.PI * 2) * reach);
+      this.tint(this.scratchA, theme.outline);
+      t.globalAlpha = 1;
+      t.drawImage(this.scratchA, 0, 0);
+    }
 
     a.clearRect(0, 0, w, h);
-    const reach = 2.2 * s;
-    for (let k = 0; k < 12; k++) a.drawImage(mask, Math.cos((k / 12) * Math.PI * 2) * reach, Math.sin((k / 12) * Math.PI * 2) * reach);
-    this.tint(this.scratchA, theme.outline);
-    t.drawImage(this.scratchA, 0, 0);
-
-    a.clearRect(0, 0, w, h);
-    a.drawImage(mask, 0, 0);
+    a.drawImage(src, 0, 0);
     this.tint(this.scratchA, theme.land);
     a.globalCompositeOperation = "source-atop";
-    a.globalAlpha = 0.7 * theme.grain;
+    a.globalAlpha = Math.min(1, 0.7 * theme.grain * style.grain);
     a.fillStyle = a.createPattern(grain(), "repeat")!;
     a.fillRect(0, 0, w, h);
     a.globalAlpha = 1;
@@ -486,14 +486,14 @@ export class MapPainter {
       a.fillStyle = mix(theme.outline, theme.land, 0.35);
       a.fillRect(0, 0, w, h);
       a.globalCompositeOperation = "destination-out";
-      a.drawImage(mask, 0, 0);
+      a.drawImage(src, 0, 0);
       a.globalCompositeOperation = "source-over";
       b.clearRect(0, 0, w, h);
-      b.filter = `blur(${10 * s}px)`;
+      b.filter = `blur(${11 * s}px)`;
       b.drawImage(this.scratchA, 0, 0);
       b.filter = "none";
       b.globalCompositeOperation = "destination-in";
-      b.drawImage(mask, 0, 0);
+      b.drawImage(src, 0, 0);
       b.globalCompositeOperation = "source-over";
       t.globalAlpha = 0.5;
       t.drawImage(this.scratchB, 0, 0);
@@ -506,45 +506,70 @@ export class MapPainter {
     const theme = MAP_THEMES[d.theme];
     const hidden = o.hidden ?? new Set<string>();
     const draft = Boolean(o.draft);
+    this.shaper.configure(this.w, this.h, this.scale, d.seed);
+    const seedKey = `${d.seed}`;
+    if (seedKey !== this.seedKey) {
+      this.seedKey = seedKey;
+      this.land.resize(this.w, this.h);
+      this.washes.resize(this.w, this.h);
+    }
     this.drawBackground(d, theme);
 
-    if (this.landRef !== d.land || this.ruggedKey !== `${d.rugged}|${d.seed}`) {
-      this.ruggedKey = `${d.rugged}|${d.seed}`;
-      this.replayLand(d.land, d.rugged, d.seed);
-      this.landRef = d.land;
-      this.liveStroke = null;
+    if (this.land.sync(d.land, (s) => this.shaper.apply(this.land.canvas, s))) this.terrainDirty = true;
+    if (this.washes.sync(d.regions, (s) => this.shaper.apply(this.washes.canvas, { ...s, rough: s.rough ?? 0.45 }, s.color))) {
+      this.softDirty = true;
       this.terrainDirty = true;
     }
-    if (this.regionRef !== d.regions) {
-      this.replayRegions(d.regions);
-      this.regionRef = d.regions;
-      this.softDirty = true;
-    }
+
+    // A stroke in progress is shown on a copy of the layer, finished the way it will look when released.
     const live = o.live ?? null;
+    const sig = live ? `${live.kind}|${live.stroke.pts.length}` : "";
+    let landSrc = this.land.canvas;
+    let washSrc = this.washes.canvas;
     if (live) {
-      if (this.liveStroke !== live.stroke) {
-        this.liveStroke = live.stroke;
-        this.liveDone = 0;
-      }
-      const count = live.stroke.pts.length / 2;
-      if (count > this.liveDone) {
-        const layer = live.kind === "land" ? this.mask : this.regions;
-        paintStroke(layer.getContext("2d")!, live.stroke, "color" in live.stroke ? live.stroke.color : "#000", this.liveDone, live.kind === "land" && d.rugged, d.seed);
-        this.liveDone = count;
+      const target = this.preview.getContext("2d")!;
+      const source = live.kind === "land" ? this.land.canvas : this.washes.canvas;
+      if (sig !== this.liveSig) {
+        target.clearRect(0, 0, this.w, this.h);
+        target.drawImage(source, 0, 0);
+        if (live.kind === "land") this.shaper.apply(this.preview, live.stroke);
+        else this.shaper.apply(this.preview, { ...live.stroke, rough: live.stroke.rough ?? 0.45 }, (live.stroke as RegionStroke).color);
         if (live.kind === "land") this.terrainDirty = true;
         else this.softDirty = true;
       }
-    } else {
-      this.liveStroke = null;
+      if (live.kind === "land") landSrc = this.preview;
+      else washSrc = this.preview;
+    } else if (this.liveSig) {
+      this.terrainDirty = this.softDirty = true;
+    }
+    this.liveSig = sig;
+
+    const styleKey = `${d.theme}|${d.style.shallows}|${d.style.outline}|${d.style.ripples}|${d.style.grain}|${d.style.regionsOnLand}`;
+    if (styleKey !== this.styleKey) {
+      this.styleKey = styleKey;
+      this.terrainDirty = this.softDirty = true;
     }
 
-    if (this.terrainDirty || (!draft && !this.terrainFull)) this.buildTerrain(theme, d.land.some((s) => !s.erase) || live?.kind === "land", draft);
+    const hasLand = d.land.some((s) => (s.mode ?? "raise") !== "lower") || live?.kind === "land";
+    if (this.terrainDirty || (!draft && !this.terrainFull)) {
+      this.buildTerrain(theme, d.style, landSrc, hasLand, draft);
+      this.softDirty = true;
+    }
     if (this.softDirty || (!draft && !this.softFull)) {
       const c = this.soft.getContext("2d")!;
       c.clearRect(0, 0, this.w, this.h);
       if (!draft) c.filter = `blur(${3 * this.scale}px)`;
-      c.drawImage(this.regions, 0, 0);
+      c.drawImage(washSrc, 0, 0);
       c.filter = "none";
+      if (d.style.regionsOnLand) {
+        // Colour stays on the land, the way a map's regions do.
+        const k = this.clipped.getContext("2d")!;
+        k.clearRect(0, 0, this.w, this.h);
+        k.drawImage(this.soft, 0, 0);
+        k.globalCompositeOperation = "destination-in";
+        k.drawImage(landSrc, 0, 0);
+        k.globalCompositeOperation = "source-over";
+      }
       this.softDirty = false;
       this.softFull = !draft;
     }
@@ -553,16 +578,18 @@ export class MapPainter {
     ctx.clearRect(0, 0, this.w, this.h);
     ctx.drawImage(this.terrain, 0, 0);
     if (!hidden.has("regions")) {
-      ctx.globalAlpha = 0.36;
-      ctx.drawImage(this.soft, 0, 0);
+      ctx.globalAlpha = 0.4;
+      ctx.drawImage(d.style.regionsOnLand ? this.clipped : this.soft, 0, 0);
       ctx.globalAlpha = 1;
     }
+    if (d.style.grid !== "none") drawGrid(ctx, d, theme, this.scale);
     const picked = o.selection;
     if (!hidden.has("paths")) for (const p of d.paths) drawPath(ctx, p, theme, picked?.type === "path" && picked.id === p.id);
     if (!hidden.has("symbols")) {
-      for (const sym of [...d.symbols].sort((p, q) => p.y - q.y)) drawSymbol(ctx, sym.kind, sym.x, sym.y, sym.size, theme);
+      for (const sym of [...d.symbols].sort((p, q) => p.y - q.y)) drawSymbol(ctx, sym.kind, sym.x, sym.y, sym.size, theme, hashId(sym.id));
     }
     if (!hidden.has("labels")) for (const l of d.labels) drawLabel(ctx, l, theme);
+    if (d.style.frame) drawFrame(ctx, d, theme, this.scale);
 
     if (picked && picked.type !== "path") {
       ctx.save();
@@ -571,7 +598,7 @@ export class MapPainter {
       ctx.setLineDash([7, 5]);
       if (picked.type === "symbol") {
         const sym = d.symbols.find((x) => x.id === picked.id);
-        if (sym) ctx.strokeRect(sym.x - sym.size * 0.55, sym.y - sym.size * 1.02, sym.size * 1.1, sym.size * 1.14);
+        if (sym) ctx.strokeRect(sym.x + SYMBOL_BOX.left * sym.size, sym.y + SYMBOL_BOX.top * sym.size, (SYMBOL_BOX.right - SYMBOL_BOX.left) * sym.size, (SYMBOL_BOX.bottom - SYMBOL_BOX.top) * sym.size);
       } else {
         const l = d.labels.find((x) => x.id === picked.id);
         if (l) {

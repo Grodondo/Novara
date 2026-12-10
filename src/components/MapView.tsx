@@ -52,8 +52,12 @@ export function MapView({ path }: { path: string }) {
   dataRef.current = data;
   const imageUrl = useImageUrl(data.image && !data.drawing ? joinPath(parentOf(path), data.image) : undefined);
   const [size, setSize] = useState<{ w: number; h: number } | null>(() => (data.drawing ? { w: data.drawing.width, h: data.drawing.height } : null));
-  // A map that was just created (nothing drawn yet) opens ready to draw; otherwise it opens for looking and pins.
-  const [mode, setMode] = useState<"pins" | "draw">(() => (data.drawing && !data.drawing.land.length && !data.pins.length ? "draw" : "pins"));
+  // A map that was just created (nothing but the generated land, if any) opens ready to draw; otherwise it opens for looking and pins.
+  const [mode, setMode] = useState<"pins" | "draw">(() => {
+    const d = data.drawing;
+    const fresh = d && !data.pins.length && d.land.every((s) => s.fill) && !d.regions.length && !d.paths.length && !d.symbols.length && !d.labels.length;
+    return fresh ? "draw" : "pins";
+  });
   const [view, setView] = useState({ x: 0, y: 0, k: 1 });
   const viewRef = useRef(view);
   viewRef.current = view;
@@ -116,7 +120,7 @@ export function MapView({ path }: { path: string }) {
       change((d) => ({ ...d, drawing }));
       pngPending.current = drawing;
       window.clearTimeout(pngTimer.current);
-      pngTimer.current = window.setTimeout(() => void writePngRef.current(), 2500);
+      pngTimer.current = window.setTimeout(() => void writePngRef.current(), 5000);
     },
     mode === "draw",
   );

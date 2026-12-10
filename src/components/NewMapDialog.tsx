@@ -2,6 +2,7 @@ import { ImagePlus, Pencil } from "lucide-react";
 import { useState } from "react";
 import { pickImage } from "../lib/api";
 import { MAP_SIZES, MAP_THEMES, type MapSizeId, type MapThemeId } from "../lib/mapDraw";
+import { LAND_PRESETS, type LandPreset } from "../lib/mapGenerate";
 import { useStore } from "../lib/store";
 import { Modal } from "./Modal";
 
@@ -12,6 +13,7 @@ export function NewMapDialog({ folder }: { folder: string }) {
   const [title, setTitle] = useState("");
   const [size, setSize] = useState<MapSizeId>("medium");
   const [theme, setTheme] = useState<MapThemeId>("parchment");
+  const [land, setLand] = useState<LandPreset | "blank">("continent");
   const close = () => openDialog(null);
 
   return (
@@ -35,7 +37,7 @@ export function NewMapDialog({ folder }: { folder: string }) {
           onSubmit={(e) => {
             e.preventDefault();
             close();
-            void createDrawnMap(folder, { title: title.trim() || "Map", size, theme });
+            void createDrawnMap(folder, { title: title.trim() || "Map", size, theme, land: land === "blank" ? undefined : land });
           }}
         >
           <label className="field">
@@ -52,6 +54,19 @@ export function NewMapDialog({ folder }: { folder: string }) {
               ))}
             </select>
           </label>
+          <div className="field">
+            <span>Start with</span>
+            <div className="md-chips wide">
+              <button type="button" className={land === "blank" ? "on" : ""} onClick={() => setLand("blank")}>
+                Empty sea
+              </button>
+              {LAND_PRESETS.map((p) => (
+                <button type="button" key={p.id} className={land === p.id ? "on" : ""} onClick={() => setLand(p.id)} title={p.hint}>
+                  {p.label}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="field">
             <span>Style (you can change it any time)</span>
             <div className="md-themes wide">
