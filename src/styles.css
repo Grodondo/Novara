@@ -3932,34 +3932,100 @@ select {
 }
 
 /* ---------- Find, history, import, characters in scenes ---------- */
-.find-fields {
+.find {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 6px 4px 4px;
+}
+.find-bar {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: 10px;
 }
-.find-options {
+.find-field {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
+  gap: 8px;
+  padding: 0 8px 0 12px;
+  background: var(--page);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--muted);
 }
-.find-options .primary {
+.find-field:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.find-field input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 0;
+  border: none;
+  background: transparent;
+  outline: none;
+  box-shadow: none;
+  color: var(--ink);
+}
+.find-toggles {
+  display: inline-flex;
+  gap: 2px;
+}
+.find-toggle {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+}
+.find-toggle:hover {
+  background: var(--hover);
+}
+.find-toggle.on {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.find-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.find-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.find-summary {
   margin-left: auto;
+  color: var(--muted);
 }
 .find-done {
   margin: 0;
-  color: var(--accent);
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--ink);
 }
 .find-results {
   list-style: none;
   margin: 0;
   padding: 0;
-  max-height: 46vh;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 48vh;
   overflow-y: auto;
 }
-.find-results li {
-  padding: 8px 0;
-  border-top: 1px solid var(--line);
+.find-card {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
 }
 .find-page {
   display: flex;
@@ -3967,16 +4033,53 @@ select {
   justify-content: space-between;
   gap: 10px;
 }
+.find-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font-weight: 600;
+  color: var(--ink);
+}
+.find-open:hover {
+  color: var(--accent);
+}
+.find-replace-one {
+  padding: 3px 10px;
+  font-size: 12.5px;
+}
 .find-excerpt {
-  margin: 4px 0 0 20px;
-  font-size: 13px;
+  margin: 6px 0 0;
+  font-family: var(--book);
+  font-size: 14px;
+  line-height: 1.45;
   color: var(--ink-2);
 }
 .find-excerpt mark {
-  background: var(--accent-soft);
+  background: color-mix(in srgb, #d68b1f 28%, transparent);
   color: var(--ink);
   border-radius: 3px;
   padding: 0 2px;
+}
+.find-excerpt ins {
+  text-decoration: none;
+  margin-left: 3px;
+  padding: 0 3px;
+  border-radius: 3px;
+  background: color-mix(in srgb, #2f9e6b 24%, transparent);
+  color: var(--ink);
+}
+.find-excerpt mark + ins {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #2f9e6b 40%, transparent);
+}
+.history-auto {
+  display: flex;
+  gap: 6px;
+  margin-top: 12px;
+  font-size: 12.5px;
+  color: var(--ink-2);
 }
 .history {
   display: grid;

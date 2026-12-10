@@ -1,12 +1,20 @@
-import { FileText, Replace } from "lucide-react";
-import { useMemo, useState } from "react";
+import { CaseSensitive, FileText, Replace, Search, WholeWord } from "lucide-react";
+import { useMemo, useState, type ReactNode } from "react";
 import { findInDocs, replaceInHtml } from "../lib/findReplace";
+import { takeSnapshot } from "../lib/history";
 import { useStore } from "../lib/store";
 import { findNode } from "../lib/tree";
-import { takeSnapshot } from "../lib/history";
 import { Modal } from "./Modal";
 
-/** Search and replace across the whole book: every page, with the words matched shown in context. */
+function Toggle({ on, onChange, label, children }: { on: boolean; onChange: (v: boolean) => void; label: string; children: ReactNode }) {
+  return (
+    <button type="button" className={`find-toggle${on ? " on" : ""}`} onClick={() => onChange(!on)} title={label} aria-label={label} aria-pressed={on}>
+      {children}
+    </button>
+  );
+}
+
+/** Find and replace across the whole book: every page, with each match shown in context. */
 export function FindDialog() {
   const docs = useStore((s) => s.docs);
   const tree = useStore((s) => s.tree);
@@ -16,6 +24,7 @@ export function FindDialog() {
   const [matchCase, setMatchCase] = useState(false);
   const [wholeWord, setWholeWord] = useState(false);
   const [manuscriptOnly, setManuscriptOnly] = useState(false);
+  const [snapshotFirst, setSnapshotFirst] = useState(false);
   const [done, setDone] = useState<string | null>(null);
 
   const options = { query, matchCase, wholeWord };
@@ -34,49 +43,68 @@ export function FindDialog() {
       }
     }
     if (!count) return;
-    // A copy of the pages as they were goes into the version history first, so a replace can always be undone.
     const root = useStore.getState().root;
-    if (root) await takeSnapshot(root, docs, `Before replacing “${query}”`, false).catch(() => undefined);
+    if (snapshotFirst && root) await takeSnapshot(root, docs, `Before replacing “${query}”`, false).catch(() => undefined);
     replaceTexts(changes);
-    setDone(`Replaced ${count} ${count === 1 ? "match" : "matches"} in ${Object.keys(changes).length} ${Object.keys(changes).length === 1 ? "page" : "pages"}. The earlier text is in Version history.`);
+    const pages = Object.keys(changes).length;
+    setDone(`Replaced ${count.toLocaleString()} ${count === 1 ? "match" : "matches"} in ${pages} ${pages === 1 ? "page" : "pages"}.`);
   };
 
   return (
-    <Modal title="Find and replace in the book" onClose={() => openDialog(null)} wide>
-      <div className="form-grid find-grid">
-        <div className="find-fields">
-          <input autoFocus value={query} onChange={(e) => { setQuery(e.target.value); setDone(null); }} placeholder="Find…" aria-label="Find" />
-          <input value={replacement} onChange={(e) => setReplacement(e.target.value)} placeholder="Replace with…" aria-label="Replace with" />
+    <Modal title="Find and replace" onClose={() => openDialog(null)} wide>
+      <div className="find">
+        <div className="find-bar">
+          <label className="find-field">
+            <Search size={16} />
+            <input autoFocus value={query} onChange={(e) => { setQuery(e.target.value); setDone(null); }} placeholder="Find" aria-label="Find" />
+            <span className="find-toggles">
+              <Toggle on={matchCase} onChange={setMatchCase} label="Match case">
+                <CaseSensitive size={17} />
+              </Toggle>
+              <Toggle on={wholeWord} onChange={setWholeWord} label="Whole words only">
+                <WholeWord size={17} />
+              </Toggle>
+            </span>
+          </label>
+          <label className="find-field">
+            <Replace size={16} />
+            <input value={replacement} onChange={(e) => setReplacement(e.target.value)} placeholder="Replace with" aria-label="Replace with" />
+          </label>
         </div>
-        <div className="find-options">
-          <label>
-            <input type="checkbox" checked={matchCase} onChange={(e) => setMatchCase(e.target.checked)} /> Match case
-          </label>
-          <label>
-            <input type="checkbox" checked={wholeWord} onChange={(e) => setWholeWord(e.target.checked)} /> Whole words
-          </label>
-          <label>
+
+        <div className="find-bar-row">
+          <label className="find-check">
             <input type="checkbox" checked={manuscriptOnly} onChange={(e) => setManuscriptOnly(e.target.checked)} /> Manuscript only
           </label>
+          <label className="find-check" title="Keeps a copy of the book in Version history before changing it">
+            <input type="checkbox" checked={snapshotFirst} onChange={(e) => setSnapshotFirst(e.target.checked)} /> Take a snapshot first
+          </label>
+          <span className="find-summary">{query ? (total ? `${total.toLocaleString()} ${total === 1 ? "match" : "matches"} in ${hits.length} ${hits.length === 1 ? "page" : "pages"}` : "No matches") : "Type to search every page"}</span>
           <button className="primary" disabled={!total} onClick={() => void replacePages(hits.map((h) => h.path))}>
-            <Replace size={15} /> Replace all ({total})
+            Replace all
           </button>
         </div>
+
         {done && <p className="find-done">{done}</p>}
-        {query && !total && !done && <p className="muted">No matches.</p>}
+
         <ul className="find-results">
           {hits.map((h) => (
-            <li key={h.path}>
+            <li key={h.path} className="find-card">
               <div className="find-page">
-                <button className="link-button" onClick={() => { openDialog(null); open(h.path); }} title="Open this page">
-                  <FileText size={14} /> {titleOf(h.path)} <span className="lp-count">{h.count}</span>
+                <button className="find-open" onClick={() => { openDialog(null); open(h.path); }} title="Open this page">
+                  <FileText size={15} />
+                  <span>{titleOf(h.path)}</span>
+                  <span className="lp-count">{h.count}</span>
                 </button>
-                <button onClick={() => void replacePages([h.path])}>Replace here</button>
+                <button className="find-replace-one" onClick={() => void replacePages([h.path])}>
+                  Replace here
+                </button>
               </div>
               {h.excerpts.map((x, i) => (
                 <p key={i} className="find-excerpt">
                   …{x.before}
                   <mark>{x.match}</mark>
+                  {replacement && <ins>{replacement}</ins>}
                   {x.after}…
                 </p>
               ))}

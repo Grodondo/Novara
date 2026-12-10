@@ -23,7 +23,7 @@ const SHORTCUTS: [string, [string, string][]][] = [
       ["Clear formatting (back to default text)", "Ctrl+\\"],
       ["Open any note, scene or character", "Ctrl+O"],
       ["Book overview: everything on one canvas", "Ctrl+Shift+O"],
-      ["Find and replace in the whole book", "Ctrl+Shift+F"],
+      ["Find and replace", "Ctrl+Shift+F"],
       ["Link to another note or character", "Type [["],
       ["Rename the selected item", "F2"],
       ["Delete the selected item", "Delete"],

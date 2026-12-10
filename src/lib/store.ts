@@ -252,7 +252,7 @@ export const useStore = create<State>((set, get) => {
     // A safety copy of the writing, at most twice a day, so there is always something to go back to.
     void (async () => {
       const snapshots = await listSnapshots(root);
-      if (Object.keys(loaded.docs).length && (!snapshots.length || Date.now() - snapshots[0].createdAt > AUTO_EVERY_MS)) await takeSnapshot(root, loaded.docs, "Automatic copy", true);
+      if (loaded.meta.history?.auto && Object.keys(loaded.docs).length && (!snapshots.length || Date.now() - snapshots[0].createdAt > AUTO_EVERY_MS)) await takeSnapshot(root, loaded.docs, "Automatic copy", true);
     })().catch(() => undefined);
   };
 

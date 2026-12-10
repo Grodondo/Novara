@@ -66,6 +66,8 @@ export interface ProjectMeta {
   copyright?: string;
   dedication?: string;
   cover?: BookCoverSettings;
+  /** Snapshots are only taken when asked for, unless the writer turns this on. */
+  history?: { auto?: boolean };
   textStyle?: Partial<TextStyleSettings>;
   view?: Partial<ViewSettings>;
   writing?: Partial<WritingSettings>;

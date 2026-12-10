@@ -73,7 +73,7 @@ function buildMenus(): { label: string; items: MenuEntry[] }[] {
       items: [
         { label: "Undo", shortcut: "Ctrl+Z", disabled: !has, onSelect: run(() => chain().undo().run()) },
         { label: "Redo", shortcut: "Ctrl+Y", disabled: !has, onSelect: run(() => chain().redo().run()) },
-        { label: "Find and replace in the book…", shortcut: "Ctrl+Shift+F", separatorBefore: true, onSelect: () => s.openDialog({ kind: "find" }) },
+        { label: "Find and replace…", shortcut: "Ctrl+Shift+F", separatorBefore: true, onSelect: () => s.openDialog({ kind: "find" }) },
         { label: "Select all", shortcut: "Ctrl+A", separatorBefore: true, disabled: !has, onSelect: run(() => chain().selectAll().run()) },
         { label: "Clear formatting", shortcut: "Ctrl+\\", disabled: !has, onSelect: run(() => clearFormatting(editor!)) },
       ],

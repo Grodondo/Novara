@@ -10,9 +10,10 @@ const when = (t: number) => new Date(t).toLocaleString(navigator.language, { dat
 /** Snapshots of the whole book: take one, look at what changed since, and bring back a page or everything. */
 export function HistoryDialog() {
   const root = useStore((s) => s.root);
+  const auto = useStore((s) => Boolean(s.meta?.history?.auto));
   const docs = useStore((s) => s.docs);
   const tree = useStore((s) => s.tree);
-  const { openDialog, restorePages } = useStore.getState();
+  const { openDialog, restorePages, updateMeta } = useStore.getState();
   const [list, setList] = useState<SnapshotInfo[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [pages, setPages] = useState<Record<string, string> | null>(null);
@@ -49,8 +50,8 @@ export function HistoryDialog() {
   const restore = (paths: string[]) =>
     run(async () => {
       if (!root || !pages) return;
-      // Going back is itself undoable: today's text is kept first.
-      await takeSnapshot(root, docs, `Before going back to ${current?.name ?? "a copy"}`, false);
+      // With automatic copies on, going back is itself undoable: today's text is kept first.
+      if (auto) await takeSnapshot(root, docs, `Before going back to ${current?.name ?? "a copy"}`, true);
       await restorePages(Object.fromEntries(paths.map((p) => [p, pages[p]])));
       await refresh();
     });
@@ -88,8 +89,11 @@ export function HistoryDialog() {
                 </button>
               </li>
             ))}
-            {!list.length && <li className="muted small">No snapshots yet. A copy is taken automatically twice a day, and before every replace or restore.</li>}
+            {!list.length && <li className="muted small">No snapshots yet. Press “Take snapshot” whenever you want a copy to come back to.</li>}
           </ul>
+          <label className="history-auto" title="Off by default: snapshots are only taken when you press the button">
+            <input type="checkbox" checked={auto} onChange={(e) => updateMeta({ history: { auto: e.target.checked } })} /> Also take one automatically (twice a day, and before restoring)
+          </label>
         </aside>
 
         <section className="history-detail">

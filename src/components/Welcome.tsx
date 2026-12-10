@@ -1,6 +1,6 @@
-import { FolderOpen, Plus, Settings, X } from "lucide-react";
+import { FileUp, FolderOpen, Plus, Settings, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import { pickFolder } from "../lib/api";
+import { pickFolder, pickImportFile } from "../lib/api";
 import { LANGUAGES, systemLanguageCode } from "../lib/languages";
 import { coverColor, folderTitle, forgetBook, loadLibrary, relativeTime, type LibraryBook } from "../lib/library";
 import { useStore } from "../lib/store";
@@ -111,6 +111,21 @@ export function Welcome() {
       const parent = await pickFolder("Choose where to create the book");
       if (parent) await createBook(parent, title, author, language);
     });
+  /** A new book made from a Word, Markdown, text or HTML file: pick the file, then where the book goes. */
+  const importBook = () =>
+    run(async () => {
+      const source = await pickImportFile();
+      if (!source) return;
+      const parent = await pickFolder("Choose where to create the book");
+      if (!parent) return;
+      const title = (source.split(/[\\/]/).pop() ?? "Imported book").replace(/\.[^.]+$/, "");
+      const store = useStore.getState();
+      await createBook(parent, title, "", systemLanguageCode());
+      await store.importFile(source, true);
+      // The starter chapter is only worth keeping if the writer has typed in it.
+      const starter = "Manuscript/Chapter 1/Scene 1.html";
+      if (!(useStore.getState().docs[starter] ?? "").trim()) await useStore.getState().discardFile("Manuscript/Chapter 1");
+    });
   const openFolder = () =>
     run(async () => {
       const folder = await pickFolder("Open a book folder (.book)");
@@ -132,6 +147,9 @@ export function Welcome() {
           <div className="welcome-open">
             <h2>Already have one?</h2>
             <div className="welcome-row">
+              <button disabled={busy} onClick={() => void importBook()}>
+                <FileUp size={15} /> Import a Word or Markdown file…
+              </button>
               <button disabled={busy} onClick={() => void openFolder()}>
                 <FolderOpen size={15} /> Open a book folder…
               </button>
@@ -177,6 +195,9 @@ export function Welcome() {
             {books.length > 6 && <input type="search" className="library-search" placeholder="Find a book…" value={filter} onChange={(e) => setFilter(e.target.value)} />}
             <button className="primary" disabled={busy} onClick={() => setCreating(!creating)}>
               <Plus size={15} /> New book
+            </button>
+            <button disabled={busy} onClick={() => void importBook()} title="Start a book from a Word, Markdown, text or HTML file">
+              <FileUp size={15} /> Import…
             </button>
             <button disabled={busy} onClick={() => void openFolder()}>
               <FolderOpen size={15} /> Open a folder…
