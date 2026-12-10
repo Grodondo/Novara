@@ -38,6 +38,8 @@ export interface LandStroke {
   /** How ragged the new edge is: 0 is a clean curve, 1 is a natural coast, up to 2 for fjords and islets. */
   rough?: number;
   fill?: boolean;
+  /** Softens the edge into a gradient (0 to 1), so overlapping colours blend into each other. */
+  feather?: number;
   /** x0, y0, x1, y1, … in map pixels. */
   pts: number[];
 }
@@ -202,9 +204,15 @@ export interface Drawing {
 
 /** Ready-made colours for the climate brush. */
 export const CLIMATES: { id: string; label: string; color: string }[] = [
-  { id: "arid", label: "Arid", color: "#d9a85b" },
+  { id: "desert", label: "Desert", color: "#e3c07a" },
+  { id: "arid", label: "Arid", color: "#d09a52" },
+  { id: "savanna", label: "Savanna", color: "#b9b25a" },
   { id: "green", label: "Green", color: "#6fae4f" },
+  { id: "forest", label: "Forest", color: "#3f8a4a" },
+  { id: "jungle", label: "Jungle", color: "#2a7a55" },
+  { id: "tundra", label: "Tundra", color: "#a9bfb0" },
   { id: "cold", label: "Cold", color: "#cfe3ee" },
+  { id: "snow", label: "Snow", color: "#ffffff" },
 ];
 
 export const MAP_SIZES = {
@@ -250,6 +258,7 @@ function parseStroke(s: Record<string, unknown>): LandStroke {
     ...(mode !== "raise" ? { mode } : {}),
     ...(typeof s.rough === "number" ? { rough: clamp(s.rough, 0, 2) } : {}),
     ...(s.fill ? { fill: true } : {}),
+    ...(typeof s.feather === "number" && s.feather > 0 ? { feather: clamp(s.feather, 0, 1) } : {}),
     pts: points(s.pts),
   };
 }

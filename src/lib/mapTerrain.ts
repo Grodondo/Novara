@@ -127,6 +127,11 @@ export class TerrainShaper {
     this.seed = seed;
   }
 
+  /** Makes the noise ahead of time, so the first stroke doesn't have to wait for it. */
+  warm() {
+    this.noiseField();
+  }
+
   private noiseField(): NoiseField {
     const key = `${this.seed}|${this.width}x${this.height}`;
     if (!this.noise || this.noiseKey !== key) {
@@ -148,7 +153,7 @@ export class TerrainShaper {
       minY = Math.min(minY, s.pts[i + 1]);
       maxY = Math.max(maxY, s.pts[i + 1]);
     }
-    const pad = Math.ceil((s.fill ? 46 * this.scale : s.r * 1.9) + 18 * this.scale);
+    const pad = Math.ceil((s.fill ? 46 * this.scale : s.r * (1.9 + (s.feather ?? 0) * 1.2)) + 18 * this.scale);
     const x0 = Math.max(0, Math.floor(minX - pad));
     const y0 = Math.max(0, Math.floor(minY - pad));
     const x1 = Math.min(this.width, Math.ceil(maxX + pad));
@@ -229,7 +234,10 @@ export class TerrainShaper {
     const out = img.data;
     const [cr, cg, cb] = color ? parseColor(color) : [255, 255, 255];
     if (rough > 0) {
-      const sigma = s.fill ? 13 * sc * (0.6 + rough * 0.4) : Math.max(2.5 * sc, s.r * 0.3);
+      const feather = s.feather ?? 0;
+      const sigma = (s.fill ? 13 * sc * (0.6 + rough * 0.4) : Math.max(2.5 * sc, s.r * 0.3)) * (1 + feather * 1.4);
+      const lo = 0.485 - 0.45 * feather;
+      const hi = 0.515 + 0.45 * feather;
       this.blurInto(sigma, this.plain, 0, 0, w, h);
       const field = this.soft.getContext("2d")!.getImageData(0, 0, w, h).data;
       const noise = this.noiseField().data;
@@ -243,7 +251,7 @@ export class TerrainShaper {
           // Noise only matters near the edge: deep inside it would punch lakes, far outside it would sprinkle dots.
           const near = Math.sqrt(4 * a * (1 - a));
           const f = a + (noise[nrow + x] / 255 - 0.5) * gain * near;
-          const t = smooth(0.485, 0.515, f);
+          const t = smooth(lo, hi, f);
           if (t <= 0) continue;
           out[i] = cr;
           out[i + 1] = cg;

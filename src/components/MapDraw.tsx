@@ -112,13 +112,28 @@ export function useDrawEditor(drawing: Drawing | undefined, commit: (d: Drawing)
     (el: HTMLCanvasElement | null) => {
       canvasEl.current = el;
       painter.current = el ? new MapPainter(el) : null;
-      if (el) paint(false);
+      if (el) {
+        paint(false);
+        window.setTimeout(() => painter.current?.warm(), 150);
+      }
     },
     [paint],
   );
 
-  useEffect(() => paint(false), [drawing, hidden, selection, paint]);
-  useEffect(() => () => cancelAnimationFrame(frame.current), []);
+  // After a change, show the quick version at once and the full-quality one a moment later, unless the next stroke starts first.
+  const fullTimer = useRef(0);
+  useEffect(() => {
+    window.clearTimeout(fullTimer.current);
+    paint(true);
+    fullTimer.current = window.setTimeout(() => paint(false), 350);
+  }, [drawing, hidden, selection, paint]);
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(frame.current);
+      window.clearTimeout(fullTimer.current);
+    },
+    [],
+  );
 
   /** Saves a change as one undoable step. Steps with the same key close together (dragging a slider, typing) count as one. */
   const apply = useCallback(
@@ -236,6 +251,7 @@ export function useDrawEditor(drawing: Drawing | undefined, commit: (d: Drawing)
   const onPointerDown = (e: ReactPointerEvent) => {
     const d = drawingRef.current;
     if (!active || !d || e.button !== 0) return;
+    window.clearTimeout(fullTimer.current);
     const start = locate(e);
 
     if (tool === "select") {
@@ -269,7 +285,13 @@ export function useDrawEditor(drawing: Drawing | undefined, commit: (d: Drawing)
       const painting = landTool === "raise" || landTool === "lower" || landTool === "smooth";
       const mode: LandMode = painting ? landTool : erase ? "lower" : "raise";
       const kind = painting ? "land" : landTool === "altitude" ? "relief" : "region";
-      const base = { r, ...(mode !== "raise" ? { mode } : {}), ...(landTool === "raise" || landTool === "lower" ? { rough } : {}), pts: [start.x, start.y] };
+      const base = {
+        r,
+        ...(mode !== "raise" ? { mode } : {}),
+        ...(landTool === "raise" || landTool === "lower" ? { rough } : {}),
+        ...(landTool === "climate" ? { rough: 0.8, feather: 1 } : landTool === "zone" ? { feather: 0.2 } : {}),
+        pts: [start.x, start.y],
+      };
       const stroke: LandStroke | RegionStroke = kind === "region" ? { ...base, color: landTool === "climate" ? climateColor : regionColor } : base;
       live.current = { kind, stroke };
       schedule(true);
@@ -642,6 +664,7 @@ export function DrawPanel({ editor }: { editor: DrawEditor }) {
                   {REGION_COLORS.map((c) => (
                     <button key={c} className={`cv-swatch${editor.regionColor === c ? " on" : ""}`} style={{ background: c }} onClick={() => editor.setRegionColor(c)} aria-label={`Colour ${c}`} title="Zone colour" />
                   ))}
+                  <input type="color" className="md-color" value={editor.regionColor} onChange={(e) => editor.setRegionColor(e.target.value)} title="Any colour" aria-label="Any colour" />
                 </div>
               )}
               {editor.landTool === "climate" && (
@@ -649,6 +672,7 @@ export function DrawPanel({ editor }: { editor: DrawEditor }) {
                   {CLIMATES.map((c) => (
                     <button key={c.id} className={`cv-swatch${editor.climateColor === c.color ? " on" : ""}`} style={{ background: c.color }} onClick={() => editor.setClimateColor(c.color)} aria-label={c.label} title={c.label} />
                   ))}
+                  <input type="color" className="md-color" value={editor.climateColor} onChange={(e) => editor.setClimateColor(e.target.value)} title="Any colour" aria-label="Any colour" />
                 </div>
               )}
               {colorTool && (

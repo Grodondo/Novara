@@ -430,35 +430,45 @@ export class MapPainter {
     }
   }
 
-  /** Altitude as relief: raised ground gets a light edge towards the sun, a shadow away from it and a slightly darker tone. */
-  private buildRelief(theme: MapTheme, relief: HTMLCanvasElement, land: HTMLCanvasElement) {
+  /** Altitude: wherever ground has been raised, mountains rise out of it, bigger where it is higher, over a slightly darker tone. */
+  private buildRelief(theme: MapTheme, relief: HTMLCanvasElement, land: HTMLCanvasElement, seed: number) {
     const { w, h, scale: s } = this;
     const shade = this.reliefShade.getContext("2d")!;
     shade.clearRect(0, 0, w, h);
     const a = this.scratchA.getContext("2d")!;
-    const b = this.scratchB.getContext("2d")!;
     a.clearRect(0, 0, w, h);
-    a.filter = `blur(${8 * s}px)`;
+    a.filter = `blur(${12 * s}px)`;
     a.drawImage(relief, 0, 0);
     a.filter = "none";
-    const strip = (color: string, dx: number, dy: number, opacity: number, times: number) => {
-      b.clearRect(0, 0, w, h);
-      b.drawImage(this.scratchA, dx * s, dy * s);
-      this.tint(this.scratchB, color);
-      b.globalCompositeOperation = "destination-out";
-      b.drawImage(this.scratchA, 0, 0);
-      b.globalCompositeOperation = "source-over";
-      shade.globalAlpha = opacity;
-      for (let i = 0; i < times; i++) shade.drawImage(this.scratchB, 0, 0);
-    };
-    strip(theme.ink, 6, 7, 0.8, 3);
-    strip("#ffffff", -5, -6, 0.8, 2);
+    const field = a.getImageData(0, 0, w, h).data;
+
+    // A tone under the range, so raised ground reads even between peaks.
+    const b = this.scratchB.getContext("2d")!;
     b.clearRect(0, 0, w, h);
     b.drawImage(this.scratchA, 0, 0);
-    this.tint(this.scratchB, theme.ink);
-    shade.globalAlpha = 0.3;
+    this.tint(this.scratchB, theme.outline);
+    shade.globalAlpha = 0.2;
     shade.drawImage(this.scratchB, 0, 0);
     shade.globalAlpha = 1;
+
+    const random = seededRandom(seed * 13 + 3);
+    const cell = 40 * s;
+    const peaks: { x: number; y: number; size: number; variant: number }[] = [];
+    for (let gy = 0; gy * cell < h; gy++) {
+      for (let gx = 0; gx * cell < w; gx++) {
+        const x = (gx + 0.15 + random() * 0.7) * cell;
+        const y = (gy + 0.15 + random() * 0.7) * cell;
+        const size = random();
+        const variant = Math.floor(random() * 6);
+        if (x >= w || y >= h) continue;
+        const height = field[((y | 0) * w + (x | 0)) * 4 + 3] / 255;
+        if (height < 0.32) continue;
+        peaks.push({ x, y, size: (44 + 60 * Math.min(1, height * 1.25)) * s * (0.85 + size * 0.3), variant });
+      }
+    }
+    peaks.sort((p, q) => p.y - q.y);
+    for (const p of peaks) drawSymbol(shade, "mountain", p.x, p.y + p.size * 0.3, p.size, theme, p.variant);
+
     shade.globalCompositeOperation = "destination-in";
     shade.drawImage(land, 0, 0);
     shade.globalCompositeOperation = "source-over";
@@ -541,6 +551,11 @@ export class MapPainter {
     }
   }
 
+  /** Builds the terrain noise in the background of the first frame. */
+  warm() {
+    this.shaper.warm();
+  }
+
   draw(d: Drawing, o: DrawOptions = {}) {
     this.resize(d.width, d.height);
     const theme = MAP_THEMES[d.theme];
@@ -602,7 +617,7 @@ export class MapPainter {
       this.softDirty = true;
     }
     if (!draft && (this.reliefDirty || !this.reliefFull)) {
-      this.buildRelief(theme, reliefSrc, landSrc);
+      this.buildRelief(theme, reliefSrc, landSrc, d.seed);
       this.reliefDirty = false;
       this.reliefFull = true;
     } else if (draft && this.terrainDirty) {
@@ -632,7 +647,7 @@ export class MapPainter {
     ctx.drawImage(this.terrain, 0, 0);
     if (!hidden.has("relief") && (d.heights.length || live?.kind === "relief")) ctx.drawImage(this.reliefShade, 0, 0);
     if (!hidden.has("regions")) {
-      ctx.globalAlpha = 0.4;
+      ctx.globalAlpha = 0.55;
       ctx.drawImage(d.style.regionsOnLand ? this.clipped : this.soft, 0, 0);
       ctx.globalAlpha = 1;
     }

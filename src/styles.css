@@ -3897,6 +3897,18 @@ select {
   background: var(--accent-soft);
   color: var(--accent);
 }
+.md-swatches {
+  flex-wrap: wrap;
+}
+.md-color {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
 .md-toggle {
   align-self: flex-start;
   display: inline-grid;

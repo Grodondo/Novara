@@ -86,8 +86,23 @@ export function MapView({ path }: { path: string }) {
     const next = fn(dataRef.current);
     dataRef.current = next;
     setData(next);
+    boardPending.current = false;
+    window.clearTimeout(boardTimer.current);
     setBoard(path, serialize(next));
   };
+
+  // Drawing changes are written to the book a moment after the last stroke, not on every one: serialising a big drawing
+  // and refreshing everything that watches the book is what made the next stroke stutter.
+  const boardTimer = useRef<number>();
+  const boardPending = useRef(false);
+  const flushBoard = () => {
+    window.clearTimeout(boardTimer.current);
+    if (!boardPending.current) return;
+    boardPending.current = false;
+    setBoard(path, serialize(dataRef.current));
+  };
+  const flushBoardRef = useRef(flushBoard);
+  flushBoardRef.current = flushBoard;
 
   // A drawn map keeps a picture of itself next to its file (for the gallery, exports and sharing), refreshed a moment after the last stroke.
   const root = useStore((s) => s.root);
@@ -110,6 +125,7 @@ export function MapView({ path }: { path: string }) {
   useEffect(
     () => () => {
       window.clearTimeout(pngTimer.current);
+      flushBoardRef.current();
       void writePngRef.current();
     },
     [],
@@ -117,10 +133,16 @@ export function MapView({ path }: { path: string }) {
   const editor = useDrawEditor(
     data.drawing,
     (drawing) => {
-      change((d) => ({ ...d, drawing }));
+      const next = { ...dataRef.current, drawing };
+      dataRef.current = next;
+      setData(next);
+      boardPending.current = true;
+      window.clearTimeout(boardTimer.current);
+      boardTimer.current = window.setTimeout(() => flushBoardRef.current(), 1200);
+      // The picture of the map is only for the gallery and sharing, so it waits until you have stopped for a while.
       pngPending.current = drawing;
       window.clearTimeout(pngTimer.current);
-      pngTimer.current = window.setTimeout(() => void writePngRef.current(), 5000);
+      pngTimer.current = window.setTimeout(() => void writePngRef.current(), 20000);
     },
     mode === "draw",
   );
