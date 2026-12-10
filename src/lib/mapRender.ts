@@ -239,7 +239,7 @@ export interface DrawOptions {
   /** While painting: skip the slow soft edges so the brush keeps up. */
   draft?: boolean;
   /** A land or region stroke being drawn right now; it is shown as it will look when finished. */
-  live?: { kind: "land" | "region"; stroke: LandStroke | RegionStroke } | null;
+  live?: { kind: "land" | "region" | "relief"; stroke: LandStroke | RegionStroke } | null;
 }
 
 /**
@@ -317,6 +317,10 @@ export class MapPainter {
   private shaper = new TerrainShaper();
   private land = new StrokeLayer<LandStroke>(makeCanvas(1, 1));
   private washes = new StrokeLayer<RegionStroke>(makeCanvas(1, 1));
+  private relief = new StrokeLayer<LandStroke>(makeCanvas(1, 1));
+  private reliefShade = makeCanvas(1, 1);
+  private reliefDirty = true;
+  private reliefFull = false;
   private preview = makeCanvas(1, 1);
   private bg = makeCanvas(1, 1);
   private terrain = makeCanvas(1, 1);
@@ -343,12 +347,14 @@ export class MapPainter {
     this.w = w;
     this.h = h;
     this.scale = Math.max(0.6, w / 2000);
-    for (const c of [this.canvas, this.preview, this.bg, this.terrain, this.soft, this.clipped, this.scratchA, this.scratchB]) {
+    for (const c of [this.canvas, this.preview, this.reliefShade, this.bg, this.terrain, this.soft, this.clipped, this.scratchA, this.scratchB]) {
       c.width = w;
       c.height = h;
     }
     this.land.resize(w, h);
     this.washes.resize(w, h);
+    this.relief.resize(w, h);
+    this.reliefDirty = true;
     this.bgKey = this.seedKey = "";
     this.terrainDirty = this.softDirty = true;
   }
@@ -422,6 +428,40 @@ export class MapPainter {
       b.putImageData(field, 0, 0);
       this.terrain.getContext("2d")!.drawImage(this.scratchB, 0, 0);
     }
+  }
+
+  /** Altitude as relief: raised ground gets a light edge towards the sun, a shadow away from it and a slightly darker tone. */
+  private buildRelief(theme: MapTheme, relief: HTMLCanvasElement, land: HTMLCanvasElement) {
+    const { w, h, scale: s } = this;
+    const shade = this.reliefShade.getContext("2d")!;
+    shade.clearRect(0, 0, w, h);
+    const a = this.scratchA.getContext("2d")!;
+    const b = this.scratchB.getContext("2d")!;
+    a.clearRect(0, 0, w, h);
+    a.filter = `blur(${8 * s}px)`;
+    a.drawImage(relief, 0, 0);
+    a.filter = "none";
+    const strip = (color: string, dx: number, dy: number, opacity: number, times: number) => {
+      b.clearRect(0, 0, w, h);
+      b.drawImage(this.scratchA, dx * s, dy * s);
+      this.tint(this.scratchB, color);
+      b.globalCompositeOperation = "destination-out";
+      b.drawImage(this.scratchA, 0, 0);
+      b.globalCompositeOperation = "source-over";
+      shade.globalAlpha = opacity;
+      for (let i = 0; i < times; i++) shade.drawImage(this.scratchB, 0, 0);
+    };
+    strip(theme.ink, 6, 7, 0.8, 3);
+    strip("#ffffff", -5, -6, 0.8, 2);
+    b.clearRect(0, 0, w, h);
+    b.drawImage(this.scratchA, 0, 0);
+    this.tint(this.scratchB, theme.ink);
+    shade.globalAlpha = 0.3;
+    shade.drawImage(this.scratchB, 0, 0);
+    shade.globalAlpha = 1;
+    shade.globalCompositeOperation = "destination-in";
+    shade.drawImage(land, 0, 0);
+    shade.globalCompositeOperation = "source-over";
   }
 
   private buildTerrain(theme: MapTheme, style: MapStyle, src: HTMLCanvasElement, hasLand: boolean, draft: boolean) {
@@ -512,10 +552,12 @@ export class MapPainter {
       this.seedKey = seedKey;
       this.land.resize(this.w, this.h);
       this.washes.resize(this.w, this.h);
+      this.relief.resize(this.w, this.h);
     }
     this.drawBackground(d, theme);
 
-    if (this.land.sync(d.land, (s) => this.shaper.apply(this.land.canvas, s))) this.terrainDirty = true;
+    if (this.land.sync(d.land, (s) => this.shaper.apply(this.land.canvas, s))) this.terrainDirty = this.reliefDirty = true;
+    if (this.relief.sync(d.heights, (s) => this.shaper.apply(this.relief.canvas, { ...s, rough: s.rough ?? 0.6 }))) this.reliefDirty = true;
     if (this.washes.sync(d.regions, (s) => this.shaper.apply(this.washes.canvas, { ...s, rough: s.rough ?? 0.45 }, s.color))) {
       this.softDirty = true;
       this.terrainDirty = true;
@@ -526,21 +568,25 @@ export class MapPainter {
     const sig = live ? `${live.kind}|${live.stroke.pts.length}` : "";
     let landSrc = this.land.canvas;
     let washSrc = this.washes.canvas;
+    let reliefSrc = this.relief.canvas;
     if (live) {
       const target = this.preview.getContext("2d")!;
-      const source = live.kind === "land" ? this.land.canvas : this.washes.canvas;
+      const source = live.kind === "land" ? this.land.canvas : live.kind === "relief" ? this.relief.canvas : this.washes.canvas;
       if (sig !== this.liveSig) {
         target.clearRect(0, 0, this.w, this.h);
         target.drawImage(source, 0, 0);
         if (live.kind === "land") this.shaper.apply(this.preview, live.stroke);
+        else if (live.kind === "relief") this.shaper.apply(this.preview, { ...live.stroke, rough: live.stroke.rough ?? 0.6 });
         else this.shaper.apply(this.preview, { ...live.stroke, rough: live.stroke.rough ?? 0.45 }, (live.stroke as RegionStroke).color);
-        if (live.kind === "land") this.terrainDirty = true;
+        if (live.kind === "land") this.terrainDirty = this.reliefDirty = true;
+        else if (live.kind === "relief") this.reliefDirty = true;
         else this.softDirty = true;
       }
       if (live.kind === "land") landSrc = this.preview;
+      else if (live.kind === "relief") reliefSrc = this.preview;
       else washSrc = this.preview;
     } else if (this.liveSig) {
-      this.terrainDirty = this.softDirty = true;
+      this.terrainDirty = this.softDirty = this.reliefDirty = true;
     }
     this.liveSig = sig;
 
@@ -554,6 +600,13 @@ export class MapPainter {
     if (this.terrainDirty || (!draft && !this.terrainFull)) {
       this.buildTerrain(theme, d.style, landSrc, hasLand, draft);
       this.softDirty = true;
+    }
+    if (!draft && (this.reliefDirty || !this.reliefFull)) {
+      this.buildRelief(theme, reliefSrc, landSrc);
+      this.reliefDirty = false;
+      this.reliefFull = true;
+    } else if (draft && this.terrainDirty) {
+      this.reliefFull = false;
     }
     if (this.softDirty || (!draft && !this.softFull)) {
       const c = this.soft.getContext("2d")!;
@@ -577,6 +630,7 @@ export class MapPainter {
     const ctx = this.ctx;
     ctx.clearRect(0, 0, this.w, this.h);
     ctx.drawImage(this.terrain, 0, 0);
+    if (!hidden.has("relief") && (d.heights.length || live?.kind === "relief")) ctx.drawImage(this.reliefShade, 0, 0);
     if (!hidden.has("regions")) {
       ctx.globalAlpha = 0.4;
       ctx.drawImage(d.style.regionsOnLand ? this.clipped : this.soft, 0, 0);

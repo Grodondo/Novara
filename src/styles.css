@@ -3568,7 +3568,7 @@ select {
   opacity: 0.55;
 }
 .map-view.drawing .map-controls {
-  right: 282px;
+  right: 258px;
   flex-direction: row;
   align-items: flex-start;
 }
@@ -3609,8 +3609,10 @@ select {
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  width: 58px;
-  padding: 7px 0 5px;
+  width: 40px;
+  height: 38px;
+  justify-content: center;
+  padding: 0;
   border: none;
   border-radius: 8px;
   background: transparent;
@@ -3630,7 +3632,7 @@ select {
   top: 12px;
   bottom: 14px;
   z-index: 6;
-  width: 256px;
+  width: 232px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -3870,6 +3872,51 @@ select {
 .newmap-choice button.on {
   border-color: var(--accent);
   box-shadow: 0 0 0 1px var(--accent);
+}
+
+.md-icons {
+  display: flex;
+  gap: 4px;
+}
+.md-icons button {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-2);
+}
+.md-icons button:hover {
+  background: var(--hover);
+}
+.md-icons button.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.md-toggle {
+  align-self: flex-start;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-2);
+}
+.md-toggle.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.md-icon.on {
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 /* ---------- Book overview: the whole book on one canvas ---------- */

@@ -193,10 +193,19 @@ export interface Drawing {
   style: MapStyle;
   land: LandStroke[];
   regions: RegionStroke[];
+  /** Altitude: raised ground is shaded like relief, lowered ground is flattened again. */
+  heights: LandStroke[];
   paths: MapPath[];
   symbols: MapSymbol[];
   labels: MapLabel[];
 }
+
+/** Ready-made colours for the climate brush. */
+export const CLIMATES: { id: string; label: string; color: string }[] = [
+  { id: "arid", label: "Arid", color: "#d9a85b" },
+  { id: "green", label: "Green", color: "#6fae4f" },
+  { id: "cold", label: "Cold", color: "#cfe3ee" },
+];
 
 export const MAP_SIZES = {
   small: { w: 1400, h: 900, label: "Small (1400 × 900)" },
@@ -216,6 +225,7 @@ export const emptyDrawing = (size: MapSizeId = "medium", theme: MapThemeId = "pa
   style: { ...DEFAULT_STYLE },
   land: [],
   regions: [],
+  heights: [],
   paths: [],
   symbols: [],
   labels: [],
@@ -279,6 +289,7 @@ export function parseDrawing(raw: unknown): Drawing | undefined {
     style: parseStyle(d.style),
     land: list(d.land).map(parseStroke),
     regions: list(d.regions).map((s) => ({ ...parseStroke(s), color: str(s.color, REGION_COLORS[0]) })),
+    heights: list(d.heights).map(parseStroke),
     paths: list(d.paths).map((p) => ({ id: id(p.id), kind: oneOf(p.kind, PATH_KINDS.map((k) => k.id), "road"), width: Math.max(1, num(p.width, 3)), pts: points(p.pts) })),
     symbols: list(d.symbols).map((s) => ({ id: id(s.id), kind: oneOf(s.kind, SYMBOLS.map((k) => k.id), "tree"), x: num(s.x, 0), y: num(s.y, 0), size: Math.max(6, num(s.size, 36)) })),
     labels: list(d.labels).map((l) => ({

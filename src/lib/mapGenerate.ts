@@ -1,12 +1,8 @@
 /** Makes starting landmasses for the map maker: random but repeatable shapes, as outlines that the terrain engine then roughens. */
 import type { LandStroke } from "./mapDraw";
 
-export type LandPreset = "continent" | "islands" | "archipelago";
-export const LAND_PRESETS: { id: LandPreset; label: string; hint: string }[] = [
-  { id: "continent", label: "Continent", hint: "One large landmass with bays, lobes and a scatter of islets" },
-  { id: "islands", label: "Islands", hint: "A handful of medium islands" },
-  { id: "archipelago", label: "Archipelago", hint: "A long chain of small islands" },
-];
+export type LandPreset = "continent";
+export const LAND_PRESETS: { id: LandPreset; label: string; hint: string }[] = [{ id: "continent", label: "Continent", hint: "One large landmass with bays, lobes and a scatter of islets" }];
 
 /** A small repeatable random sequence. */
 export function seededRandom(seed: number) {
@@ -42,7 +38,6 @@ const fillStroke = (pts: number[], rough = 1): LandStroke => ({ r: 1, fill: true
 export function generateLand(width: number, height: number, preset: LandPreset, seed: number): LandStroke[] {
   const random = seededRandom(seed * 7919 + 13);
   const small = Math.min(width, height);
-  const inside = (r: number) => ({ x: r * 1.3 + random() * Math.max(1, width - r * 2.6), y: r * 1.3 + random() * Math.max(1, height - r * 2.6) });
   const out: LandStroke[] = [];
 
   if (preset === "continent") {
@@ -69,23 +64,5 @@ export function generateLand(width: number, height: number, preset: LandPreset, 
     return out;
   }
 
-  const placed: { x: number; y: number; r: number }[] = [];
-  const count = preset === "islands" ? 5 + Math.floor(random() * 4) : 18 + Math.floor(random() * 10);
-  for (let i = 0; i < count; i++) {
-    const r = small * (preset === "islands" ? 0.06 + random() * 0.09 : 0.018 + random() * 0.04);
-    for (let attempt = 0; attempt < 40; attempt++) {
-      let p = inside(r);
-      if (preset === "archipelago") {
-        // A loose chain running across the page.
-        const t = random();
-        p = { x: width * (0.1 + 0.8 * t), y: height * (0.5 + 0.22 * Math.sin(t * Math.PI * 1.6 + seed)) + (random() - 0.5) * small * 0.28 };
-      }
-      if (placed.every((q) => Math.hypot(q.x - p.x, q.y - p.y) > (q.r + r) * (preset === "islands" ? 1.35 : 1.2))) {
-        placed.push({ ...p, r });
-        out.push(fillStroke(blobOutline(p.x, p.y, r, random, 1 + random() * 0.6, random() * Math.PI, r > small * 0.05 ? 72 : 40)));
-        break;
-      }
-    }
-  }
   return out;
 }

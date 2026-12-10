@@ -1,6 +1,7 @@
-import { Eraser, Eye, EyeOff, Mountain, MousePointer2, Paintbrush, Palette, Redo2, Route, Type, Undo2 } from "lucide-react";
+import { Castle, Eraser, Eye, EyeOff, Landmark, Mountain, MountainSnow, MousePointer2, Paintbrush, Palette, Redo2, Route, Settings, Ship, Sparkles, Spline, Sun, TreePine, Type, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import {
+  CLIMATES,
   DEFAULT_ROUGH,
   LABEL_STYLES,
   MAP_THEMES,
@@ -28,23 +29,23 @@ import {
   type SymbolGroup,
   type SymbolKind,
 } from "../lib/mapDraw";
-import { blobOutline, generateLand, LAND_PRESETS, seededRandom, type LandPreset } from "../lib/mapGenerate";
+import { generateLand } from "../lib/mapGenerate";
 import { drawSymbol, MapPainter } from "../lib/mapRender";
 
-export type Tool = "select" | "land" | "region" | "path" | "symbol" | "label";
-type LandTool = LandMode | "island";
+export type Tool = "select" | "land" | "path" | "symbol" | "label";
+export type LandTool = LandMode | "zone" | "climate" | "altitude";
 
-const TOOLS: { id: Tool; label: string; key: string; icon: ReactNode; hint: string }[] = [
-  { id: "select", label: "Select", key: "V", icon: <MousePointer2 size={18} />, hint: "Click a symbol, label or line to select it. Drag to move it. Press Delete to remove it. Drag empty space to move around." },
-  { id: "land", label: "Land", key: "B", icon: <Paintbrush size={18} />, hint: "Paint land onto the sea. Erase carves it out, Smooth rounds off spikes and closes cracks, Island drops a ready-made island. Roughness decides how ragged the new coast is." },
-  { id: "region", label: "Regions", key: "R", icon: <Palette size={18} />, hint: "Wash an area with colour to mark a kingdom or a biome. Colour stays on the land." },
-  { id: "path", label: "Paths", key: "P", icon: <Route size={18} />, hint: "Drag to draw a river, road, trail, border or sea route." },
-  { id: "symbol", label: "Symbols", key: "Y", icon: <Mountain size={18} />, hint: "Click to place a symbol. Drag to scatter mountains, hills and trees." },
-  { id: "label", label: "Labels", key: "T", icon: <Type size={18} />, hint: "Click the map to add a name, then type it in the panel." },
+const TOOLS: { id: Tool; label: string; key: string; icon: ReactNode }[] = [
+  { id: "select", label: "Select and move", key: "V", icon: <MousePointer2 size={18} /> },
+  { id: "land", label: "Land", key: "B", icon: <Paintbrush size={18} /> },
+  { id: "path", label: "Rivers, roads and borders", key: "P", icon: <Route size={18} /> },
+  { id: "symbol", label: "Symbols", key: "Y", icon: <Mountain size={18} /> },
+  { id: "label", label: "Names", key: "T", icon: <Type size={18} /> },
 ];
 
 const LAYERS: { id: string; label: string }[] = [
-  { id: "regions", label: "Regions" },
+  { id: "relief", label: "Altitude" },
+  { id: "regions", label: "Zones" },
   { id: "paths", label: "Paths" },
   { id: "symbols", label: "Symbols" },
   { id: "labels", label: "Labels" },
@@ -60,6 +61,7 @@ export function useDrawEditor(drawing: Drawing | undefined, commit: (d: Drawing)
   const [erase, setErase] = useState(false);
   const [rough, setRough] = useState(DEFAULT_ROUGH);
   const [regionColor, setRegionColor] = useState(REGION_COLORS[0]);
+  const [climateColor, setClimateColor] = useState(CLIMATES[0].color);
   const [pathKind, setPathKind] = useState<PathKind>("river");
   const [pathWidth, setPathWidth] = useState(7);
   const [symbolGroup, setSymbolGroup] = useState<SymbolGroup>("nature");
@@ -78,7 +80,7 @@ export function useDrawEditor(drawing: Drawing | undefined, commit: (d: Drawing)
   const canvasEl = useRef<HTMLCanvasElement | null>(null);
   const ring = useRef<HTMLDivElement>(null);
   const work = useRef<Drawing | null>(null);
-  const live = useRef<{ kind: "land" | "region"; stroke: LandStroke | RegionStroke } | null>(null);
+  const live = useRef<{ kind: "land" | "region" | "relief"; stroke: LandStroke | RegionStroke } | null>(null);
   const past = useRef<Drawing[]>([]);
   const future = useRef<Drawing[]>([]);
   const coalesce = useRef({ key: "", at: 0 });
@@ -175,7 +177,6 @@ export function useDrawEditor(drawing: Drawing | undefined, commit: (d: Drawing)
       setLandTool(extra?.land ?? "raise");
       setSize((s) => (s < 8 ? 60 : s));
     }
-    if (t === "region") setSize(90);
   }, []);
 
   useEffect(() => {
@@ -200,7 +201,10 @@ export function useDrawEditor(drawing: Drawing | undefined, commit: (d: Drawing)
         if (k === "[" || k === "]") setSize((s) => Math.min(240, Math.max(6, Math.round(s * (k === "]" ? 1.15 : 1 / 1.15)))));
         else if (k === "e") chooseTool("land", { land: "lower" });
         else if (k === "m") chooseTool("land", { land: "smooth" });
-        else if (k === "i") chooseTool("land", { land: "island" });
+        else if (k === "b") chooseTool("land", { land: "raise" });
+        else if (k === "r") chooseTool("land", { land: "zone" });
+        else if (k === "c") chooseTool("land", { land: "climate" });
+        else if (k === "a") chooseTool("land", { land: "altitude" });
         else {
           const found = TOOLS.find((t) => t.key.toLowerCase() === k);
           if (found) chooseTool(found.id);
@@ -228,8 +232,6 @@ export function useDrawEditor(drawing: Drawing | undefined, commit: (d: Drawing)
     window.addEventListener("pointerup", end);
     window.addEventListener("pointercancel", end);
   };
-
-  const islandRadius = size * 2.4;
 
   const onPointerDown = (e: ReactPointerEvent) => {
     const d = drawingRef.current;
@@ -262,19 +264,14 @@ export function useDrawEditor(drawing: Drawing | undefined, commit: (d: Drawing)
 
     e.stopPropagation();
 
-    if (tool === "land" && landTool === "island") {
-      const random = seededRandom(Math.floor(Math.random() * 1e9));
-      const outline = blobOutline(start.x, start.y, islandRadius, random, 1 + random() * 0.45, random() * Math.PI);
-      apply({ ...d, land: [...d.land, { r: 1, fill: true, rough, pts: outline.map(Math.round) }] });
-      return;
-    }
-
-    if (tool === "land" || tool === "region") {
+    if (tool === "land") {
       const r = size;
-      const mode: LandMode = tool === "land" ? (landTool === "island" ? "raise" : landTool) : erase ? "lower" : "raise";
-      const base = { r, ...(mode !== "raise" ? { mode } : {}), ...(tool === "land" && mode !== "smooth" ? { rough } : {}), pts: [start.x, start.y] };
-      const stroke: LandStroke | RegionStroke = tool === "region" ? { ...base, color: regionColor } : base;
-      live.current = { kind: tool, stroke };
+      const painting = landTool === "raise" || landTool === "lower" || landTool === "smooth";
+      const mode: LandMode = painting ? landTool : erase ? "lower" : "raise";
+      const kind = painting ? "land" : landTool === "altitude" ? "relief" : "region";
+      const base = { r, ...(mode !== "raise" ? { mode } : {}), ...(landTool === "raise" || landTool === "lower" ? { rough } : {}), pts: [start.x, start.y] };
+      const stroke: LandStroke | RegionStroke = kind === "region" ? { ...base, color: landTool === "climate" ? climateColor : regionColor } : base;
+      live.current = { kind, stroke };
       schedule(true);
       trackPointer(
         (ev) => {
@@ -287,7 +284,8 @@ export function useDrawEditor(drawing: Drawing | undefined, commit: (d: Drawing)
         () => {
           const finished = { ...stroke, pts: thin(stroke.pts, Math.max(1, r * 0.12)).map((v) => Math.round(v * 10) / 10) };
           live.current = null;
-          if (tool === "land") apply({ ...d, land: [...d.land, finished] });
+          if (kind === "land") apply({ ...d, land: [...d.land, finished] });
+          else if (kind === "relief") apply({ ...d, heights: [...d.heights, finished] });
           else apply({ ...d, regions: [...d.regions, finished as RegionStroke] });
         },
       );
@@ -381,13 +379,13 @@ export function useDrawEditor(drawing: Drawing | undefined, commit: (d: Drawing)
     const canvas = canvasEl.current;
     const d = drawingRef.current;
     if (!el || !canvas || !d) return;
-    const showRing = active && (tool === "land" || tool === "region" || (tool === "symbol" && erase));
+    const showRing = active && (tool === "land" || (tool === "symbol" && erase));
     if (!showRing) {
       el.style.display = "none";
       return;
     }
     const k = canvas.getBoundingClientRect().width / d.width;
-    const diameter = (tool === "land" && landTool === "island" ? islandRadius : size) * 2 * k;
+    const diameter = size * 2 * k;
     el.style.display = "block";
     el.style.width = el.style.height = `${diameter}px`;
     el.style.transform = `translate(${e.clientX - diameter / 2}px, ${e.clientY - diameter / 2}px)`;
@@ -419,6 +417,8 @@ export function useDrawEditor(drawing: Drawing | undefined, commit: (d: Drawing)
     setRough,
     regionColor,
     setRegionColor,
+    climateColor,
+    setClimateColor,
     pathKind,
     setPathKind,
     pathWidth,
@@ -501,50 +501,65 @@ function Segmented<T extends string>({ value, options, onChange }: { value: T; o
   );
 }
 
-/** A small grid of choices, for lists too long for one row. */
-function Chips<T extends string>({ value, options, onChange }: { value: T; options: { id: T; label: string }[]; onChange: (v: T) => void }) {
-  return (
-    <div className="md-chips" role="group">
-      {options.map((o) => (
-        <button key={o.id} type="button" className={value === o.id ? "on" : ""} onClick={() => onChange(o.id)}>
-          {o.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-/** The column of tools on the left. */
+/** The column of tools on the left: icons only, the name shows when you hover. */
 export function DrawRail({ editor }: { editor: DrawEditor }) {
   return (
     <nav className="md-rail" aria-label="Map tools">
       {TOOLS.map((t) => (
         <button key={t.id} className={editor.tool === t.id ? "on" : ""} onClick={() => editor.setTool(t.id)} title={`${t.label} (${t.key})`} aria-label={t.label} aria-pressed={editor.tool === t.id}>
           {t.icon}
-          <span>{t.label}</span>
         </button>
       ))}
     </nav>
   );
 }
 
-const LAND_TOOLS: { id: LandTool; label: string }[] = [
-  { id: "raise", label: "Paint" },
-  { id: "lower", label: "Erase" },
-  { id: "smooth", label: "Smooth" },
-  { id: "island", label: "Island" },
+const LAND_TOOLS: { id: LandTool; label: string; icon: ReactNode }[] = [
+  { id: "raise", label: "Create land (B)", icon: <Paintbrush size={17} /> },
+  { id: "lower", label: "Delete land (E)", icon: <Eraser size={17} /> },
+  { id: "smooth", label: "Smooth the coast (M)", icon: <Spline size={17} /> },
+  { id: "zone", label: "Colour zones (R)", icon: <Palette size={17} /> },
+  { id: "climate", label: "Climate: arid, green, cold (C)", icon: <Sun size={17} /> },
+  { id: "altitude", label: "Altitude: raise mountains (A)", icon: <MountainSnow size={17} /> },
 ];
 
-/** Settings for the tool in hand, the map's style, layers, and whatever is selected. */
+const PATH_SAMPLES: Record<PathKind, { dash?: string; width: number; color?: string }> = {
+  river: { width: 4, color: "#5d93bb" },
+  road: { dash: "7 4", width: 2 },
+  trail: { dash: "1 5", width: 3 },
+  border: { dash: "9 3 2 3", width: 2 },
+  sea: { dash: "11 6", width: 2 },
+};
+
+const GROUP_ICONS: Record<SymbolGroup, ReactNode> = {
+  nature: <TreePine size={16} />,
+  places: <Castle size={16} />,
+  sites: <Landmark size={16} />,
+  sea: <Ship size={16} />,
+};
+
+/** A row of icon buttons; each says what it is when hovered. */
+function IconRow<T extends string>({ value, options, onChange }: { value: T; options: { id: T; label: string; icon: ReactNode }[]; onChange: (v: T) => void }) {
+  return (
+    <div className="md-icons" role="group">
+      {options.map((o) => (
+        <button key={o.id} type="button" className={value === o.id ? "on" : ""} onClick={() => onChange(o.id)} title={o.label} aria-label={o.label}>
+          {o.icon}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** The options of the tool in hand (kept short), or the map's settings behind the cog. */
 export function DrawPanel({ editor }: { editor: DrawEditor }) {
   const d = editor.drawing!;
-  const tool = TOOLS.find((t) => t.id === editor.tool)!;
   const sel = editor.selection;
   const selectedSymbol = sel?.type === "symbol" ? d.symbols.find((s) => s.id === sel.id) : undefined;
   const selectedLabel = sel?.type === "label" ? d.labels.find((l) => l.id === sel.id) : undefined;
   const selectedPath = sel?.type === "path" ? d.paths.find((p) => p.id === sel.id) : undefined;
   const labelInput = useRef<HTMLInputElement>(null);
-  const [preset, setPreset] = useState<LandPreset>("continent");
+  const [settings, setSettings] = useState(false);
   useEffect(() => {
     if (editor.labelFocus) labelInput.current?.select();
   }, [editor.labelFocus, selectedLabel?.id]);
@@ -555,11 +570,11 @@ export function DrawPanel({ editor }: { editor: DrawEditor }) {
   const patchStyle = (patch: Partial<MapStyle>, key: string) => editor.apply({ ...d, style: { ...d.style, ...patch } }, `style:${key}`);
   const scale = Math.max(0.6, d.width / 2000);
   const symbols = SYMBOLS.filter((s) => s.group === editor.symbolGroup);
+  const colorTool = editor.landTool === "zone" || editor.landTool === "climate" || editor.landTool === "altitude";
 
   return (
     <aside className="md-panel" onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
       <header className="md-head">
-        <strong>{tool.label}</strong>
         <span>
           <button className="md-icon" onClick={editor.undo} disabled={!editor.canUndo} title="Undo (Ctrl+Z)" aria-label="Undo">
             <Undo2 size={16} />
@@ -568,161 +583,167 @@ export function DrawPanel({ editor }: { editor: DrawEditor }) {
             <Redo2 size={16} />
           </button>
         </span>
+        <button className={`md-icon${settings ? " on" : ""}`} onClick={() => setSettings(!settings)} title="Map settings" aria-label="Map settings" aria-pressed={settings}>
+          <Settings size={16} />
+        </button>
       </header>
-      <p className="md-hint">{tool.hint}</p>
 
-      {editor.tool === "land" && (
-        <section>
-          <Segmented value={editor.landTool} options={LAND_TOOLS} onChange={editor.setLandTool} />
-          <Slider label={editor.landTool === "island" ? "Island size" : "Brush size"} value={editor.size} min={8} max={240} onChange={editor.setSize} />
-          {editor.landTool !== "smooth" && <Slider label="Roughness" value={editor.rough} min={0} max={2} step={0.05} onChange={editor.setRough} />}
-          <p className="md-hint">Keys: B paint, E erase, M smooth, I island, [ and ] change the size.</p>
-        </section>
-      )}
+      {settings ? (
+        <>
+          <section>
+            <h4>Style</h4>
+            <div className="md-themes">
+              {Object.values(MAP_THEMES).map((t) => (
+                <button key={t.id} className={d.theme === t.id ? "on" : ""} onClick={() => editor.apply({ ...d, theme: t.id })} title={t.label} aria-label={t.label}>
+                  <i style={{ background: `linear-gradient(135deg, ${t.water} 50%, ${t.land} 50%)`, borderColor: t.outline }} />
+                  {t.label}
+                </button>
+              ))}
+            </div>
+            <Slider label="Shallows" value={d.style.shallows} min={0} max={2} step={0.05} onChange={(shallows) => patchStyle({ shallows }, "shallows")} />
+            <Slider label="Coast ink" value={d.style.outline} min={0} max={2} step={0.05} onChange={(outline) => patchStyle({ outline }, "outline")} />
+            <Slider label="Paper grain" value={d.style.grain} min={0} max={1.5} step={0.05} onChange={(grain) => patchStyle({ grain }, "grain")} />
+            <Slider label="Vignette" value={d.style.vignette} min={0} max={1.5} step={0.05} onChange={(vignette) => patchStyle({ vignette }, "vignette")} />
+            <label className="md-check">
+              <input type="checkbox" checked={d.style.ripples} onChange={(e) => patchStyle({ ripples: e.target.checked }, "ripples")} /> Wave lines
+            </label>
+            <label className="md-check">
+              <input type="checkbox" checked={d.style.regionsOnLand} onChange={(e) => patchStyle({ regionsOnLand: e.target.checked }, "onland")} /> Zones only on land
+            </label>
+            <label className="md-check">
+              <input type="checkbox" checked={d.style.frame} onChange={(e) => patchStyle({ frame: e.target.checked }, "frame")} /> Frame
+            </label>
+          </section>
+          <section>
+            <h4>Grid</h4>
+            <Segmented value={d.style.grid} options={[{ id: "none", label: "None" }, { id: "square", label: "Square" }, { id: "hex", label: "Hex" }]} onChange={(grid) => patchStyle({ grid }, "grid")} />
+            {d.style.grid !== "none" && <Slider label="Cell size" value={d.style.gridSize} min={40} max={400} onChange={(gridSize) => patchStyle({ gridSize }, "gridsize")} />}
+          </section>
+          <section>
+            <h4>Layers</h4>
+            <div className="md-layers">
+              {LAYERS.map((l) => (
+                <button key={l.id} className={editor.hidden.has(l.id) ? "off" : ""} onClick={() => editor.toggleLayer(l.id)} aria-pressed={!editor.hidden.has(l.id)}>
+                  {editor.hidden.has(l.id) ? <EyeOff size={14} /> : <Eye size={14} />} {l.label}
+                </button>
+              ))}
+            </div>
+          </section>
+        </>
+      ) : (
+        <>
+          {editor.tool === "land" && (
+            <section>
+              <IconRow value={editor.landTool} options={LAND_TOOLS} onChange={editor.setLandTool} />
+              <Slider label="Size" value={editor.size} min={8} max={240} onChange={editor.setSize} />
+              {(editor.landTool === "raise" || editor.landTool === "lower") && <Slider label="Roughness" value={editor.rough} min={0} max={2} step={0.05} onChange={editor.setRough} />}
+              {editor.landTool === "zone" && (
+                <div className="md-swatches">
+                  {REGION_COLORS.map((c) => (
+                    <button key={c} className={`cv-swatch${editor.regionColor === c ? " on" : ""}`} style={{ background: c }} onClick={() => editor.setRegionColor(c)} aria-label={`Colour ${c}`} title="Zone colour" />
+                  ))}
+                </div>
+              )}
+              {editor.landTool === "climate" && (
+                <div className="md-swatches">
+                  {CLIMATES.map((c) => (
+                    <button key={c.id} className={`cv-swatch${editor.climateColor === c.color ? " on" : ""}`} style={{ background: c.color }} onClick={() => editor.setClimateColor(c.color)} aria-label={c.label} title={c.label} />
+                  ))}
+                </div>
+              )}
+              {colorTool && (
+                <button className={`md-toggle${editor.erase ? " on" : ""}`} onClick={() => editor.setErase(!editor.erase)} title={editor.landTool === "altitude" ? "Lower ground again" : "Wipe colour away"} aria-pressed={editor.erase}>
+                  <Eraser size={15} />
+                </button>
+              )}
+              {editor.landTool === "raise" && (
+                <button className="md-toggle" onClick={() => editor.apply({ ...d, land: [...d.land, ...generateLand(d.width, d.height, "continent", Math.floor(Math.random() * 1e6))] })} title="Generate a continent" aria-label="Generate a continent">
+                  <Sparkles size={15} />
+                </button>
+              )}
+            </section>
+          )}
 
-      {editor.tool === "land" && (
-        <section>
-          <h4>Generate land</h4>
-          <Chips value={preset} options={LAND_PRESETS.map((p) => ({ id: p.id, label: p.label }))} onChange={setPreset} />
-          <p className="md-hint">{LAND_PRESETS.find((p) => p.id === preset)!.hint}.</p>
-          <button className="md-wide" onClick={() => editor.apply({ ...d, land: [...d.land, ...generateLand(d.width, d.height, preset, Math.floor(Math.random() * 1e6))] })}>
-            Add to the map
-          </button>
-        </section>
-      )}
+          {editor.tool === "path" && (
+            <section>
+              <div className="md-icons" role="group">
+                {PATH_KINDS.map((k) => (
+                  <button
+                    key={k.id}
+                    type="button"
+                    className={editor.pathKind === k.id ? "on" : ""}
+                    title={k.label}
+                    aria-label={k.label}
+                    onClick={() => {
+                      editor.setPathKind(k.id);
+                      editor.setPathWidth(k.width);
+                    }}
+                  >
+                    <svg width="26" height="16" viewBox="0 0 26 16" aria-hidden>
+                      <path d="M1 12 C8 2 14 14 25 4" fill="none" stroke={PATH_SAMPLES[k.id].color ?? "currentColor"} strokeWidth={PATH_SAMPLES[k.id].width} strokeDasharray={PATH_SAMPLES[k.id].dash} strokeLinecap="round" />
+                    </svg>
+                  </button>
+                ))}
+              </div>
+              <Slider label="Width" value={editor.pathWidth} min={1} max={20} onChange={editor.setPathWidth} />
+            </section>
+          )}
 
-      {editor.tool === "region" && (
-        <section>
-          <Segmented value={editor.erase ? "erase" : "paint"} options={[{ id: "paint", label: "Paint" }, { id: "erase", label: "Erase" }]} onChange={(v) => editor.setErase(v === "erase")} />
-          <Slider label="Brush size" value={editor.size} min={8} max={240} onChange={editor.setSize} />
-          <div className="md-swatches">
-            {REGION_COLORS.map((c) => (
-              <button key={c} className={`cv-swatch${editor.regionColor === c ? " on" : ""}`} style={{ background: c }} onClick={() => editor.setRegionColor(c)} aria-label={`Colour ${c}`} />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {editor.tool === "path" && (
-        <section>
-          <Chips
-            value={editor.pathKind}
-            options={PATH_KINDS.map((k) => ({ id: k.id, label: k.label }))}
-            onChange={(k) => {
-              editor.setPathKind(k);
-              editor.setPathWidth(PATH_KINDS.find((p) => p.id === k)!.width);
-            }}
-          />
-          <Slider label="Width" value={editor.pathWidth} min={1} max={20} onChange={editor.setPathWidth} />
-          <p className="md-hint">Rivers wander and widen towards the sea by themselves.</p>
-        </section>
-      )}
-
-      {editor.tool === "symbol" && (
-        <section>
-          <Segmented value={editor.symbolGroup} options={SYMBOL_GROUPS} onChange={editor.setSymbolGroup} />
-          <div className="md-symbols">
-            {symbols.map((s) => (
-              <button
-                key={s.id}
-                className={editor.symbolKind === s.id && !editor.erase ? "on" : ""}
-                onClick={() => {
-                  editor.setSymbolKind(s.id);
-                  editor.setSymbolSize(s.size * scale);
-                  editor.setErase(false);
-                }}
-                title={s.label}
-                aria-label={s.label}
-              >
-                <SymbolPreview kind={s.id} theme={d.theme} />
+          {editor.tool === "symbol" && (
+            <section>
+              <IconRow value={editor.symbolGroup} options={SYMBOL_GROUPS.map((g) => ({ id: g.id, label: g.label, icon: GROUP_ICONS[g.id] }))} onChange={editor.setSymbolGroup} />
+              <div className="md-symbols">
+                {symbols.map((s) => (
+                  <button
+                    key={s.id}
+                    className={editor.symbolKind === s.id && !editor.erase ? "on" : ""}
+                    onClick={() => {
+                      editor.setSymbolKind(s.id);
+                      editor.setSymbolSize(s.size * scale);
+                      editor.setErase(false);
+                    }}
+                    title={s.label}
+                    aria-label={s.label}
+                  >
+                    <SymbolPreview kind={s.id} theme={d.theme} />
+                  </button>
+                ))}
+              </div>
+              <Slider label="Size" value={editor.symbolSize} min={12} max={220} onChange={editor.setSymbolSize} />
+              <button className={`md-toggle${editor.erase ? " on" : ""}`} onClick={() => editor.setErase(!editor.erase)} title="Erase symbols" aria-label="Erase symbols" aria-pressed={editor.erase}>
+                <Eraser size={15} />
               </button>
-            ))}
-          </div>
-          <Slider label="Size" value={editor.symbolSize} min={12} max={220} onChange={editor.setSymbolSize} />
-          <label className="md-check">
-            <input type="checkbox" checked={editor.erase} onChange={(e) => editor.setErase(e.target.checked)} /> <Eraser size={14} /> Erase symbols
-          </label>
-          {editor.erase && <Slider label="Eraser size" value={editor.size} min={8} max={200} onChange={editor.setSize} />}
-        </section>
-      )}
-
-      {editor.tool === "label" && (
-        <section>
-          <Segmented value={editor.labelStyle} options={LABEL_STYLES.map((s) => ({ id: s.id, label: s.label }))} onChange={(s) => { editor.setLabelStyle(s); editor.setLabelSize(LABEL_STYLES.find((x) => x.id === s)!.size * scale); }} />
-          <Slider label="Text size" value={editor.labelSize} min={12} max={120} onChange={editor.setLabelSize} />
-        </section>
-      )}
-
-      {(selectedSymbol || selectedLabel || selectedPath) && (
-        <section className="md-inspector">
-          <h4>Selected</h4>
-          {selectedLabel && (
-            <>
-              <input ref={labelInput} className="md-text" value={selectedLabel.text} onChange={(e) => patchLabel({ text: e.target.value }, `text:${selectedLabel.id}`)} aria-label="Label text" />
-              <Segmented value={selectedLabel.style} options={LABEL_STYLES.map((s) => ({ id: s.id, label: s.label }))} onChange={(style) => patchLabel({ style }, `style:${selectedLabel.id}`)} />
-              <Slider label="Text size" value={selectedLabel.size} min={12} max={140} onChange={(size) => patchLabel({ size }, `size:${selectedLabel.id}`)} />
-              <Slider label="Rotation" value={selectedLabel.rotation} min={-90} max={90} onChange={(rotation) => patchLabel({ rotation }, `rot:${selectedLabel.id}`)} />
-              <Slider label="Curve" value={selectedLabel.curve} min={-1} max={1} step={0.05} onChange={(curve) => patchLabel({ curve }, `curve:${selectedLabel.id}`)} />
-            </>
+              {editor.erase && <Slider label="Eraser" value={editor.size} min={8} max={200} onChange={editor.setSize} />}
+            </section>
           )}
-          {selectedSymbol && <Slider label="Size" value={selectedSymbol.size} min={12} max={260} onChange={(size) => patchSymbol({ size }, `size:${selectedSymbol.id}`)} />}
-          {selectedPath && (
-            <>
-              <Chips value={selectedPath.kind} options={PATH_KINDS.map((k) => ({ id: k.id, label: k.label }))} onChange={(kind) => patchPath({ kind }, `kind:${selectedPath.id}`)} />
-              <Slider label="Width" value={selectedPath.width} min={1} max={24} onChange={(width) => patchPath({ width }, `w:${selectedPath.id}`)} />
-            </>
+
+          {editor.tool === "label" && (
+            <section>
+              <Segmented value={editor.labelStyle} options={LABEL_STYLES.map((s) => ({ id: s.id, label: s.label }))} onChange={(s) => { editor.setLabelStyle(s); editor.setLabelSize(LABEL_STYLES.find((x) => x.id === s)!.size * scale); }} />
+              <Slider label="Size" value={editor.labelSize} min={12} max={120} onChange={editor.setLabelSize} />
+            </section>
           )}
-          <button className="md-delete" onClick={() => editor.remove()}>
-            Delete
-          </button>
-        </section>
+
+          {(selectedSymbol || selectedLabel || selectedPath) && (
+            <section className="md-inspector">
+              {selectedLabel && (
+                <>
+                  <input ref={labelInput} className="md-text" value={selectedLabel.text} onChange={(e) => patchLabel({ text: e.target.value }, `text:${selectedLabel.id}`)} aria-label="Label text" />
+                  <Segmented value={selectedLabel.style} options={LABEL_STYLES.map((s) => ({ id: s.id, label: s.label }))} onChange={(style) => patchLabel({ style }, `style:${selectedLabel.id}`)} />
+                  <Slider label="Size" value={selectedLabel.size} min={12} max={140} onChange={(size) => patchLabel({ size }, `size:${selectedLabel.id}`)} />
+                  <Slider label="Rotation" value={selectedLabel.rotation} min={-90} max={90} onChange={(rotation) => patchLabel({ rotation }, `rot:${selectedLabel.id}`)} />
+                  <Slider label="Curve" value={selectedLabel.curve} min={-1} max={1} step={0.05} onChange={(curve) => patchLabel({ curve }, `curve:${selectedLabel.id}`)} />
+                </>
+              )}
+              {selectedSymbol && <Slider label="Size" value={selectedSymbol.size} min={12} max={260} onChange={(size) => patchSymbol({ size }, `size:${selectedSymbol.id}`)} />}
+              {selectedPath && <Slider label="Width" value={selectedPath.width} min={1} max={24} onChange={(width) => patchPath({ width }, `w:${selectedPath.id}`)} />}
+              <button className="md-delete" onClick={() => editor.remove()}>
+                Delete
+              </button>
+            </section>
+          )}
+        </>
       )}
-
-      <section>
-        <h4>Style</h4>
-        <div className="md-themes">
-          {Object.values(MAP_THEMES).map((t) => (
-            <button key={t.id} className={d.theme === t.id ? "on" : ""} onClick={() => editor.apply({ ...d, theme: t.id })} title={t.label}>
-              <i style={{ background: `linear-gradient(135deg, ${t.water} 50%, ${t.land} 50%)`, borderColor: t.outline }} />
-              {t.label}
-            </button>
-          ))}
-        </div>
-        <Slider label="Shallows" value={d.style.shallows} min={0} max={2} step={0.05} onChange={(shallows) => patchStyle({ shallows }, "shallows")} />
-        <Slider label="Coast ink" value={d.style.outline} min={0} max={2} step={0.05} onChange={(outline) => patchStyle({ outline }, "outline")} />
-        <Slider label="Paper grain" value={d.style.grain} min={0} max={1.5} step={0.05} onChange={(grain) => patchStyle({ grain }, "grain")} />
-        <Slider label="Vignette" value={d.style.vignette} min={0} max={1.5} step={0.05} onChange={(vignette) => patchStyle({ vignette }, "vignette")} />
-        <label className="md-check">
-          <input type="checkbox" checked={d.style.ripples} onChange={(e) => patchStyle({ ripples: e.target.checked }, "ripples")} /> Wave lines along the coast
-        </label>
-        <label className="md-check">
-          <input type="checkbox" checked={d.style.regionsOnLand} onChange={(e) => patchStyle({ regionsOnLand: e.target.checked }, "onland")} /> Region colour only on land
-        </label>
-        <label className="md-check">
-          <input type="checkbox" checked={d.style.frame} onChange={(e) => patchStyle({ frame: e.target.checked }, "frame")} /> Frame
-        </label>
-      </section>
-
-      <section>
-        <h4>Grid</h4>
-        <Segmented value={d.style.grid} options={[{ id: "none", label: "None" }, { id: "square", label: "Square" }, { id: "hex", label: "Hex" }]} onChange={(grid) => patchStyle({ grid }, "grid")} />
-        {d.style.grid !== "none" && <Slider label="Cell size" value={d.style.gridSize} min={40} max={400} onChange={(gridSize) => patchStyle({ gridSize }, "gridsize")} />}
-      </section>
-
-      <section>
-        <h4>Layers</h4>
-        <div className="md-layers">
-          {LAYERS.map((l) => (
-            <button key={l.id} className={editor.hidden.has(l.id) ? "off" : ""} onClick={() => editor.toggleLayer(l.id)} aria-pressed={!editor.hidden.has(l.id)}>
-              {editor.hidden.has(l.id) ? <EyeOff size={14} /> : <Eye size={14} />} {l.label}
-            </button>
-          ))}
-        </div>
-        <p className="md-hint">Layers hidden here are only hidden while you work.</p>
-      </section>
-      <p className="md-hint">
-        Saved automatically. The finished picture is kept as <b>Map.jpg</b> in the map’s folder.
-      </p>
     </aside>
   );
 }
