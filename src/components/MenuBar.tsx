@@ -6,7 +6,7 @@ import { pickImage } from "../lib/api";
 import { DEFAULT_VIEW } from "../lib/paper";
 import { useStore } from "../lib/store";
 import { ACCENTS, THEMES } from "../lib/themes";
-import { findNode, parentOf } from "../lib/tree";
+import { findNode, inManuscript, parentOf } from "../lib/tree";
 
 export interface MenuEntry {
   label: string;
@@ -60,7 +60,7 @@ function buildMenus(): { label: string; items: MenuEntry[] }[] {
           label: "New map…",
           onSelect: () => s.openDialog({ kind: "newmap", folder: "Places" }),
         },
-        { label: "Add image to this folder…", onSelect: () => void addImage() },
+        { label: "Add image to this folder…", disabled: inManuscript(targetFolder()), onSelect: () => void addImage() },
         { label: "Import a Word or Markdown file…", separatorBefore: true, onSelect: () => s.openDialog({ kind: "import" }) },
         { label: "Version history…", onSelect: () => s.openDialog({ kind: "history" }) },
         { label: "Export…", onSelect: () => s.openDialog({ kind: "export" }) },
@@ -111,7 +111,7 @@ function buildMenus(): { label: string; items: MenuEntry[] }[] {
         { label: "Picture in the text…", disabled: !has, onSelect: () => editor && void insertPickedPicture(editor) },
         { label: "Link to a page or character", shortcut: "[[", disabled: !has, onSelect: run(() => chain().insertContent("[[").run()) },
         { label: "Scene break", disabled: !has, onSelect: run(() => chain().setHorizontalRule().run()) },
-        { label: "Image file into the sidebar folder…", onSelect: () => void addImage() },
+        { label: "Image file into the sidebar folder…", disabled: inManuscript(targetFolder()), onSelect: () => void addImage() },
       ],
     },
     {

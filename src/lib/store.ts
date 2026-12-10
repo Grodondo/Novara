@@ -13,8 +13,10 @@ import {
   fileNameFor,
   findNode,
   isImageName,
+  inManuscript,
   isRootFolder,
   joinPath,
+  MANUSCRIPT_RULE,
   mapOf,
   parentOf,
   planMove,
@@ -415,6 +417,7 @@ export const useStore = create<State>((set, get) => {
     setRenaming: (path) => set({ renaming: path }),
 
     createItem: async (parentPath, kind) => {
+      if (inManuscript(parentPath) && kind !== "folder" && kind !== "document") return notify(MANUSCRIPT_RULE);
       const { root, tree } = get();
       const parent = findNode(tree, parentPath);
       if (!root || !parent || parent.kind !== "folder") return;
@@ -448,6 +451,7 @@ export const useStore = create<State>((set, get) => {
 
     /** A character is a folder named after them, with a character card inside. */
     createCharacter: async (parentPath) => {
+      if (inManuscript(parentPath)) return notify(MANUSCRIPT_RULE);
       const { root, tree } = get();
       let parent = findNode(tree, parentPath);
       // A new character goes beside the character you're looking at, never inside their folder.
@@ -474,6 +478,10 @@ export const useStore = create<State>((set, get) => {
 
     /** Copies a picked image into a folder of the book and returns the file name it got. */
     addImage: async (folderPath, source) => {
+      if (inManuscript(folderPath)) {
+        notify(MANUSCRIPT_RULE);
+        return null;
+      }
       const { root, tree } = get();
       const folder = findNode(tree, folderPath);
       if (!root || !folder || folder.kind !== "folder") return null;
@@ -586,6 +594,7 @@ export const useStore = create<State>((set, get) => {
     },
 
     createCanvas: async (folderPath) => {
+      if (inManuscript(folderPath)) return notify(MANUSCRIPT_RULE);
       const { root, tree } = get();
       const folder = findNode(tree, folderPath);
       if (!root || !folder || folder.kind !== "folder") return;
@@ -608,6 +617,7 @@ export const useStore = create<State>((set, get) => {
     },
 
     createMap: async (folderPath, source) => {
+      if (inManuscript(folderPath)) return notify(MANUSCRIPT_RULE);
       const { root, tree } = get();
       const parent = findNode(tree, folderPath);
       if (!root || !parent || parent.kind !== "folder") return;
@@ -632,6 +642,7 @@ export const useStore = create<State>((set, get) => {
     },
 
     createDrawnMap: async (folderPath, options) => {
+      if (inManuscript(folderPath)) return notify(MANUSCRIPT_RULE);
       const { root, tree } = get();
       const parent = findNode(tree, folderPath);
       if (!root || !parent || parent.kind !== "folder") return;

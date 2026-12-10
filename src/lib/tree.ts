@@ -126,6 +126,16 @@ export function totalsByPath(nodes: TreeNode[], words: Record<string, number>): 
   return totals;
 }
 
+/** The Manuscript holds the written pages only: folders and documents (pictures go inside the pages themselves). */
+export const inManuscript = (path: string) => path === "Manuscript" || path.startsWith("Manuscript/");
+
+/** True when this item and everything inside it is a folder or a document. */
+export function onlyWritten(node: TreeNode): boolean {
+  return (node.kind === "folder" || node.kind === "document") && (node.children ?? []).every(onlyWritten);
+}
+
+export const MANUSCRIPT_RULE = "The Manuscript only holds folders and documents. Characters, places, notes and pictures have their own sections (pictures can go inside a page with Insert → Image).";
+
 export type DropPosition = "before" | "after" | "inside";
 
 export interface MovePlan {
@@ -149,6 +159,7 @@ export function planMove(
 
   const destFolder = position === "inside" ? target.path : parentOf(target.path);
   if (destFolder === "") return null;
+  if (inManuscript(destFolder) && !inManuscript(path) && !onlyWritten(node)) return null;
 
   const siblings = childrenOf(tree, destFolder).filter((n) => n.path !== path);
   if (destFolder !== parentOf(path) && siblings.some((n) => n.name.toLowerCase() === node.name.toLowerCase())) {

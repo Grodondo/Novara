@@ -2,7 +2,7 @@ import { Network, PanelLeftClose } from "lucide-react";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { pickImage } from "../lib/api";
 import { useStore } from "../lib/store";
-import { cardOf, displayTitle, findNode, isRootFolder, parentOf, planMove, totalsByPath, type DropPosition } from "../lib/tree";
+import { cardOf, displayTitle, findNode, inManuscript, isRootFolder, parentOf, planMove, totalsByPath, type DropPosition } from "../lib/tree";
 import type { NodeKind, TreeNode } from "../lib/types";
 import { Avatar } from "./Avatar";
 import { ContextMenu, type MenuItem } from "./ContextMenu";
@@ -238,7 +238,9 @@ export function Sidebar() {
     const node = findNode(tree, path);
     if (!node) return [];
     const items: MenuItem[] = [];
-    if (node.kind === "folder") {
+    if (node.kind === "folder" && inManuscript(path)) {
+      items.push({ label: "New document", onSelect: () => void createItem(path, "document") }, { label: "New folder", onSelect: () => void createItem(path, "folder") });
+    } else if (node.kind === "folder") {
       items.push(
         { label: "New document", onSelect: () => void createItem(path, "document") },
         { label: "New character", onSelect: () => void createCharacter(path) },
