@@ -25,6 +25,10 @@ export interface ExportSettings {
   runningHeader: boolean;
   chapterNewPage: boolean;
   smartQuotes: boolean;
+  /** The book's cover picture as the first page. */
+  cover: boolean;
+  /** The book's maps on pages at the end. */
+  maps: boolean;
   /** Book-relative paths (documents or folders) left out of the export. */
   excluded: string[];
 }
@@ -80,6 +84,8 @@ export const DEFAULT_EXPORT: ExportSettings = {
   runningHeader: true,
   chapterNewPage: true,
   smartQuotes: true,
+  cover: true,
+  maps: true,
   excluded: [],
 };
 
@@ -127,6 +133,8 @@ export const PRESETS: Record<PresetId, { label: string; note: string; settings: 
       copyrightPage: false,
       dedication: false,
       toc: false,
+      cover: false,
+      maps: false,
     },
   },
   ebook: {

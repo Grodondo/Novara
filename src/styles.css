@@ -3931,6 +3931,167 @@ select {
   color: var(--accent);
 }
 
+/* ---------- Find, history, import, characters in scenes ---------- */
+.find-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.find-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+.find-options .primary {
+  margin-left: auto;
+}
+.find-done {
+  margin: 0;
+  color: var(--accent);
+}
+.find-results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 46vh;
+  overflow-y: auto;
+}
+.find-results li {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.find-page {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.find-excerpt {
+  margin: 4px 0 0 20px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.find-excerpt mark {
+  background: var(--accent-soft);
+  color: var(--ink);
+  border-radius: 3px;
+  padding: 0 2px;
+}
+.history {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 18px;
+  min-height: 340px;
+}
+.history-new {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.history-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 46vh;
+  overflow-y: auto;
+}
+.history-list li button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  padding: 7px 9px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+}
+.history-list li button:hover,
+.history-list li button.on {
+  background: var(--accent-soft);
+}
+.history-list small {
+  color: var(--muted);
+}
+.history-detail header {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.history-detail header input {
+  flex: 1;
+  font-weight: 600;
+}
+.history-detail header span {
+  display: inline-flex;
+  gap: 6px;
+}
+.history-changes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 42vh;
+  overflow-y: auto;
+}
+.history-changes li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+.history-page {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.history-changes .tag {
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--hover);
+  color: var(--ink-2);
+}
+.history-changes .tag.missing {
+  background: color-mix(in srgb, #c0392b 18%, transparent);
+}
+.history-changes .tag.added {
+  background: color-mix(in srgb, #2f9e6b 18%, transparent);
+}
+.cast-row summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 2px;
+  cursor: pointer;
+  list-style: none;
+}
+.cast-row ul {
+  list-style: none;
+  margin: 0 0 4px 22px;
+  padding: 0;
+}
+.cast-row li button {
+  width: 100%;
+  padding: 3px 6px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  text-align: left;
+  color: var(--ink-2);
+}
+.cast-row li button:hover,
+.cast-row li button.on {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
 /* ---------- Book overview: the whole book on one canvas ---------- */
 .sidebar-header-tools {
   display: inline-flex;

@@ -13,8 +13,9 @@ import {
   type PageSize,
   type PresetId,
 } from "../export/options";
+import { parseMap } from "../lib/boards";
 import { useStore } from "../lib/store";
-import { childrenOf } from "../lib/tree";
+import { childrenOf, collect, joinPath, parentOf } from "../lib/tree";
 import type { TreeNode } from "../lib/types";
 import { exportQuoteStyle } from "../lib/writing";
 import { Modal } from "./Modal";
@@ -54,6 +55,7 @@ export function ExportDialog() {
   const meta = useStore((s) => s.meta);
   const tree = useStore((s) => s.tree);
   const docs = useStore((s) => s.docs);
+  const boards = useStore((s) => s.boards);
   const { updateMeta, openDialog, notify } = useStore.getState();
 
   const [settings, setSettings] = useState<ExportSettings>(() => ({ ...DEFAULT_EXPORT, ...meta?.export }));
@@ -81,8 +83,16 @@ export function ExportDialog() {
   );
 
   const book = useMemo(
-    () => (meta ? compileBook({ tree, docs, meta, settings, quotes: exportQuoteStyle(meta) }) : null),
-    [tree, docs, meta, settings],
+    () => {
+      if (!meta) return null;
+      const maps = collect(tree, "map").flatMap((node) => {
+        const image = parseMap(boards[node.path]).image;
+        const folder = parentOf(node.path);
+        return image ? [{ title: folder.split("/").pop() ?? node.title, asset: joinPath(folder, image) }] : [];
+      });
+      return compileBook({ tree, docs, meta, settings, quotes: exportQuoteStyle(meta), extras: { cover: meta.cover?.file, maps } });
+    },
+    [tree, docs, boards, meta, settings],
   );
   if (!meta || !book) return null;
 
@@ -175,10 +185,12 @@ export function ExportDialog() {
 
           <section>
             <h3>Front matter</h3>
+            <Check label="Cover picture" checked={settings.cover} onChange={(cover) => set({ cover })} disabled={!meta?.cover} />
             <Check label="Title page" checked={settings.titlePage} onChange={(titlePage) => set({ titlePage })} />
             <Check label="Copyright page" checked={settings.copyrightPage} onChange={(copyrightPage) => set({ copyrightPage })} />
             <Check label="Dedication" checked={settings.dedication} onChange={(dedication) => set({ dedication })} />
             <Check label="Table of contents" checked={settings.toc} onChange={(toc) => set({ toc })} />
+            <Check label="Maps at the end" checked={settings.maps} onChange={(maps) => set({ maps })} />
             <p className="muted small">Edit the title, author and copyright text in Book settings.</p>
           </section>
 

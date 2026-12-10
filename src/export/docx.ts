@@ -226,6 +226,23 @@ export async function toDocx(book: Book): Promise<Uint8Array> {
 
   const frontChildren = [...front, ...copyrightParagraphs, ...dedicationParagraphs, ...tocParagraphs];
   const sections: ISectionOptions[] = [];
+  const coverImage = book.cover ? book.images[book.cover] : undefined;
+  if (coverImage) {
+    // The cover fills a page of its own, with no margins.
+    const pageW = size.widthIn * 96;
+    const pageH = size.heightIn * 96;
+    const k = Math.min(pageW / coverImage.width, pageH / coverImage.height);
+    sections.push({
+      properties: { page: { size: page.size, margin: { top: 0, bottom: 0, left: 0, right: 0 } } },
+      children: [
+        new Paragraph({
+          children: [new ImageRun({ type: coverImage.ext, data: coverImage.data, transformation: { width: Math.floor(coverImage.width * k), height: Math.floor(coverImage.height * k) }, altText: { name: "Cover", title: meta.title, description: "Cover" } })],
+          alignment: AlignmentType.CENTER,
+          spacing: { before: 0, after: 0 },
+        }),
+      ],
+    });
+  }
   if (frontChildren.length) {
     sections.push({ properties: { page }, children: frontChildren });
   }

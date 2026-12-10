@@ -47,6 +47,8 @@ export interface Book {
   body: BodyItem[];
   wordCount: number;
   settings: ExportSettings;
+  /** The cover picture (an asset path), printed as the first page. */
+  cover?: string;
   /** Pictures used in the text, by asset path. Filled in just before rendering. */
   images: Record<string, ExportImage>;
 }

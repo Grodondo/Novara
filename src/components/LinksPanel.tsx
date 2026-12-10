@@ -1,18 +1,20 @@
-import { ListTree, Link2, ArrowUpRight, Tag, ChevronRight } from "lucide-react";
+import { ListTree, Link2, ArrowUpRight, Tag, ChevronRight, Users } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { getActiveEditor } from "../editor/editorRef";
 import { excerptAround, extractHeadings, linkFirstMention, SECTION_COLOR, SECTION_LABEL, unlinkedMentions } from "../lib/links";
 import { useStore } from "../lib/store";
+import { Avatar } from "./Avatar";
 import { htmlToText } from "../lib/text";
 import { useAppearances, useLinkIndex } from "../lib/useLinks";
 
-type Tab = "backlinks" | "outgoing" | "tags" | "outline";
+type Tab = "backlinks" | "outgoing" | "tags" | "outline" | "cast";
 
 const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
   { id: "backlinks", label: "Backlinks", icon: <Link2 size={16} /> },
   { id: "outgoing", label: "Outgoing links", icon: <ArrowUpRight size={16} /> },
   { id: "tags", label: "Tags", icon: <Tag size={16} /> },
   { id: "outline", label: "Outline", icon: <ListTree size={16} /> },
+  { id: "cast", label: "Characters in scenes", icon: <Users size={16} /> },
 ];
 
 const TAB_KEY = "links-tab";
@@ -34,6 +36,7 @@ function Fold({ title, count, open = true, children }: { title: string; count?: 
 export function LinksPanel({ path }: { path: string }) {
   const docs = useStore((s) => s.docs);
   const open = useStore((s) => s.open);
+  const characters = useStore((s) => s.characters);
   const createNote = useStore((s) => s.createNote);
   const setDocText = useStore((s) => s.setDocText);
   const setHubFilter = useStore((s) => s.setHubFilter);
@@ -58,6 +61,15 @@ export function LinksPanel({ path }: { path: string }) {
   const unlinked = useMemo(() => (entry ? unlinkedMentions(index, docs, path, entry.title) : []), [index, docs, path, entry]);
   const appears = (appearances?.get(path) ?? []).filter((id) => index.entries.has(id));
   const allTags = useMemo(() => [...index.tags.entries()].map(([name, paths]) => ({ name, count: paths.length })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)), [index]);
+
+  // Who is in which scene: the characters named in each Manuscript page, from the same name matching the editor uses.
+  const cast = useMemo(() => {
+    const scenes = [...(appearances?.keys() ?? [])].filter((p) => p.startsWith("Manuscript/")).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    return characters
+      .map((c) => ({ character: c, scenes: scenes.filter((p) => appearances?.get(p)?.includes(c.id)) }))
+      .sort((a, b) => b.scenes.length - a.scenes.length || a.character.name.localeCompare(b.character.name));
+  }, [appearances, characters]);
+  const here = cast.filter((c) => c.scenes.includes(path));
 
   const jumpToHeading = (n: number) => {
     const editor = getActiveEditor();
@@ -199,6 +211,48 @@ export function LinksPanel({ path }: { path: string }) {
               ) : (
                 <p className="lp-empty">No tags in the book yet.</p>
               )}
+            </Fold>
+          </>
+        )}
+
+        {tab === "cast" && (
+          <>
+            <Fold title="In this page" count={here.length}>
+              {here.length ? (
+                <ul>
+                  {here.map(({ character: c }) => (
+                    <li key={c.id} className="lp-item">
+                      <button className="lp-row" onClick={() => open(c.id)}>
+                        <Avatar character={c} size={16} />
+                        <span className="lp-name">{c.name}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="lp-empty">No character is named on this page.</p>
+              )}
+            </Fold>
+            <Fold title="Across the manuscript" count={cast.length}>
+              {cast.map(({ character: c, scenes }) => (
+                <details key={c.id} className="cast-row">
+                  <summary>
+                    <Avatar character={c} size={16} />
+                    <span className="lp-name">{c.name}</span>
+                    <span className="lp-count">{scenes.length}</span>
+                  </summary>
+                  <ul>
+                    {scenes.map((p) => (
+                      <li key={p}>
+                        <button className={p === path ? "on" : ""} onClick={() => open(p)}>
+                          {index.entries.get(p)?.title ?? p}
+                        </button>
+                      </li>
+                    ))}
+                    {!scenes.length && <li className="lp-empty">Not named in any scene yet.</li>}
+                  </ul>
+                </details>
+              ))}
             </Fold>
           </>
         )}

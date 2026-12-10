@@ -31,7 +31,8 @@ export async function toEpub(book: Book, now = new Date()): Promise<Uint8Array> 
   }
   const items: Item[] = [];
 
-  const front = frontMatterHtml(book);
+  const cover = book.cover ? pictures.find((p) => p.asset === book.cover) : undefined;
+  const front = frontMatterHtml(book, cover?.file);
   if (front) items.push({ id: "front", file: "front.xhtml", title: meta.title, html: front });
 
   sections.forEach((section, i) => {
@@ -52,7 +53,7 @@ export async function toEpub(book: Book, now = new Date()): Promise<Uint8Array> 
     `<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>`,
     `<item id="css" href="styles.css" media-type="text/css"/>`,
     ...items.map((it) => `<item id="${it.id}" href="${it.file}" media-type="application/xhtml+xml"/>`),
-    ...pictures.map((p) => `<item id="${p.id}" href="${p.file}" media-type="${EPUB_MIME[p.img.ext]}"/>`),
+    ...pictures.map((p) => `<item id="${p.id}" href="${p.file}" media-type="${EPUB_MIME[p.img.ext]}"${p === cover ? ' properties="cover-image"' : ""}/>`),
   ].join("\n    ");
   const spine = [
     ...(items.some((it) => it.id === "front") ? [`<itemref idref="front"/>`] : []),
@@ -67,6 +68,7 @@ export async function toEpub(book: Book, now = new Date()): Promise<Uint8Array> 
     <dc:title>${escapeXml(meta.title)}</dc:title>
     <dc:creator>${escapeXml(meta.author)}</dc:creator>
     <dc:language>${lang}</dc:language>
+    ${cover ? `<meta name="cover" content="${cover.id}"/>` : ""}
     <meta property="dcterms:modified">${now.toISOString().replace(/\.\d+Z$/, "Z")}</meta>
   </metadata>
   <manifest>

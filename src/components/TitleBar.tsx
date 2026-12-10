@@ -58,6 +58,9 @@ export function TitleBar() {
       if (e.shiftKey && (e.key === "\\" || e.key === "|")) {
         e.preventDefault();
         state.toggleSidebar();
+      } else if (e.shiftKey && !e.altKey && e.key.toLowerCase() === "f" && state.root) {
+        e.preventDefault();
+        state.openDialog({ kind: "find" });
       } else if (e.shiftKey && !e.altKey && e.key.toLowerCase() === "o" && state.root) {
         e.preventDefault();
         state.openOverview();

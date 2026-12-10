@@ -24,7 +24,7 @@ const encoder = new TextEncoder();
 /** Typesets the book into the bytes of the chosen format. */
 export async function renderExport(book: Book): Promise<Uint8Array> {
   const root = useStore.getState().root ?? "";
-  const assets = assetsOf(book.body);
+  const assets = [...new Set([...assetsOf(book.body), ...(book.cover ? [book.cover] : [])])];
   switch (book.settings.format) {
     case "pdf": {
       // The typesetter reads the pictures straight from the book folder; only the ones that exist are used.

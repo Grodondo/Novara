@@ -118,6 +118,10 @@ export function toTypst(book: Book, available?: ReadonlySet<string>): string {
   v(0.8em)
 }`);
 
+  if (book.cover && (!available || available.has(book.cover))) {
+    out.push(`#page(margin: 0pt, numbering: none, header: none, footer: none)[#image(${typstString(book.cover)}, width: 100%, height: 100%, fit: "cover")]`);
+  }
+
   // Front matter
   if (s.titlePage) {
     if (manuscript) {

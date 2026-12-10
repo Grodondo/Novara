@@ -37,6 +37,15 @@ export async function pickImage(): Promise<string | null> {
   return typeof result === "string" ? result : null;
 }
 
+export async function pickImportFile(): Promise<string | null> {
+  const result = await open({
+    multiple: false,
+    title: "Choose a file to import",
+    filters: [{ name: "Documents", extensions: ["docx", "md", "markdown", "txt", "html", "htm"] }],
+  });
+  return typeof result === "string" ? result : null;
+}
+
 export function confirmAction(message: string): Promise<boolean> {
   return ask(message, { title: "Please confirm", kind: "warning" });
 }

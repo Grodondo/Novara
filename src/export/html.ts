@@ -108,6 +108,7 @@ h1 + p, h2 + p, h3 + p, p.break + p, blockquote p:first-child { text-indent: 0; 
 p.break { text-align: center; text-indent: 0; margin: 1.1em 0; }
 blockquote { margin: 1em 1.6em; } blockquote p { text-indent: 0; }
 figure.picture { margin: 1.2em 0; text-align: center; page-break-inside: avoid; break-inside: avoid; } figure.picture.left { text-align: left; } figure.picture.right { text-align: right; } figure.picture img { max-width: 100%; height: auto; }
+.cover { text-align: center; margin: 0; page-break-after: always; break-after: page; } .cover img { max-width: 100%; max-height: 96vh; height: auto; }
 .title-page { text-align: center; margin: 25vh 0 10vh; page-break-after: always; break-after: page; }
 .title-page h1 { margin: 0 0 .3em; font-size: 2.4em; page-break-before: auto; break-before: auto; }
 .title-page .subtitle { font-style: italic; font-size: 1.2em; }
@@ -118,9 +119,10 @@ nav.toc ol { list-style: none; padding-left: 0; } nav.toc ol ol { padding-left: 
 nav.toc { page-break-after: always; break-after: page; }`;
 }
 
-export function frontMatterHtml(book: Book): string {
+export function frontMatterHtml(book: Book, coverSrc?: string): string {
   const { meta, settings: s } = book;
   const parts: string[] = [];
+  if (coverSrc) parts.push(`<section class="cover"><img src="${escapeXml(coverSrc)}" alt="${escapeXml(meta.title)}"/></section>`);
   if (s.titlePage) {
     parts.push(
       `<section class="title-page"><h1>${escapeXml(meta.title)}</h1>${meta.subtitle ? `<p class="subtitle">${escapeXml(meta.subtitle)}</p>` : ""}${meta.author ? `<p class="author">${escapeXml(meta.author)}</p>` : ""}</section>`,
@@ -181,7 +183,7 @@ export function toHtml(book: Book): string {
 <meta name="author" content="${escapeXml(book.meta.author)}">
 <style>${bookCss(book)}</style></head>
 <body>
-${frontMatterHtml(book)}
+${frontMatterHtml(book, book.cover ? imageSrc(book.cover) : undefined)}
 ${toc2}
 ${sections.map((s) => s.html).join("\n")}
 </body></html>

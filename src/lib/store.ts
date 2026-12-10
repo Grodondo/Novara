@@ -31,6 +31,8 @@ import { rememberBook, updateBook } from "./library";
 import { emptyDrawing, type MapSizeId, type MapThemeId } from "./mapDraw";
 import { generateLand, type LandPreset } from "./mapGenerate";
 import { drawingToImage } from "./mapRender";
+import { AUTO_EVERY_MS, listSnapshots, takeSnapshot } from "./history";
+import { fileToHtml, splitByHeading } from "./importBook";
 import { OVERVIEW_PATH, type Character, type NodeKind, type ProjectMeta, type ThemeMode, type TreeNode, type View } from "./types";
 
 const CLICK_KEY = "click-names-opens-character";
@@ -73,6 +75,9 @@ export type Dialog =
   | { kind: "about" }
   | { kind: "switcher" }
   | { kind: "newmap"; folder: string }
+  | { kind: "find" }
+  | { kind: "history" }
+  | { kind: "import" }
   | null;
 
 /** The open radial reveal: which character, and where on screen the clicked name is. */
@@ -93,6 +98,8 @@ interface State {
   meta: ProjectMeta | null;
   tree: TreeNode[];
   docs: Record<string, string>;
+  /** Goes up when pages are changed from outside the editor (replace, restore), so open pages reload. */
+  revision: number;
   words: Record<string, number>;
   /** Canvas and map files as raw JSON, by path. */
   boards: Record<string, string>;
@@ -154,6 +161,12 @@ interface State {
   move: (path: string, targetPath: string, position: DropPosition) => Promise<void>;
   remove: (path: string) => Promise<void>;
   setDocText: (path: string, html: string) => void;
+  /** Replaces the text of several pages at once (find and replace). */
+  replaceTexts: (changes: Record<string, string>) => void;
+  /** Writes pages back from a snapshot, recreating any that were deleted. */
+  restorePages: (pages: Record<string, string>) => Promise<void>;
+  /** Imports a Word, Markdown, text or HTML file into the Manuscript. Returns how many pages it made. */
+  importFile: (source: string, split: boolean) => Promise<number>;
   updateCharacter: (character: Character) => void;
   setClickOpens: (value: boolean) => void;
   setTheme: (mode: ThemeMode) => void;
@@ -236,6 +249,11 @@ export const useStore = create<State>((set, get) => {
       renaming: null,
       saveState: "saved",
     });
+    // A safety copy of the writing, at most twice a day, so there is always something to go back to.
+    void (async () => {
+      const snapshots = await listSnapshots(root);
+      if (Object.keys(loaded.docs).length && (!snapshots.length || Date.now() - snapshots[0].createdAt > AUTO_EVERY_MS)) await takeSnapshot(root, loaded.docs, "Automatic copy", true);
+    })().catch(() => undefined);
   };
 
   /** Re-reads the folder structure from disk (cheap: names only). */
@@ -271,6 +289,7 @@ export const useStore = create<State>((set, get) => {
     meta: null,
     tree: [],
     docs: {},
+    revision: 0,
     words: {},
     boards: {},
     characters: [],
@@ -762,6 +781,87 @@ export const useStore = create<State>((set, get) => {
       if (!root) return;
       set((s) => ({ docs: { ...s.docs, [path]: html }, words: { ...s.words, [path]: countWords(htmlToText(html)) } }));
       schedule(`doc:${path}`, () => project.saveDocument(root, path, get().docs[path] ?? ""));
+    },
+
+    replaceTexts: (changes) => {
+      const { root } = get();
+      if (!root) return;
+      set((s) => ({
+        docs: { ...s.docs, ...changes },
+        words: { ...s.words, ...Object.fromEntries(Object.entries(changes).map(([p, html]) => [p, countWords(htmlToText(html))])) },
+        revision: s.revision + 1,
+      }));
+      for (const path of Object.keys(changes)) schedule(`doc:${path}`, () => project.saveDocument(root, path, get().docs[path] ?? ""));
+    },
+
+    restorePages: async (pages) => {
+      const { root } = get();
+      if (!root) return;
+      await get().flush();
+      try {
+        for (const [path, html] of Object.entries(pages)) await project.saveDocument(root, path, html);
+        await refreshTree();
+        set((s) => ({
+          docs: { ...s.docs, ...pages },
+          words: { ...s.words, ...Object.fromEntries(Object.entries(pages).map(([p, html]) => [p, countWords(htmlToText(html))])) },
+          revision: s.revision + 1,
+        }));
+      } catch (e) {
+        notify(errorMessage(e));
+      }
+    },
+
+    importFile: async (source, split) => {
+      const { root } = get();
+      if (!root) return 0;
+      await get().flush();
+      const fileName = source.split(/[\\/]/).pop() ?? "Imported";
+      const ext = extensionOf(fileName) || "txt";
+      const temp = `.import-tmp.${ext}`;
+      let bytes: ArrayBuffer;
+      await fsApi.importFile(root, temp, source);
+      try {
+        bytes = await fsApi.readBinary(root, temp);
+      } finally {
+        await fsApi.remove(root, temp).catch(() => undefined);
+      }
+      const base = sanitizeName(fileName.replace(/\.[^.]+$/, "")) || "Imported";
+      const html = await fileToHtml(fileName, bytes);
+      const parts = split ? splitByHeading(html, base) : html.trim() ? [{ title: base, html }] : [];
+      if (!parts.length) throw new Error("There was no text to import in that file.");
+
+      const manuscript = childrenOf(get().tree, "Manuscript");
+      let folderPath = "Manuscript";
+      let siblings = manuscript.map((n) => n.name);
+      if (parts.length > 1) {
+        const folderTitle = uniqueTitle(manuscript, base, "folder");
+        folderPath = joinPath("Manuscript", folderTitle);
+        await fsApi.makeDir(root, folderPath);
+        await project.writeOrder(root, "Manuscript", [...siblings, folderTitle]);
+        siblings = [];
+      }
+      const used = new Set(siblings.map((n) => n.toLowerCase()));
+      const names: string[] = [];
+      const created: Record<string, string> = {};
+      for (const part of parts) {
+        let title = sanitizeName(part.title) || "Untitled";
+        const stem = title;
+        for (let n = 2; used.has(fileNameFor(title, "document").toLowerCase()); n++) title = `${stem} ${n}`;
+        const name = fileNameFor(title, "document");
+        used.add(name.toLowerCase());
+        names.push(name);
+        created[joinPath(folderPath, name)] = part.html;
+        await fsApi.writeText(root, joinPath(folderPath, name), part.html);
+      }
+      await project.writeOrder(root, folderPath, [...siblings, ...names]);
+      await refreshTree();
+      set((s) => ({
+        docs: { ...s.docs, ...created },
+        words: { ...s.words, ...Object.fromEntries(Object.entries(created).map(([p, h]) => [p, countWords(htmlToText(h))])) },
+        expanded: { ...s.expanded, Manuscript: true, [folderPath]: true },
+      }));
+      get().open(Object.keys(created)[0]);
+      return parts.length;
     },
 
     updateCharacter: (character) => {

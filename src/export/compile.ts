@@ -15,7 +15,11 @@ export interface CompileInput {
   settings: ExportSettings;
   /** Quote style used when "smart quotes" is on. */
   quotes: QuoteStyle;
+  /** The cover picture and the book's maps (as pictures), used when the settings ask for them. */
+  extras?: { cover?: string; maps?: { title: string; asset: string }[] };
 }
+
+const MAPS_LABEL: Record<string, string> = { en: "Maps", es: "Mapas", fr: "Cartes", de: "Karten", pt: "Mapas", it: "Mappe" };
 
 /** Applies smart quotes across a paragraph's inline nodes, keeping context across formatting. */
 function smartenInlines(inlines: Inline[], style: QuoteStyle, state = { prev: undefined as string | undefined }): Inline[] {
@@ -109,6 +113,15 @@ export function compileBook(input: CompileInput): Book {
   };
 
   const fix = (value: string | undefined) => smarten(value ?? "", style);
+  const language = languageOf(meta.language);
+  const body = walk(childrenOf(tree, "Manuscript"), 0);
+  const maps = settings.maps ? (input.extras?.maps ?? []) : [];
+  if (maps.length) {
+    body.push({ k: "heading", level: 1, text: MAPS_LABEL[language.lang] ?? "Maps" });
+    for (const map of maps) {
+      body.push({ k: "heading", level: 2, text: map.title }, { k: "blocks", blocks: [{ t: "img", asset: map.asset, alt: map.title, width: 100, align: "center" }] });
+    }
+  }
   return {
     meta: {
       title: fix(meta.title),
@@ -116,9 +129,10 @@ export function compileBook(input: CompileInput): Book {
       author: meta.author,
       copyright: fix(meta.copyright),
       dedication: fix(meta.dedication),
-      language: languageOf(meta.language),
+      language,
     },
-    body: walk(childrenOf(tree, "Manuscript"), 0),
+    body,
+    cover: settings.cover ? input.extras?.cover : undefined,
     wordCount,
     settings: { ...DEFAULT_EXPORT, ...settings },
     images: {},

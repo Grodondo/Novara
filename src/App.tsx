@@ -5,6 +5,9 @@ import { CanvasView } from "./components/CanvasView";
 import { MapView } from "./components/MapView";
 import { OverviewView } from "./components/OverviewView";
 import { NewMapDialog } from "./components/NewMapDialog";
+import { FindDialog } from "./components/FindDialog";
+import { HistoryDialog } from "./components/HistoryDialog";
+import { ImportDialog } from "./components/ImportDialog";
 import { NotesHub } from "./components/NotesHub";
 import { QuickSwitcher } from "./components/QuickSwitcher";
 import { DocumentEditor } from "./editor/DocumentEditor";
@@ -30,6 +33,7 @@ function Workspace() {
   const view = useStore((s) => s.view);
   const sidebarOpen = useStore((s) => s.sidebarOpen);
   const linksPanel = useStore((s) => s.linksPanel);
+  const revision = useStore((s) => s.revision);
   const hub = view.kind === "folder" && HUBS.includes(view.path);
 
   return (
@@ -37,7 +41,7 @@ function Workspace() {
       <div className="body">
         {sidebarOpen && <Sidebar />}
         <main className="main">
-          {view.kind === "document" && <DocumentEditor key={view.path} path={view.path} />}
+          {view.kind === "document" && <DocumentEditor key={`${view.path}:${revision}`} path={view.path} />}
           {view.kind === "character" && (
             <div className="page-scroll">
               <CharacterSheet key={view.path} characterId={view.path} />
@@ -96,6 +100,9 @@ export default function App() {
       {dialog?.kind === "about" && <AboutDialog />}
       {dialog?.kind === "switcher" && <QuickSwitcher />}
       {dialog?.kind === "newmap" && <NewMapDialog folder={dialog.folder} />}
+      {dialog?.kind === "find" && <FindDialog />}
+      {dialog?.kind === "history" && <HistoryDialog />}
+      {dialog?.kind === "import" && <ImportDialog />}
     </div>
   );
 }
