@@ -4,6 +4,7 @@ import { LinksPanel } from "./components/LinksPanel";
 import { CanvasView } from "./components/CanvasView";
 import { MapView } from "./components/MapView";
 import { OverviewView } from "./components/OverviewView";
+import { NewMapDialog } from "./components/NewMapDialog";
 import { NotesHub } from "./components/NotesHub";
 import { QuickSwitcher } from "./components/QuickSwitcher";
 import { DocumentEditor } from "./editor/DocumentEditor";
@@ -94,6 +95,7 @@ export default function App() {
       {dialog?.kind === "shortcuts" && <ShortcutsDialog />}
       {dialog?.kind === "about" && <AboutDialog />}
       {dialog?.kind === "switcher" && <QuickSwitcher />}
+      {dialog?.kind === "newmap" && <NewMapDialog folder={dialog.folder} />}
     </div>
   );
 }

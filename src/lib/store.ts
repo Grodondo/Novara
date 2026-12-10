@@ -28,6 +28,8 @@ import {
 import { fsApi } from "./api";
 import { emptyCanvas, type MapData } from "./boards";
 import { rememberBook, updateBook } from "./library";
+import { emptyDrawing, type MapSizeId, type MapThemeId } from "./mapDraw";
+import { drawingToImage } from "./mapRender";
 import { OVERVIEW_PATH, type Character, type NodeKind, type ProjectMeta, type ThemeMode, type TreeNode, type View } from "./types";
 
 const CLICK_KEY = "click-names-opens-character";
@@ -69,6 +71,7 @@ export type Dialog =
   | { kind: "shortcuts" }
   | { kind: "about" }
   | { kind: "switcher" }
+  | { kind: "newmap"; folder: string }
   | null;
 
 /** The open radial reveal: which character, and where on screen the clicked name is. */
@@ -143,6 +146,8 @@ interface State {
   createCanvas: (folderPath: string) => Promise<void>;
   /** Makes a map from a picked image: a folder holding the image and its pins. Opens it. */
   createMap: (folderPath: string, source: string) => Promise<void>;
+  /** A map drawn in the app (rather than imported as an image). */
+  createDrawnMap: (folderPath: string, options: { title: string; size: MapSizeId; theme: MapThemeId }) => Promise<void>;
   renameCharacter: (cardId: string, name: string) => Promise<void>;
   rename: (path: string, title: string) => Promise<void>;
   move: (path: string, targetPath: string, position: DropPosition) => Promise<void>;
@@ -596,6 +601,30 @@ export const useStore = create<State>((set, get) => {
         const image = await project.importImage(root, { path: mapFolder, name: title, title, kind: "folder", children: [] }, source);
         const file = joinPath(mapFolder, fileNameFor("Map", "map"));
         const json = JSON.stringify({ version: 1, image, pins: [] } satisfies MapData, null, 2);
+        await fsApi.writeText(root, file, json);
+        await project.writeOrder(root, folderPath, [...siblings.map((n) => n.name), title]);
+        await refreshTree();
+        set((s) => ({ boards: { ...s.boards, [file]: json }, expanded: { ...s.expanded, [folderPath]: true, [mapFolder]: true } }));
+        get().open(file);
+      } catch (e) {
+        notify(errorMessage(e));
+      }
+    },
+
+    createDrawnMap: async (folderPath, options) => {
+      const { root, tree } = get();
+      const parent = findNode(tree, folderPath);
+      if (!root || !parent || parent.kind !== "folder") return;
+      const siblings = parent.children ?? [];
+      const title = uniqueTitle(siblings, sanitizeName(options.title) || "Map", "folder");
+      const mapFolder = joinPath(folderPath, title);
+      try {
+        await get().flush();
+        await fsApi.makeDir(root, mapFolder);
+        const drawing = emptyDrawing(options.size, options.theme);
+        await fsApi.writeBinary(root, joinPath(mapFolder, "Map.jpg"), await drawingToImage(drawing));
+        const file = joinPath(mapFolder, fileNameFor("Map", "map"));
+        const json = JSON.stringify({ version: 1, image: "Map.jpg", pins: [], drawing } satisfies MapData);
         await fsApi.writeText(root, file, json);
         await project.writeOrder(root, folderPath, [...siblings.map((n) => n.name), title]);
         await refreshTree();

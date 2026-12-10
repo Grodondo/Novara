@@ -1,13 +1,23 @@
-import { ChevronLeft, ImagePlus, List as ListIcon, Maximize, MapPin as PinIcon, Minus, Plus } from "lucide-react";
+import { ChevronLeft, ImagePlus, List as ListIcon, Maximize, MapPin as PinIcon, Minus, Pencil, Plus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { pickImage } from "../lib/api";
+import { fsApi, pickImage } from "../lib/api";
 import { parseMap, PIN_COLORS, type MapData, type MapPin } from "../lib/boards";
+import { forgetImage } from "../lib/images";
 import { buildResolver } from "../lib/links";
+import type { Drawing } from "../lib/mapDraw";
+import { drawingToImage } from "../lib/mapRender";
 import { useStore } from "../lib/store";
 import { joinPath, parentOf } from "../lib/tree";
 import { Crumbs } from "./Crumbs";
 import { ImageLightbox } from "./ImageLightbox";
+import { DrawCanvas, DrawPanel, DrawRail, DrawRing, useDrawEditor } from "./MapDraw";
 import { useImageUrl } from "./useImageUrl";
+
+/** Anything floating over the map that must not start a pan or drop a pin when clicked. */
+const OVER_MAP = ".pin, .pin-popup, .map-controls, .pin-list, .map-top, .md-rail, .md-panel";
+
+/** Drawn maps hold thousands of numbers, so they are saved compactly; pin-only maps stay easy to read. */
+const serialize = (d: MapData) => (d.drawing ? JSON.stringify(d) : JSON.stringify(d, null, 2));
 
 /** One of a pin's pictures, filling its box. */
 function PinPicture({ folder, name }: { folder: string; name: string }) {
@@ -40,8 +50,10 @@ export function MapView({ path }: { path: string }) {
   const [data, setData] = useState<MapData>(() => parseMap(raw));
   const dataRef = useRef(data);
   dataRef.current = data;
-  const imageUrl = useImageUrl(data.image ? joinPath(parentOf(path), data.image) : undefined);
-  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const imageUrl = useImageUrl(data.image && !data.drawing ? joinPath(parentOf(path), data.image) : undefined);
+  const [size, setSize] = useState<{ w: number; h: number } | null>(() => (data.drawing ? { w: data.drawing.width, h: data.drawing.height } : null));
+  // A map that was just created (nothing drawn yet) opens ready to draw; otherwise it opens for looking and pins.
+  const [mode, setMode] = useState<"pins" | "draw">(() => (data.drawing && !data.drawing.land.length && !data.pins.length ? "draw" : "pins"));
   const [view, setView] = useState({ x: 0, y: 0, k: 1 });
   const viewRef = useRef(view);
   viewRef.current = view;
@@ -70,16 +82,56 @@ export function MapView({ path }: { path: string }) {
     const next = fn(dataRef.current);
     dataRef.current = next;
     setData(next);
-    setBoard(path, JSON.stringify(next, null, 2));
+    setBoard(path, serialize(next));
   };
+
+  // A drawn map keeps a picture of itself next to its file (for the gallery, exports and sharing), refreshed a moment after the last stroke.
+  const root = useStore((s) => s.root);
+  const pngTimer = useRef<number>();
+  const pngPending = useRef<Drawing | null>(null);
+  const writePng = async () => {
+    const drawing = pngPending.current;
+    if (!drawing || !root) return;
+    pngPending.current = null;
+    try {
+      const rel = joinPath(folder, dataRef.current.image);
+      await fsApi.writeBinary(root, rel, await drawingToImage(drawing));
+      forgetImage(root, rel);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+  const writePngRef = useRef(writePng);
+  writePngRef.current = writePng;
+  useEffect(
+    () => () => {
+      window.clearTimeout(pngTimer.current);
+      void writePngRef.current();
+    },
+    [],
+  );
+  const editor = useDrawEditor(
+    data.drawing,
+    (drawing) => {
+      change((d) => ({ ...d, drawing }));
+      pngPending.current = drawing;
+      window.clearTimeout(pngTimer.current);
+      pngTimer.current = window.setTimeout(() => void writePngRef.current(), 2500);
+    },
+    mode === "draw",
+  );
 
   const fit = (s = size) => {
     const r = box.current?.getBoundingClientRect();
     if (!r || !s) return;
-    const k = Math.min((r.width - 40) / s.w, (r.height - 40) / s.h);
-    setView({ k, x: (r.width - s.w * k) / 2, y: (r.height - s.h * k) / 2 });
+    // While drawing, keep the map clear of the tool column and the settings panel.
+    const left = mode === "draw" ? 84 : 0;
+    const right = mode === "draw" ? 280 : 0;
+    const room = r.width - left - right;
+    const k = Math.min((room - 40) / s.w, (r.height - 40) / s.h);
+    setView({ k, x: left + (room - s.w * k) / 2, y: (r.height - s.h * k) / 2 });
   };
-  useEffect(() => fit(), [size]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => fit(), [size, mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const zoomAt = (factor: number, px?: number, py?: number) => {
     const r = box.current!.getBoundingClientRect();
@@ -133,7 +185,7 @@ export function MapView({ path }: { path: string }) {
   };
 
   const onBackground = (e: ReactPointerEvent) => {
-    if ((e.target as HTMLElement).closest(".pin, .pin-popup, .map-controls, .pin-list, .map-top")) return;
+    if ((e.target as HTMLElement).closest(OVER_MAP)) return;
     if (placing) return addPinAt(e.clientX, e.clientY);
     const start = { x: e.clientX, y: e.clientY, vx: viewRef.current.x, vy: viewRef.current.y, moved: false };
     const move = (ev: PointerEvent) => {
@@ -167,7 +219,7 @@ export function MapView({ path }: { path: string }) {
     const up = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
-      if (start.moved) setBoard(path, JSON.stringify(dataRef.current, null, 2));
+      if (start.moved) setBoard(path, serialize(dataRef.current));
       else if (editing !== pin.id) setEditing(null);
     };
     window.addEventListener("pointermove", move);
@@ -196,13 +248,23 @@ export function MapView({ path }: { path: string }) {
   const shown = data.pins.filter((p) => !filter.trim() || p.title.toLowerCase().includes(filter.trim().toLowerCase()));
 
   return (
-    <div ref={box} className={`map-view${placing ? " placing" : ""}`} onPointerDown={onBackground} onDoubleClick={(e) => !(e.target as HTMLElement).closest(".pin, .pin-popup, .map-controls, .pin-list, .map-top") && addPinAt(e.clientX, e.clientY)}>
+    <div
+      ref={box}
+      className={`map-view${placing ? " placing" : ""}${mode === "draw" ? " drawing" : ""}`}
+      onPointerDown={onBackground}
+      onDoubleClick={(e) => mode === "pins" && !(e.target as HTMLElement).closest(OVER_MAP) && addPinAt(e.clientX, e.clientY)}
+    >
+      {data.drawing && (
+        <div className="map-world" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.k})` }}>
+          <DrawCanvas editor={editor} />
+        </div>
+      )}
       {imageUrl && (
         <div className="map-world" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.k})` }}>
           <img src={imageUrl} alt="" draggable={false} onLoad={(e) => setSize({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })} />
         </div>
       )}
-      {!imageUrl && <p className="map-missing">The map image “{data.image}” can’t be found in this folder.</p>}
+      {!imageUrl && !data.drawing && <p className="map-missing">The map image “{data.image}” can’t be found in this folder.</p>}
 
       {size &&
         data.pins.map((p) => (
@@ -222,7 +284,7 @@ export function MapView({ path }: { path: string }) {
           </button>
         ))}
 
-      {pin && size && (
+      {pin && size && mode === "pins" && (
         <div className="pin-popup" style={screen(pin)} onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
           <button className="pin-close" onClick={() => { setSelected(null); setEditing(null); }} aria-label="Close">
             ×
@@ -333,9 +395,28 @@ export function MapView({ path }: { path: string }) {
       </div>
 
       <div className="map-controls">
-        <button className={`cv-tool wide${placing ? " on" : ""}`} onClick={() => setPlacing(!placing)} title="Click, then click the map to drop a pin (or double-click the map)" aria-pressed={placing}>
-          <PinIcon size={16} /> {placing ? "Click the map…" : "Add pin"}
-        </button>
+        {data.drawing && (
+          <div className="cv-group md-mode" role="group" aria-label="Map mode">
+            <button
+              className={`cv-tool wide${mode === "pins" ? " on" : ""}`}
+              onClick={() => {
+                setMode("pins");
+                editor.setSelection(null);
+              }}
+              title="Look at the map and place pins"
+            >
+              <PinIcon size={16} /> Pins
+            </button>
+            <button className={`cv-tool wide${mode === "draw" ? " on" : ""}`} onClick={() => { setMode("draw"); setSelected(null); setEditing(null); setPlacing(false); }} title="Draw and edit the map">
+              <Pencil size={16} /> Draw
+            </button>
+          </div>
+        )}
+        {mode === "pins" && (
+          <button className={`cv-tool wide${placing ? " on" : ""}`} onClick={() => setPlacing(!placing)} title="Click, then click the map to drop a pin (or double-click the map)" aria-pressed={placing}>
+            <PinIcon size={16} /> {placing ? "Click the map…" : "Add pin"}
+          </button>
+        )}
         <div className="cv-group">
           <button className="cv-tool" onClick={() => zoomAt(1.3)} aria-label="Zoom in" title="Zoom in">
             <Plus size={17} />
@@ -349,6 +430,7 @@ export function MapView({ path }: { path: string }) {
         </div>
       </div>
 
+      {mode === "pins" && (
       <aside className={`pin-list${listOpen ? "" : " closed"}`}>
         <button className="pin-list-toggle" onClick={() => setListOpen(!listOpen)} aria-label={listOpen ? "Hide pin list" : "Show pin list"} title="Pins">
           {listOpen ? <ChevronLeft size={16} /> : <ListIcon size={16} />}
@@ -378,6 +460,15 @@ export function MapView({ path }: { path: string }) {
           </>
         )}
       </aside>
+      )}
+
+      {mode === "draw" && data.drawing && (
+        <>
+          <DrawRail editor={editor} />
+          <DrawPanel editor={editor} />
+        </>
+      )}
+      <DrawRing editor={editor} />
 
       {lightbox && (() => {
         const owner = data.pins.find((p) => p.id === lightbox.pin);

@@ -1,4 +1,5 @@
 /** Data shapes and pure helpers for canvases (Obsidian-style) and maps (World Anvil-style). */
+import { parseDrawing, type Drawing } from "./mapDraw";
 
 export interface CanvasCard {
   id: string;
@@ -43,9 +44,11 @@ export interface MapPin {
 
 export interface MapData {
   version: 1;
-  /** File name of the map image, in the same folder as the map file. */
+  /** File name of the map image, in the same folder as the map file. For a drawn map this is the picture of the drawing, kept up to date. */
   image: string;
   pins: MapPin[];
+  /** Present when the map was drawn in the app rather than imported as an image. */
+  drawing?: Drawing;
 }
 
 export const PIN_COLORS = ["#3b82c4", "#c0392b", "#2f9e6b", "#d68b1f", "#8e5cc7", "#3d3d3d"];
@@ -91,7 +94,8 @@ export function parseMap(text: string | undefined): MapData {
           ]
         : [],
     );
-    return { version: 1, image: str(raw.image) ?? "", pins };
+    const drawing = parseDrawing(raw.drawing);
+    return { version: 1, image: str(raw.image) ?? "", pins, ...(drawing ? { drawing } : {}) };
   } catch {
     return { version: 1, image: "", pins: [] };
   }

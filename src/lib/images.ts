@@ -11,7 +11,7 @@ const MIME: Record<string, string> = {
   svg: "image/svg+xml",
 };
 
-/** Returns a blob URL for a project image. Image file names are unique, so caching is safe. */
+/** Returns a blob URL for a project image. Image file names are unique, so caching is safe (except where a file is rewritten: call forgetImage then). */
 export function loadImageUrl(root: string, rel: string): Promise<string> {
   const key = `${root}|${rel}`;
   let pending = cache.get(key);
@@ -24,4 +24,10 @@ export function loadImageUrl(root: string, rel: string): Promise<string> {
     cache.set(key, pending);
   }
   return pending;
+}
+
+/** Drops the cached copy of an image that was just rewritten, so it is read again. */
+export function forgetImage(root: string, rel: string) {
+  const key = `${root}|${rel}`;
+  cache.delete(key);
 }

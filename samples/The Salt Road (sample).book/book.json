@@ -4,5 +4,9 @@
   "subtitle": "A sample book to try everything out",
   "author": "Sample Author",
   "language": "en",
+  "cover": {
+    "file": ".cover-sample.svg",
+    "text": "bottom"
+  },
   "createdAt": "2026-12-09T12:00:00.000Z"
 }

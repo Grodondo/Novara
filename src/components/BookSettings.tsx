@@ -1,11 +1,16 @@
+import { ImagePlus } from "lucide-react";
 import { useState } from "react";
+import { pickImage } from "../lib/api";
 import { formatReplacements, parseReplacements, type QuoteStyle } from "../lib/autocorrect";
+import { importCover, removeCover } from "../lib/cover";
 import { EDITOR_FONTS } from "../lib/fonts";
 import { languageOf, LANGUAGES } from "../lib/languages";
+import { coverColor } from "../lib/library";
 import { DEFAULT_VIEW, PAPERS, type PaperSize, type ViewSettings } from "../lib/paper";
 import { useStore } from "../lib/store";
-import { DEFAULT_TEXT_STYLE, type TextStyleSettings, type WritingSettings } from "../lib/types";
+import { DEFAULT_TEXT_STYLE, type BookCoverSettings, type TextStyleSettings, type WritingSettings } from "../lib/types";
 import { writingSettings } from "../lib/writing";
+import { BookCover, useCoverUrl } from "./BookCover";
 import { CommitField, Modal } from "./Modal";
 
 const QUOTE_LABELS: Record<QuoteStyle | "auto", string> = {
@@ -30,10 +35,34 @@ function Toggle({ label, hint, checked, onChange, disabled }: { label: string; h
 
 export function BookSettings({ tab: initialTab }: { tab: "details" | "writing" | "style" }) {
   const meta = useStore((s) => s.meta);
+  const root = useStore((s) => s.root);
   const dictionary = useStore((s) => s.dictionary);
   const { updateMeta, openDialog, setDictionary } = useStore.getState();
   const [tab, setTab] = useState(initialTab);
+  const [coverBusy, setCoverBusy] = useState(false);
+  const [coverError, setCoverError] = useState<string | null>(null);
+  const coverArt = useCoverUrl(root, meta?.cover?.file);
   if (!meta) return null;
+
+  const chooseCover = async () => {
+    const source = await pickImage();
+    if (!source || !root) return;
+    setCoverBusy(true);
+    setCoverError(null);
+    try {
+      const file = await importCover(root, source, meta.cover?.file);
+      updateMeta({ cover: { file, text: meta.cover?.text ?? "bottom" } });
+    } catch (e) {
+      setCoverError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setCoverBusy(false);
+    }
+  };
+  const dropCover = async () => {
+    if (!root || !meta.cover) return;
+    await removeCover(root, meta.cover.file);
+    updateMeta({ cover: undefined });
+  };
 
   const writing = writingSettings(meta);
   const setWriting = (patch: Partial<WritingSettings>) => updateMeta({ writing: { ...meta.writing, ...patch } });
@@ -107,6 +136,37 @@ export function BookSettings({ tab: initialTab }: { tab: "details" | "writing" |
 
       {tab === "details" && (
         <div className="form-grid">
+          <div className="field">
+            <span>Cover</span>
+            <div className="cover-editor">
+              <BookCover title={meta.title} author={meta.author} art={coverArt} text={meta.cover?.text} color={coverColor(meta.title)} />
+              <div className="cover-controls">
+                <p className="muted small">Shown on your bookshelf, and the face of the book if you share it. Any picture works; it is cropped to the shape of a book cover.</p>
+                <div className="welcome-row">
+                  <button disabled={coverBusy} onClick={() => void chooseCover()}>
+                    <ImagePlus size={15} /> {meta.cover ? "Change cover…" : "Choose a cover…"}
+                  </button>
+                  {meta.cover && (
+                    <button disabled={coverBusy} onClick={() => void dropCover()}>
+                      Remove
+                    </button>
+                  )}
+                </div>
+                {meta.cover && (
+                  <label className="field">
+                    <span>Title and author on the cover</span>
+                    <select value={meta.cover.text} onChange={(e) => updateMeta({ cover: { ...meta.cover!, text: e.target.value as BookCoverSettings["text"] } })}>
+                      <option value="bottom">At the bottom</option>
+                      <option value="top">At the top</option>
+                      <option value="center">In the middle</option>
+                      <option value="none">Not shown (my picture already has them)</option>
+                    </select>
+                  </label>
+                )}
+                {coverError && <p className="error">{coverError}</p>}
+              </div>
+            </div>
+          </div>
           <CommitField label="Title" value={meta.title} onCommit={(title) => updateMeta({ title: title.trim() || meta.title })} />
           <CommitField label="Subtitle" value={meta.subtitle ?? ""} onCommit={(subtitle) => updateMeta({ subtitle })} />
           <CommitField label="Author" value={meta.author} onCommit={(author) => updateMeta({ author })} />

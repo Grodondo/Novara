@@ -44,7 +44,7 @@ export function NotesHub({ path }: { path: string }) {
   const openDailyNote = useStore((s) => s.openDailyNote);
   const addImage = useStore((s) => s.addImage);
   const createCanvas = useStore((s) => s.createCanvas);
-  const createMap = useStore((s) => s.createMap);
+  const openDialog = useStore((s) => s.openDialog);
   const tree = useStore((s) => s.tree);
   const boards = useStore((s) => s.boards);
   const hubFilter = useStore((s) => s.hubFilter);
@@ -96,10 +96,7 @@ export function NotesHub({ path }: { path: string }) {
     const source = await pickImage();
     if (source) await addImage(path, source);
   };
-  const addMap = async () => {
-    const source = await pickImage();
-    if (source) await createMap(path, source);
-  };
+  const addMap = () => openDialog({ kind: "newmap", folder: path });
   const maps = useMemo(
     () =>
       collect(tree, "map")

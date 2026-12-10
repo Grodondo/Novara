@@ -12,7 +12,8 @@ import type { ScanEntry } from "./api";
 
 function toEntries(paths: string[]): ScanEntry[] {
   const root: ScanEntry = { name: "", is_dir: true, children: [] };
-  for (const path of paths) {
+  // Like the real folder scan, leave out hidden files (the cover, for one).
+  for (const path of paths.filter((p) => !p.split("/").some((part) => part.startsWith(".")))) {
     const parts = path.split("/");
     let dir = root;
     parts.forEach((part, i) => {

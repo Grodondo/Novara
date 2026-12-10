@@ -49,6 +49,13 @@ export const DEFAULT_TEXT_STYLE: TextStyleSettings = {
   firstLineIndent: false,
 };
 
+export interface BookCoverSettings {
+  /** Hidden picture file at the top of the book folder. */
+  file: string;
+  /** Where the title and author are printed over the picture ("none" when the picture already carries them). */
+  text: "bottom" | "top" | "center" | "none";
+}
+
 export interface ProjectMeta {
   version: 1;
   title: string;
@@ -58,6 +65,7 @@ export interface ProjectMeta {
   language?: string;
   copyright?: string;
   dedication?: string;
+  cover?: BookCoverSettings;
   textStyle?: Partial<TextStyleSettings>;
   view?: Partial<ViewSettings>;
   writing?: Partial<WritingSettings>;

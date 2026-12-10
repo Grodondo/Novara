@@ -4,18 +4,17 @@ import { pickFolder } from "../lib/api";
 import { LANGUAGES, systemLanguageCode } from "../lib/languages";
 import { coverColor, folderTitle, forgetBook, loadLibrary, relativeTime, type LibraryBook } from "../lib/library";
 import { useStore } from "../lib/store";
+import { BookCover, useCoverUrl } from "./BookCover";
 
 /** A book on the shelf: a cover in a steady colour, then its title, author and when it was last opened. */
 function BookCard({ book, busy, onOpen, onSettings, onForget }: { book: LibraryBook; busy: boolean; onOpen: () => void; onSettings: () => void; onForget: () => void }) {
   const title = book.title?.trim() || folderTitle(book.path);
   const opened = relativeTime(book.openedAt, Date.now(), navigator.language);
+  const art = useCoverUrl(book.missing ? null : book.path, book.cover?.file);
   return (
     <li className={`book-card${book.missing ? " missing" : ""}`}>
       <button className="book-open" disabled={busy || book.missing} onClick={onOpen} title={book.missing ? "This folder can't be found" : `Open ${title}`}>
-        <span className="book-cover" style={{ background: book.missing ? undefined : coverColor(title) }} aria-hidden>
-          <span className="book-cover-title">{title}</span>
-          {book.author && <span className="book-cover-author">{book.author}</span>}
-        </span>
+        <BookCover title={title} author={book.author} art={art} text={book.cover?.text} color={book.missing ? undefined : coverColor(title)} />
         <span className="book-name">{title}</span>
         <span className="book-meta">
           {book.missing ? "Folder not found" : [book.words ? `${book.words.toLocaleString()} words` : "", opened && `opened ${opened}`].filter(Boolean).join(" · ")}

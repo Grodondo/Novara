@@ -15,6 +15,7 @@ export interface RecentBook {
 
 export interface LibraryBook extends RecentBook {
   subtitle?: string;
+  cover?: ProjectMeta["cover"];
   /** The folder is gone (moved, renamed or on a drive that isn't connected). */
   missing: boolean;
 }
@@ -63,7 +64,7 @@ export async function loadLibrary(): Promise<LibraryBook[]> {
         const text = await fsApi.readText(book.path, "book.json");
         if (!text) return { ...book, missing: true };
         const meta = JSON.parse(text) as Partial<ProjectMeta>;
-        return { ...book, title: meta.title || book.title, author: meta.author ?? book.author, subtitle: meta.subtitle, missing: false };
+        return { ...book, title: meta.title || book.title, author: meta.author ?? book.author, subtitle: meta.subtitle, cover: meta.cover, missing: false };
       } catch {
         return { ...book, missing: true };
       }
