@@ -3,7 +3,7 @@ import { useState } from "react";
 import { pickImage } from "../lib/api";
 import { formatReplacements, parseReplacements, type QuoteStyle } from "../lib/autocorrect";
 import { importCover, removeCover } from "../lib/cover";
-import { EDITOR_FONTS } from "../lib/fonts";
+import { EDITOR_FONTS, FONT_GROUPS } from "../lib/fonts";
 import { languageOf, LANGUAGES } from "../lib/languages";
 import { COVER_COLORS, coverColor } from "../lib/library";
 import { DEFAULT_VIEW, PAPERS, type PaperSize, type ViewSettings } from "../lib/paper";
@@ -97,10 +97,14 @@ export function BookSettings({ tab: initialTab }: { tab: "details" | "writing" |
           <label className="field">
             <span>Font</span>
             <select value={style.font} onChange={(e) => setStyle({ font: e.target.value })}>
-              {EDITOR_FONTS.map((f) => (
-                <option key={f.id} value={f.id} style={{ fontFamily: f.css }}>
-                  {f.label}
-                </option>
+              {FONT_GROUPS.map((group) => (
+                <optgroup key={group} label={group}>
+                  {EDITOR_FONTS.filter((f) => f.group === group).map((f) => (
+                    <option key={f.id} value={f.id} style={{ fontFamily: f.css }}>
+                      {f.label}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
             </select>
           </label>

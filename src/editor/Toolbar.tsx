@@ -3,7 +3,7 @@ import { useEditorState } from "@tiptap/react";
 import { ImagePlus, Link2, MessageSquarePlus, PanelLeftOpen, RemoveFormatting } from "lucide-react";
 import { startComment } from "./comments";
 import { type ReactNode } from "react";
-import { EDITOR_FONTS, FONT_SIZES, editorFont } from "../lib/fonts";
+import { EDITOR_FONTS, FONT_GROUPS, FONT_SIZES, editorFont } from "../lib/fonts";
 import { useStore } from "../lib/store";
 import { DEFAULT_TEXT_STYLE, type TitleStyle } from "../lib/types";
 import { changeIndent, clearFormatting, currentStyle, setFontSize, setLineHeight, setParagraphStyle, type ParagraphStyle } from "./commands";
@@ -118,10 +118,14 @@ export function Toolbar({ editor }: { editor: Editor }) {
         onChange={(e) => (T ? patchT({ font: e.target.value || undefined }) : e.target.value ? chain().setFontFamily(editorFont(e.target.value).css).run() : chain().unsetFontFamily().run())}
       >
         <option value="">{T ? "Default title font" : editorFont(base.font).label}</option>
-        {EDITOR_FONTS.filter((f) => T || f.id !== base.font).map((f) => (
-          <option key={f.id} value={f.id} style={{ fontFamily: f.css }}>
-            {f.label}
-          </option>
+        {FONT_GROUPS.map((group) => (
+          <optgroup key={group} label={group}>
+            {EDITOR_FONTS.filter((f) => f.group === group && (T || f.id !== base.font)).map((f) => (
+              <option key={f.id} value={f.id} style={{ fontFamily: f.css }}>
+                {f.label}
+              </option>
+            ))}
+          </optgroup>
         ))}
       </select>
       <Divider />

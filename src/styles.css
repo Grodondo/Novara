@@ -910,18 +910,14 @@ body.dragging-item * {
   flex: none;
   display: flex;
   align-items: center;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 1px;
   margin: 10px 16px 0;
   padding: 4px 8px;
   background: var(--bar);
-  border-radius: 999px;
+  border-radius: 20px;
   user-select: none;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.toolbar::-webkit-scrollbar {
-  display: none;
+  row-gap: 2px;
 }
 .toolbar > * {
   flex: none;

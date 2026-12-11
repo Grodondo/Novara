@@ -1,4 +1,5 @@
 import { Network, PanelLeftClose } from "lucide-react";
+import { NARROW_QUERY } from "../lib/useNarrow";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { pickImage } from "../lib/api";
 import { useStore } from "../lib/store";
@@ -87,7 +88,11 @@ const Row = memo(function Row({
         style={{ paddingLeft: 10 + depth * 16 }}
         data-path={node.path}
         onPointerDown={(e) => !renaming && !locked && e.button === 0 && e.pointerType !== "touch" && dnd.begin(e, node)}
-        onClick={() => open(node.path)}
+        onClick={() => {
+          open(node.path);
+          // On a small screen the sidebar is a drawer: choosing something closes it, even if it was already open.
+          if (window.matchMedia(NARROW_QUERY).matches) useStore.setState({ sidebarOpen: false });
+        }}
         onContextMenu={(e) => {
           e.preventDefault();
           onMenu(e.clientX, e.clientY, node.path);
