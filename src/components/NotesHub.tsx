@@ -125,22 +125,22 @@ export function NotesHub({ path }: { path: string }) {
         <p className="muted">{INTRO[section]}</p>
 
         <div className="folder-actions">
-          <button className="primary" onClick={() => void newNote()}>
+          {section === "notes" && (
+            <button className="primary" onClick={() => void createCanvas(path)}>
+              <LayoutDashboard size={15} /> New canvas
+            </button>
+          )}
+          {section === "places" && (
+            <button className="primary" onClick={() => void addMap()}>
+              <MapIcon size={15} /> New map…
+            </button>
+          )}
+          <button className={section === "research" ? "primary" : ""} onClick={() => void newNote()}>
             <Plus size={15} /> {section === "places" ? "New place" : "New note"}
           </button>
           {section === "notes" && (
             <button onClick={() => void openDailyNote()}>
               <CalendarDays size={15} /> Today’s note
-            </button>
-          )}
-          {section === "notes" && (
-            <button onClick={() => void createCanvas(path)}>
-              <LayoutDashboard size={15} /> New canvas
-            </button>
-          )}
-          {section === "places" && (
-            <button onClick={() => void addMap()}>
-              <MapIcon size={15} /> New map…
             </button>
           )}
           {section !== "notes" && (

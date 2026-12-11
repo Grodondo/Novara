@@ -539,9 +539,36 @@ input[type="color"] {
   color: var(--ink);
   font-weight: 600;
 }
-.crumb-sep {
+.crumb-arrow {
+  display: inline-grid;
+  place-items: center;
   flex: none;
+  width: 18px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: none;
   color: var(--muted);
+}
+.crumb-arrow:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.address {
+  cursor: text;
+}
+.address-input {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  padding: 0 8px;
+}
+.address.editing {
+  border-color: var(--accent);
 }
 .window-controls {
   display: flex;
@@ -1214,14 +1241,13 @@ body.dragging-item * {
 }
 .mention {
   --mention-color: var(--accent);
-  border-bottom: 1.5px dotted var(--mention-color);
-  background: color-mix(in srgb, var(--mention-color) 11%, transparent);
-  border-radius: 2px;
+  color: var(--mention-color);
   cursor: pointer;
-  transition: background 0.12s;
+  transition: border-color 0.12s;
+  border-bottom: 1px solid transparent;
 }
 .mention:hover {
-  background: color-mix(in srgb, var(--mention-color) 26%, transparent);
+  border-bottom-color: var(--mention-color);
 }
 
 /* ---------- Radial reveal: a character's details fan out around their name ---------- */
@@ -2591,6 +2617,22 @@ select {
 .hub-search {
   flex: 1;
   min-width: 0;
+}
+.char-search {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  height: 34px;
+  margin: 0 0 14px;
+  padding: 0 12px 0 34px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--raise) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 12px center;
+  color: var(--ink);
+}
+.char-search:focus {
+  outline: none;
+  border-color: var(--accent);
 }
 .hub-filter {
   margin: 0 0 10px;

@@ -44,7 +44,7 @@ export function FolderPage({ path }: { path: string }) {
         </p>
 
         {inCharacters && children.length > 0 && (
-          <input className="hub-search" type="search" placeholder="Search characters, aliases, roles…" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input className="char-search" type="search" placeholder="Search characters" aria-label="Search characters" value={query} onChange={(e) => setQuery(e.target.value)} />
         )}
 
         <div className="folder-actions">
