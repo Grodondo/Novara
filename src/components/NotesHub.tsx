@@ -120,9 +120,10 @@ export function NotesHub({ path }: { path: string }) {
   const bg = useBackgroundMenu(() => {
     const note = { label: section === "places" ? "New place" : "New note", onSelect: () => void newNote() };
     const picture = { label: "Add image…", onSelect: () => void addPicture() };
-    if (section === "notes") return [{ label: "New canvas", onSelect: () => void createCanvas(path) }, note, { label: "Today’s note", onSelect: () => void openDailyNote() }];
-    if (section === "places") return [{ label: "New map…", onSelect: () => void addMap() }, note, { ...picture, separatorBefore: true }];
-    return [note, { ...picture, separatorBefore: true }];
+    const folder = { label: "New folder", onSelect: () => void useStore.getState().createItem(path, "folder") };
+    if (section === "notes") return [{ label: "New canvas", onSelect: () => void createCanvas(path) }, note, { label: "Today’s note", onSelect: () => void openDailyNote() }, folder];
+    if (section === "places") return [{ label: "New map…", onSelect: () => void addMap() }, note, folder, { ...picture, separatorBefore: true }];
+    return [note, folder, { ...picture, separatorBefore: true }];
   });
 
   return (
