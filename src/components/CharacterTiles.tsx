@@ -13,7 +13,7 @@ function CharacterTile({ character, scenes, onOpen }: { character: Character; sc
   const facts = [character.role, character.age && `Age ${character.age}`].filter(Boolean).join(" · ");
   return (
     <li>
-      <button className="char-tile" style={{ ["--tile-color" as string]: character.color }} onDoubleClick={onOpen} onKeyDown={(e) => e.key === "Enter" && onOpen()} title="Double-click to open">
+      <button className="char-tile" style={{ ["--tile-color" as string]: character.color }} onClick={onOpen}>
         <span className="char-tile-art">{url ? <img src={url} alt="" draggable={false} /> : <Avatar character={character} size={88} />}</span>
         <span className="char-tile-body">
           <strong>{character.name}</strong>

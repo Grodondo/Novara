@@ -20,7 +20,7 @@ function MapCard({ path, title, pins, onOpen }: { path: string; title: string; p
   const image = parseMap(raw).image;
   const url = useImageUrl(image ? joinPath(parentOf(path), image) : undefined);
   return (
-    <button className="map-card" onDoubleClick={onOpen} onKeyDown={(e) => e.key === "Enter" && onOpen()} title="Double-click to open">
+    <button className="map-card" onClick={onOpen}>
       <span className="map-card-art">{url ? <img src={url} alt="" /> : null}</span>
       <strong>{title}</strong>
       <small>
@@ -118,7 +118,6 @@ export function NotesHub({ path }: { path: string }) {
     <div className="page-scroll">
       <div className="folder-page hub">
         <Crumbs />
-        <p className="eyebrow">Section</p>
         <h1 className="folder-title">{SECTION_LABEL[section]}</h1>
         <p className="muted">{INTRO[section]}</p>
 

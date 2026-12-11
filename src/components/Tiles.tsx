@@ -1,5 +1,5 @@
 import { FileText, Folder, LayoutDashboard, Library, Map as MapIcon, PenLine, StickyNote, Users } from "lucide-react";
-import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { parseMap } from "../lib/boards";
 import { SECTION_COLOR } from "../lib/links";
 import { useStore } from "../lib/store";
@@ -28,93 +28,15 @@ function ImageThumb({ rel }: { rel: string | undefined }) {
   return <span className="ms-picture">{url ? <img src={url} alt="" draggable={false} /> : <FileText size={34} strokeWidth={1.2} />}</span>;
 }
 
-/** One item as a tile: a picture of what it is above its name. Click selects, a second click on the name renames, a double-click opens. */
-export function Tile({
-  title,
-  meta,
-  thumb,
-  selected,
-  renamePath,
-  onSelect,
-  onOpen,
-}: {
-  title: string;
-  meta: string;
-  thumb: ReactNode;
-  selected: boolean;
-  /** Set for items that can be renamed here. */
-  renamePath?: string;
-  onSelect: () => void;
-  onOpen: () => void;
-}) {
-  // Renaming here is local to the tile, so the sidebar's own rename box doesn't open and fight for focus.
-  const [renaming, setRenaming] = useState(false);
-  const { rename } = useStore.getState();
-  const selectedAt = useRef(0);
-
-  const startRename = () => renamePath && setRenaming(true);
-  // Remember when it was selected: only a later click on the name renames, so the first click never does.
-  const select = () => {
-    selectedAt.current = Date.now();
-    onSelect();
-  };
-  const onKey = (e: KeyboardEvent) => {
-    if (renaming) return;
-    if (e.key === "Enter") onOpen();
-    else if (e.key === "F2") startRename();
-    else if (e.key === " ") {
-      e.preventDefault();
-      select();
-    }
-  };
-
+/** One item as a tile: a picture of what it is above its name. One click opens it. */
+export function Tile({ title, meta, thumb, onOpen }: { title: string; meta: string; thumb: ReactNode; onOpen: () => void }) {
   return (
     <li>
-      <div
-        className={`ms-tile${selected ? " is-selected" : ""}`}
-        tabIndex={0}
-        role="button"
-        aria-pressed={selected}
-        title={title}
-        onClick={(e) => {
-          e.stopPropagation();
-          if (selected && renamePath && (e.target as HTMLElement).closest(".ms-name") && Date.now() - selectedAt.current > 500) startRename();
-          else if (!selected) select();
-        }}
-        onDoubleClick={(e) => {
-          e.stopPropagation();
-          if (!renaming) onOpen();
-        }}
-        onKeyDown={onKey}
-        onFocus={() => !selected && select()}
-      >
+      <button className="ms-tile" title={title} onClick={onOpen}>
         {thumb}
-        {renaming && renamePath ? (
-          <input
-            className="ms-rename"
-            autoFocus
-            defaultValue={title}
-            onFocus={(e) => e.currentTarget.select()}
-            onClick={(e) => e.stopPropagation()}
-            onDoubleClick={(e) => e.stopPropagation()}
-            onBlur={(e) => {
-              setRenaming(false);
-              if (e.target.value.trim() && e.target.value !== title) void rename(renamePath, e.target.value);
-            }}
-            onKeyDown={(e) => {
-              e.stopPropagation();
-              if (e.key === "Enter") e.currentTarget.blur();
-              if (e.key === "Escape") {
-                e.currentTarget.value = title;
-                e.currentTarget.blur();
-              }
-            }}
-          />
-        ) : (
-          <span className="ms-name">{title}</span>
-        )}
+        <span className="ms-name">{title}</span>
         <span className="ms-meta">{meta}</span>
-      </div>
+      </button>
     </li>
   );
 }
@@ -129,11 +51,10 @@ export function FolderTiles({ nodes }: { nodes: TreeNode[] }) {
   const boards = useStore((s) => s.boards);
   const characters = useStore((s) => s.characters);
   const open = useStore((s) => s.open);
-  const [selected, setSelected] = useState<string | null>(null);
   const totals = useMemo(() => totalsByPath(tree, words), [tree, words]);
 
   return (
-    <ul className="ms-tiles" onClick={() => setSelected(null)}>
+    <ul className="ms-tiles">
       {nodes.map((node) => {
         const card = node.kind === "character" ? node : cardOf(node);
         const character = card ? characters.find((c) => c.id === card.path) : undefined;
@@ -202,9 +123,6 @@ export function FolderTiles({ nodes }: { nodes: TreeNode[] }) {
             title={title}
             meta={meta}
             thumb={thumb}
-            selected={selected === node.path}
-            renamePath={isRootFolder(node.path) || character || map ? undefined : node.path}
-            onSelect={() => setSelected(node.path)}
             onOpen={() => open(node.path)}
           />
         );

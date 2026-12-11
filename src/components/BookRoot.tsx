@@ -15,7 +15,6 @@ export function BookRoot() {
     <div className="page-scroll">
       <div className="folder-page wide">
         <Crumbs />
-        <p className="eyebrow">Book</p>
         <h1 className="folder-title">{meta?.title ?? "Book"}</h1>
         <p className="muted">
           {meta?.author ? `${meta.author} · ` : ""}

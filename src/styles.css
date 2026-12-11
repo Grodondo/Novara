@@ -1532,8 +1532,12 @@ body.dragging-item * {
 }
 
 /* ---------- Character cards ---------- */
-.crumbs + .eyebrow {
+.crumbs + .eyebrow,
+.crumbs + .folder-title {
   margin-top: 34px;
+}
+.folder-title + p {
+  margin-top: 0;
 }
 .folder-subhead {
   margin: 28px 0 10px;
