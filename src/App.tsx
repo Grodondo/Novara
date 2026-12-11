@@ -17,6 +17,7 @@ import { AboutDialog, ShortcutsDialog } from "./components/HelpDialogs";
 import { CharacterSheet } from "./components/CharacterSheet";
 import { FolderPage } from "./components/FolderPage";
 import { ManuscriptPage } from "./components/ManuscriptPage";
+import { BookRoot } from "./components/BookRoot";
 import { inManuscript } from "./lib/tree";
 import { ImageView } from "./components/ImageView";
 import { RadialReveal } from "./components/RadialReveal";
@@ -49,7 +50,7 @@ function Workspace() {
               <CharacterSheet key={view.path} characterId={view.path} />
             </div>
           )}
-          {view.kind === "folder" && (hub ? <NotesHub key={view.path} path={view.path} /> : inManuscript(view.path) ? <ManuscriptPage key={view.path} path={view.path} /> : <FolderPage key={view.path} path={view.path} />)}
+          {view.kind === "folder" && (view.path === "" ? <BookRoot /> : hub ? <NotesHub key={view.path} path={view.path} /> : inManuscript(view.path) ? <ManuscriptPage key={view.path} path={view.path} /> : <FolderPage key={view.path} path={view.path} />)}
           {view.kind === "image" && <ImageView key={view.path} path={view.path} />}
           {view.kind === "canvas" && <CanvasView key={view.path} path={view.path} />}
           {view.kind === "map" && <MapView key={view.path} path={view.path} />}

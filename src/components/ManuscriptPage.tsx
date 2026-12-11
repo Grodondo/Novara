@@ -1,10 +1,11 @@
-import { FileText, Folder, FolderPlus, LayoutGrid, List as ListIcon, Plus } from "lucide-react";
+import { LayoutGrid, List as ListIcon, FileText, Folder, FolderPlus, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useStore } from "../lib/store";
 import { htmlToText } from "../lib/text";
 import { displayTitle, findNode, isRootFolder, totalsByPath } from "../lib/tree";
 import type { TreeNode } from "../lib/types";
 import { Crumbs } from "./Crumbs";
+import { FolderTiles } from "./Tiles";
 
 const VIEW_KEY = "manuscript-view";
 
@@ -20,6 +21,7 @@ export function ManuscriptPage({ path }: { path: string }) {
   const words = useStore((s) => s.words);
   const { open, createItem, setRenaming, remove } = useStore.getState();
   const [view, setViewState] = useState<"tiles" | "list">(() => (localStorage.getItem(VIEW_KEY) === "list" ? "list" : "tiles"));
+  const [selected, setSelected] = useState<string | null>(null);
   const setView = (v: "tiles" | "list") => {
     localStorage.setItem(VIEW_KEY, v);
     setViewState(v);
@@ -31,7 +33,6 @@ export function ManuscriptPage({ path }: { path: string }) {
   const children = (node.children ?? []).filter((c) => c.kind === "folder" || c.kind === "document");
   const root = isRootFolder(path);
   const count = (n: TreeNode) => (n.children ?? []).filter((c) => c.kind === "folder" || c.kind === "document").length;
-  const wordsOf = (n: TreeNode) => totals.get(n.path) ?? 0;
 
   return (
     <div className="page-scroll">
@@ -71,35 +72,23 @@ export function ManuscriptPage({ path }: { path: string }) {
         {children.length === 0 && <p className="empty-hint">Nothing here yet. Add a document to start writing, or a folder to group chapters and scenes.</p>}
 
         {view === "tiles" ? (
-          <ul className="ms-tiles">
-            {children.map((child) => (
-              <li key={child.path}>
-                <button className="ms-tile" onClick={() => open(child.path)} title={child.title}>
-                  {child.kind === "folder" ? (
-                    <span className="ms-thumb is-folder">
-                      <Folder size={64} strokeWidth={0.8} />
-                      <span className="ms-badge">{count(child)}</span>
-                    </span>
-                  ) : (
-                    <span className="ms-thumb is-page">
-                      <span className="ms-sheet">{preview(docs[child.path] ?? "", 230) || <em>Empty page</em>}</span>
-                    </span>
-                  )}
-                  <span className="ms-name">{child.title}</span>
-                  <span className="ms-meta">{child.kind === "folder" ? `${count(child)} item${count(child) === 1 ? "" : "s"} · ` : ""}{wordsOf(child).toLocaleString()} words</span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          <FolderTiles nodes={children} />
         ) : (
-          <ul className="ms-list">
+          <ul className="ms-list" onClick={() => setSelected(null)}>
             {children.map((child) => (
               <li key={child.path}>
-                <button onClick={() => open(child.path)}>
+                <button
+                  className={selected === child.path ? "is-selected" : ""}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSelected(child.path);
+                  }}
+                  onDoubleClick={() => open(child.path)}
+                >
                   {child.kind === "folder" ? <Folder size={20} strokeWidth={1.5} /> : <FileText size={20} strokeWidth={1.5} />}
                   <span className="ms-list-name">{child.title}</span>
                   <span className="ms-list-excerpt">{child.kind === "document" ? preview(docs[child.path] ?? "", 110) : `${count(child)} item${count(child) === 1 ? "" : "s"}`}</span>
-                  <span className="ms-list-words">{wordsOf(child).toLocaleString()} words</span>
+                  <span className="ms-list-words">{(totals.get(child.path) ?? 0).toLocaleString()} words</span>
                 </button>
               </li>
             ))}

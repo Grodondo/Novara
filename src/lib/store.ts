@@ -136,6 +136,8 @@ interface State {
   notify: (message: string) => void;
   open: (path: string) => void;
   openOverview: () => void;
+  /** The top of the book: its sections as tiles. */
+  openRoot: () => void;
   goBack: () => void;
   toggle: (path: string) => void;
   setRenaming: (path: string | null) => void;
@@ -361,6 +363,7 @@ export const useStore = create<State>((set, get) => {
     },
 
     open: (path) => {
+      if (path === "") return get().openRoot();
       let node = findNode(get().tree, path);
       if (!node) return;
       const current = get().view;
@@ -396,12 +399,18 @@ export const useStore = create<State>((set, get) => {
       const remaining = [...history];
       while (remaining.length) {
         const previous = remaining.pop()!;
-        if (previous.kind === "none" || previous.kind === "overview" || findNode(tree, previous.path)) {
+        if (previous.kind === "none" || previous.kind === "overview" || previous.path === "" || findNode(tree, previous.path)) {
           set({ view: previous, history: remaining });
           return;
         }
       }
       set({ history: [] });
+    },
+
+    openRoot: () => {
+      const current = get().view;
+      if (current.kind === "folder" && current.path === "") return;
+      set((s) => ({ view: { kind: "folder", path: "" }, history: s.view.kind === "none" ? s.history : [...s.history, s.view].slice(-30) }));
     },
 
     openOverview: () => {

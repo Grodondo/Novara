@@ -136,7 +136,7 @@ export function Sidebar() {
   const words = useStore((s) => s.words);
   const view = useStore((s) => s.view);
   const width = useStore((s) => s.sidebarWidth);
-  const { createItem, createCharacter, createCanvas, addImage, setRenaming, remove, move, setSidebarWidth, toggle, toggleSidebar, openOverview, openDialog } = useStore.getState();
+  const { createItem, createCharacter, createCanvas, addImage, setRenaming, remove, move, setSidebarWidth, toggle, toggleSidebar, openOverview, openRoot, openDialog } = useStore.getState();
 
   const totals = useMemo(() => totalsByPath(tree, words), [tree, words]);
   const [menu, setMenu] = useState<{ x: number; y: number; path: string } | null>(null);
@@ -289,7 +289,7 @@ export function Sidebar() {
       style={{ width }}
       tabIndex={0}
       onKeyDown={(e) => {
-        if (e.target instanceof HTMLInputElement ||         view.kind === "none" || view.kind === "overview") return;
+        if (e.target instanceof HTMLInputElement ||         view.kind === "none" || view.kind === "overview" || view.path === "") return;
         if (e.key === "F2" && !isRootFolder(view.path)) setRenaming(view.path);
         if (e.key === "Delete") void remove(view.path);
       }}
@@ -302,7 +302,9 @@ export function Sidebar() {
       }}
     >
       <div className="sidebar-header">
-        <span className="sidebar-title">{bookTitle || "Book"}</span>
+        <button className="sidebar-title" onClick={openRoot} title="The whole book: all its sections">
+          {bookTitle || "Book"}
+        </button>
         <span className="sidebar-header-tools">
           <button className="icon-btn small" onClick={openOverview} title="Book overview: everything on one canvas (Ctrl+Shift+O)" aria-label="Book overview">
             <Network size={16} strokeWidth={1.9} />

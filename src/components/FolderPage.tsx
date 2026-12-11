@@ -2,16 +2,15 @@ import { useMemo } from "react";
 import { pickImage } from "../lib/api";
 import { useStore } from "../lib/store";
 import { cardOf, displayTitle, findNode, isRootFolder, totalsByPath } from "../lib/tree";
-import { Avatar } from "./Avatar";
 import { CharacterTiles } from "./CharacterTiles";
 import { Crumbs } from "./Crumbs";
-import { formatCount, KIND_LABEL } from "./Sidebar";
+import { FolderTiles } from "./Tiles";
 
 export function FolderPage({ path }: { path: string }) {
   const tree = useStore((s) => s.tree);
   const words = useStore((s) => s.words);
   const characters = useStore((s) => s.characters);
-  const { open, createItem, createCharacter, addImage, setRenaming, remove } = useStore.getState();
+  const { createItem, createCharacter, addImage, setRenaming, remove } = useStore.getState();
   const node = findNode(tree, path);
   const totals = useMemo(() => totalsByPath(tree, words), [tree, words]);
 
@@ -79,22 +78,7 @@ export function FolderPage({ path }: { path: string }) {
         ) : (
           <>
             {inCharacters && <h2 className="folder-subhead">Other pages</h2>}
-            <ul className="folder-list">
-              {others.map((child) => {
-                const childCard = child.kind === "character" ? child : cardOf(child);
-                const childCharacter = childCard ? characters.find((c) => c.id === childCard.path) : undefined;
-                return (
-                  <li key={child.path}>
-                    <button className="folder-item" onClick={() => open(child.path)}>
-                      {childCharacter && <Avatar character={childCharacter} size={22} />}
-                      <span className="folder-item-title">{child.title}</span>
-                      <span className="folder-item-kind">{child.kind === "folder" && childCard ? "Character" : KIND_LABEL[child.kind]}</span>
-                      <span className="folder-item-count">{(totals.get(child.path) ?? 0) > 0 ? `${formatCount(totals.get(child.path) ?? 0)} words` : ""}</span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+            <FolderTiles nodes={others} />
           </>
         )}
       </div>

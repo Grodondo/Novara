@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
-import { Plus, CalendarDays, ImagePlus, LayoutDashboard, Map as MapIcon } from "lucide-react";
+import { Plus, CalendarDays, ImagePlus, LayoutDashboard, LayoutGrid, List as ListIcon, Map as MapIcon } from "lucide-react";
 import { pickImage } from "../lib/api";
 import { parseMap } from "../lib/boards";
 import { excerptAround, SECTION_COLOR, SECTION_LABEL, type Section } from "../lib/links";
 import { fuzzyScore } from "../lib/search";
 import { useStore } from "../lib/store";
 import { htmlToText } from "../lib/text";
-import { collect, joinPath, parentOf } from "../lib/tree";
+import { cardOf, collect, findNode, joinPath, mapOf, parentOf } from "../lib/tree";
 import { useLinkIndex } from "../lib/useLinks";
 import { Crumbs } from "./Crumbs";
+import { FolderTiles } from "./Tiles";
 import { useImageUrl } from "./useImageUrl";
 
 type Tab = "list" | "tags";
@@ -19,7 +20,7 @@ function MapCard({ path, title, pins, onOpen }: { path: string; title: string; p
   const image = parseMap(raw).image;
   const url = useImageUrl(image ? joinPath(parentOf(path), image) : undefined);
   return (
-    <button className="map-card" onClick={onOpen}>
+    <button className="map-card" onDoubleClick={onOpen} onKeyDown={(e) => e.key === "Enter" && onOpen()} title="Double-click to open">
       <span className="map-card-art">{url ? <img src={url} alt="" /> : null}</span>
       <strong>{title}</strong>
       <small>
@@ -52,6 +53,11 @@ export function NotesHub({ path }: { path: string }) {
   const index = useLinkIndex();
 
   const [tab, setTab] = useState<Tab>("list");
+  const [layout, setLayoutState] = useState<"tiles" | "list">(() => (localStorage.getItem("hub-view") === "list" ? "list" : "tiles"));
+  const setLayout = (v: "tiles" | "list") => {
+    localStorage.setItem("hub-view", v);
+    setLayoutState(v);
+  };
   const [everything, setEverything] = useState(false);
   const [query, setQuery] = useState("");
   const [tag, setTag] = useState<string | null>(null);
@@ -167,6 +173,14 @@ export function NotesHub({ path }: { path: string }) {
               if (tab !== "list") setTab("list");
             }}
           />
+          <span className="ms-view" role="group" aria-label="View">
+            <button className={layout === "tiles" ? "on" : ""} onClick={() => setLayout("tiles")} title="Large tiles" aria-label="Large tiles">
+              <LayoutGrid size={16} />
+            </button>
+            <button className={layout === "list" ? "on" : ""} onClick={() => setLayout("list")} title="List" aria-label="List">
+              <ListIcon size={16} />
+            </button>
+          </span>
           <label className="check">
             <input type="checkbox" checked={everything} onChange={(e) => setEverything(e.target.checked)} />
             Whole book
@@ -182,7 +196,18 @@ export function NotesHub({ path }: { path: string }) {
           </p>
         )}
 
-        {tab === "list" &&
+        {tab === "list" && layout === "tiles" && (() => {
+          // Folders first (only when browsing, not searching), then the pages; maps keep their own gallery above.
+          const folders = !query && !tag && !everything ? (findNode(tree, path)?.children ?? []).filter((c) => c.kind === "folder" && !mapOf(c) && !cardOf(c)) : [];
+          const pages = items.flatMap(({ e }) => {
+            const node = findNode(tree, e.path);
+            return node && node.kind !== "map" ? [node] : [];
+          });
+          const nodes = [...folders, ...pages];
+          return nodes.length ? <FolderTiles nodes={nodes} /> : <p className="empty-hint">{query || tag ? "No pages match." : "Nothing here yet. Create a note, or press Ctrl+O to jump anywhere."}</p>;
+        })()}
+
+        {tab === "list" && layout === "list" &&
           (items.length === 0 ? (
             <p className="empty-hint">{query || tag ? "No pages match." : "Nothing here yet. Create a note, or press Ctrl+O to jump anywhere."}</p>
           ) : (
