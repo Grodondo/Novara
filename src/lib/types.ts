@@ -21,7 +21,7 @@ export interface WritingSettings {
 }
 
 export const DEFAULT_WRITING: WritingSettings = {
-  names: "color",
+  names: "soft",
   spellcheck: true,
   autocorrect: true,
   quotes: "auto",
