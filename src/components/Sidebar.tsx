@@ -267,6 +267,7 @@ export function Sidebar() {
       if (!isRootFolder(parent)) items.push({ label: "Move out of folder", onSelect: () => void move(path, parent, "after") });
       items.push({ label: "Delete", onSelect: () => void remove(path), danger: true });
     }
+    items.push({ label: "Copy name", onSelect: () => void navigator.clipboard?.writeText(node.title), separatorBefore: true });
     return items;
   };
 

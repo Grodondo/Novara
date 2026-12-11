@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Plus, CalendarDays, ImagePlus, LayoutDashboard, LayoutGrid, List as ListIcon, Map as MapIcon } from "lucide-react";
+import { Plus, CalendarDays, FileText, Image as ImageIcon, ImagePlus, LayoutDashboard, LayoutGrid, List as ListIcon, Map as MapIcon, Users } from "lucide-react";
 import { pickImage } from "../lib/api";
 import { parseMap } from "../lib/boards";
 import { excerptAround, SECTION_COLOR, SECTION_LABEL, type Section } from "../lib/links";
@@ -9,18 +9,19 @@ import { htmlToText } from "../lib/text";
 import { cardOf, collect, findNode, joinPath, mapOf, parentOf } from "../lib/tree";
 import { useLinkIndex } from "../lib/useLinks";
 import { Crumbs } from "./Crumbs";
+import { useItemMenu } from "./ItemMenu";
 import { FolderTiles } from "./Tiles";
 import { useImageUrl } from "./useImageUrl";
 
 type Tab = "list" | "tags";
 
 /** A map in the gallery: its picture with the number of pins on it. */
-function MapCard({ path, title, pins, onOpen }: { path: string; title: string; pins: number; onOpen: () => void }) {
+function MapCard({ path, title, pins, onOpen, onMenu }: { path: string; title: string; pins: number; onOpen: () => void; onMenu: (e: React.MouseEvent) => void }) {
   const raw = useStore((s) => s.boards[path]);
   const image = parseMap(raw).image;
   const url = useImageUrl(image ? joinPath(parentOf(path), image) : undefined);
   return (
-    <button className="map-card" onClick={onOpen}>
+    <button className="map-card" onClick={onOpen} onContextMenu={onMenu}>
       <span className="map-card-art">{url ? <img src={url} alt="" /> : null}</span>
       <strong>{title}</strong>
       <small>
@@ -51,6 +52,8 @@ export function NotesHub({ path }: { path: string }) {
   const hubFilter = useStore((s) => s.hubFilter);
   const setHubFilter = useStore((s) => s.setHubFilter);
   const index = useLinkIndex();
+  const menu = useItemMenu();
+  const words = useStore((s) => s.words);
 
   const [tab, setTab] = useState<Tab>("list");
   const [layout, setLayoutState] = useState<"tiles" | "list">(() => (localStorage.getItem("hub-view") === "list" ? "list" : "tiles"));
@@ -149,7 +152,7 @@ export function NotesHub({ path }: { path: string }) {
         {section === "places" && maps.length > 0 && tab === "list" && !query && !tag && (
           <section className="map-gallery" aria-label="Maps">
             {maps.map((m) => (
-              <MapCard key={m.path} path={m.path} title={m.title} pins={m.pins} onOpen={() => open(m.path)} />
+              <MapCard key={m.path} path={m.path} title={m.title} pins={m.pins} onOpen={() => open(m.path)} onMenu={(e) => menu.show(e, findNode(tree, m.path))} />
             ))}
           </section>
         )}
@@ -210,33 +213,42 @@ export function NotesHub({ path }: { path: string }) {
           (items.length === 0 ? (
             <p className="empty-hint">{query || tag ? "No pages match." : "Nothing here yet. Create a note, or press Ctrl+O to jump anywhere."}</p>
           ) : (
-            <ul className="folder-list">
+            <ul className="ms-list rich">
+              <li className="ms-list-head">
+                <span />
+                <span>Name</span>
+                <span>Preview</span>
+                <span>Tags</span>
+                <span>Words</span>
+              </li>
               {items.map(({ e, text, inText }) => {
                 const tags = index.docTags.get(e.path) ?? [];
-                const back = index.backlinks.get(e.path)?.length ?? 0;
+                const node = findNode(tree, e.path);
+                const icon = e.kind === "image" ? <ImageIcon size={18} strokeWidth={1.5} /> : e.kind === "canvas" ? <LayoutDashboard size={18} strokeWidth={1.5} /> : e.kind === "map" ? <MapIcon size={18} strokeWidth={1.5} /> : e.kind === "character" ? <Users size={18} strokeWidth={1.5} /> : <FileText size={18} strokeWidth={1.5} />;
                 return (
                   <li key={e.path}>
-                    <button className="folder-item note-item" onClick={() => open(e.path)}>
-                      <span className="lp-dot" style={{ background: SECTION_COLOR[e.section] }} />
-                      <span className="note-main">
-                        <span className="folder-item-title">{e.title}</span>
-                        {e.kind === "document" && text && <span className="note-excerpt">{excerptAround(text, inText ? query.trim() : "", 90)}</span>}
+                    <button onClick={() => open(e.path)} onContextMenu={(ev) => menu.show(ev, node)}>
+                      <span className="ms-list-icon" style={{ color: SECTION_COLOR[e.section] }}>
+                        {icon}
                       </span>
-                      <span className="note-tags">
+                      <span className="ms-list-name">{e.title}</span>
+                      <span className="ms-list-excerpt">{e.kind === "document" && text ? excerptAround(text, inText ? query.trim() : "", 90) : everything ? SECTION_LABEL[e.section] : ""}</span>
+                      <span className="ms-list-tags">
                         {tags.slice(0, 3).map((t) => (
                           <span key={t} className="tag-chip static">
                             #{t}
                           </span>
                         ))}
                       </span>
-                      <span className="folder-item-kind">{everything ? SECTION_LABEL[e.section] : ""}</span>
-                      <span className="folder-item-count">{back > 0 ? `${back} link${back === 1 ? "" : "s"}` : ""}</span>
+                      <span className="ms-list-words">{e.kind === "document" ? `${(words[e.path] ?? 0).toLocaleString()} words` : ""}</span>
                     </button>
                   </li>
                 );
               })}
             </ul>
           ))}
+
+        {menu.element}
 
         {tab === "tags" &&
           (tagList.length === 0 ? (

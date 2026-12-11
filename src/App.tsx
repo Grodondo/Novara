@@ -6,6 +6,7 @@ import { MapView } from "./components/MapView";
 import { OverviewView } from "./components/OverviewView";
 import { NewMapDialog } from "./components/NewMapDialog";
 import { FindDialog } from "./components/FindDialog";
+import { RenameDialog } from "./components/RenameDialog";
 import { HistoryDialog } from "./components/HistoryDialog";
 import { ImportDialog } from "./components/ImportDialog";
 import { NotesHub } from "./components/NotesHub";
@@ -104,6 +105,7 @@ export default function App() {
       {dialog?.kind === "switcher" && <QuickSwitcher />}
       {dialog?.kind === "newmap" && <NewMapDialog folder={dialog.folder} />}
       {dialog?.kind === "find" && <FindDialog />}
+      {dialog?.kind === "rename" && <RenameDialog path={dialog.path} />}
       {dialog?.kind === "history" && <HistoryDialog />}
       {dialog?.kind === "import" && <ImportDialog />}
     </div>

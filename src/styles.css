@@ -4147,6 +4147,60 @@ select {
   margin: 18px 0 0;
   padding: 0;
 }
+.ms-list-head {
+  display: grid;
+  grid-template-columns: 22px minmax(120px, 220px) 1fr auto;
+  gap: 12px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.ms-list.rich .ms-list-head,
+.ms-list.rich button {
+  grid-template-columns: 22px minmax(140px, 230px) 1fr minmax(0, 170px) 90px;
+}
+.ms-list-words {
+  text-align: right;
+}
+.ms-list-tags {
+  display: flex;
+  gap: 4px;
+  overflow: hidden;
+}
+.ms-list-icon {
+  display: inline-grid;
+  place-items: center;
+}
+.ms-thumb.is-portrait {
+  width: 108px;
+  height: 148px;
+  margin: 1px 0;
+  overflow: hidden;
+  border: 3px solid;
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15), 0 6px 14px rgba(0, 0, 0, 0.1);
+}
+.ms-thumb.is-portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ms-portrait-foot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 3px 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+}
 .ms-list button {
   display: grid;
   grid-template-columns: 22px minmax(120px, 220px) 1fr auto;

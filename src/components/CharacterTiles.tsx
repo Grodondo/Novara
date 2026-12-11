@@ -5,15 +5,16 @@ import { htmlToText } from "../lib/text";
 import { cardOf, joinPath, parentOf } from "../lib/tree";
 import type { Character, TreeNode } from "../lib/types";
 import { Avatar } from "./Avatar";
+import { useItemMenu } from "./ItemMenu";
 import { useImageUrl } from "./useImageUrl";
 
 /** One character as a card: their portrait (or a colour panel with their icon), name, role and a few lines about them. */
-function CharacterTile({ character, scenes, onOpen }: { character: Character; scenes: number; onOpen: () => void }) {
+function CharacterTile({ character, scenes, onOpen, onMenu }: { character: Character; scenes: number; onOpen: () => void; onMenu: (e: React.MouseEvent) => void }) {
   const url = useImageUrl(character.image ? joinPath(parentOf(character.id), character.image) : undefined);
   const facts = [character.role, character.age && `Age ${character.age}`].filter(Boolean).join(" · ");
   return (
     <li>
-      <button className="char-tile" style={{ ["--tile-color" as string]: character.color }} onClick={onOpen}>
+      <button className="char-tile" style={{ ["--tile-color" as string]: character.color }} onClick={onOpen} onContextMenu={onMenu}>
         <span className="char-tile-art">{url ? <img src={url} alt="" draggable={false} /> : <Avatar character={character} size={88} />}</span>
         <span className="char-tile-body">
           <strong>{character.name}</strong>
@@ -40,6 +41,7 @@ export function CharacterTiles({ nodes }: { nodes: TreeNode[] }) {
   const docs = useStore((s) => s.docs);
   const matcher = useStore((s) => s.matcher);
   const open = useStore((s) => s.open);
+  const menu = useItemMenu();
 
   // How many scenes mention each character, counted in one pass over the book.
   const scenes = useMemo(() => {
@@ -63,10 +65,11 @@ export function CharacterTiles({ nodes }: { nodes: TreeNode[] }) {
       {entries.length > 0 && (
         <ul className="char-grid">
           {entries.map(({ node, card, character }) => (
-            <CharacterTile key={node.path} character={character} scenes={scenes.get(card.path) ?? 0} onOpen={() => open(card.path)} />
+            <CharacterTile key={node.path} character={character} scenes={scenes.get(card.path) ?? 0} onOpen={() => open(card.path)} onMenu={(e) => menu.show(e, node)} />
           ))}
         </ul>
       )}
+      {menu.element}
       {groups.length > 0 && (
         <>
           <h2 className="folder-subhead">Groups</h2>

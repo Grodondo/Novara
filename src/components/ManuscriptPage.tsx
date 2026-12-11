@@ -5,6 +5,7 @@ import { htmlToText } from "../lib/text";
 import { displayTitle, findNode, totalsByPath } from "../lib/tree";
 import type { TreeNode } from "../lib/types";
 import { Crumbs } from "./Crumbs";
+import { useItemMenu } from "./ItemMenu";
 import { FolderTiles } from "./Tiles";
 
 const VIEW_KEY = "manuscript-view";
@@ -25,6 +26,7 @@ export function ManuscriptPage({ path }: { path: string }) {
     localStorage.setItem(VIEW_KEY, v);
     setViewState(v);
   };
+  const menu = useItemMenu();
   const node = findNode(tree, path);
   const totals = useMemo(() => totalsByPath(tree, words), [tree, words]);
   if (!node) return <div className="empty-state">This folder no longer exists.</div>;
@@ -64,10 +66,17 @@ export function ManuscriptPage({ path }: { path: string }) {
           <FolderTiles nodes={children} />
         ) : (
           <ul className="ms-list">
+            <li className="ms-list-head">
+              <span />
+              <span>Name</span>
+              <span>Preview</span>
+              <span>Words</span>
+            </li>
             {children.map((child) => (
               <li key={child.path}>
                 <button
                                     onClick={() => open(child.path)}
+                  onContextMenu={(e) => menu.show(e, child)}
                 >
                   {child.kind === "folder" ? <Folder size={20} strokeWidth={1.5} /> : <FileText size={20} strokeWidth={1.5} />}
                   <span className="ms-list-name">{child.title}</span>
@@ -78,6 +87,7 @@ export function ManuscriptPage({ path }: { path: string }) {
             ))}
           </ul>
         )}
+        {menu.element}
       </div>
     </div>
   );

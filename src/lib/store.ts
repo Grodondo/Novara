@@ -78,6 +78,7 @@ export type Dialog =
   | { kind: "switcher" }
   | { kind: "newmap"; folder: string }
   | { kind: "find" }
+  | { kind: "rename"; path: string }
   | { kind: "history" }
   | { kind: "import" }
   | null;
