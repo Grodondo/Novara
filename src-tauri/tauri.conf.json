@@ -36,6 +36,39 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "publisher": "Novara contributors",
+    "copyright": "Copyright © Novara contributors. Licensed under the Apache License 2.0.",
+    "category": "Productivity",
+    "shortDescription": "A local-first app for writing books.",
+    "longDescription": "Novara is a fast, open-source book writing app. Everything stays in a plain folder on your computer: no account, no cloud.",
+    "license": "../LICENSE",
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      },
+      "nsis": {
+        "installMode": "both",
+        "displayLanguageSelector": true,
+        "languages": [
+          "English",
+          "Spanish",
+          "German",
+          "French",
+          "Portuguese",
+          "Italian",
+          "SimpChinese",
+          "Japanese"
+        ]
+      }
+    },
+    "linux": {
+      "deb": {
+        "section": "editors"
+      }
+    },
+    "macOS": {
+      "minimumSystemVersion": "10.15"
+    }
   }
 }
