@@ -16,47 +16,56 @@ function ExtensionCard({ ext }: { ext: LoadedExtension }) {
 
   return (
     <li className={`ex-card${enabled ? " on" : ""}`}>
-      <div className="ex-head">
-        <div>
-          <strong>{m.name}</strong> <small>v{m.version}{m.author && ` · ${m.author}`}</small>
-          {m.description && <p>{m.description}</p>}
+      <span className="ex-badge" aria-hidden>
+        {m.name.slice(0, 1).toUpperCase()}
+      </span>
+      <div className="ex-main">
+        <div className="ex-title">
+          <strong>{m.name}</strong>
+          <span className="ex-meta">
+            v{m.version}
+            {m.author && ` · ${m.author}`}
+          </span>
+          <span className={`ex-state${enabled ? " on" : ""}`}>{enabled ? "On" : "Off"}</span>
         </div>
-        <div className="ex-actions">
-          <button className={enabled ? "" : "primary"} onClick={() => setEnabled(m.id, !enabled)}>
-            {enabled ? "Turn off" : changed ? "Allow the new permissions" : "Allow and turn on"}
-          </button>
-          <button
-            className="plain danger"
-            aria-label={`Remove ${m.name}`}
-            title="Remove"
-            onClick={() => remove(m.id).catch((e) => setError(String(e)))}
-          >
-            <Trash2 size={15} />
-          </button>
+        {m.description && <p className="ex-desc">{m.description}</p>}
+        {m.commands.length > 0 && (
+          <div className="ex-section">
+            <span className="ex-label">Adds</span>
+            <span className="ex-chips">
+              {m.commands.map((c) => (
+                <span key={c.id} className="ex-chip">
+                  {c.title}
+                </span>
+              ))}
+            </span>
+          </div>
+        )}
+        <div className="ex-section">
+          <span className="ex-label">Can</span>
+          {m.permissions.length === 0 ? (
+            <span className="ex-none">Nothing beyond its own commands</span>
+          ) : (
+            <ul className="ex-perms">
+              {m.permissions.map((p) => (
+                <li key={p} title={PERMISSIONS[p].detail}>
+                  {PERMISSIONS[p].label}
+                  {p === "network" && m.network.length > 0 && <em>{m.network.join(", ")}</em>}
+                  {p === "mcp" && m.mcp.length > 0 && <em>{m.mcp.map((n) => (servers.some((s) => s.name === n) ? n : `${n} (not set up yet)`)).join(", ")}</em>}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
+        {error && <p className="error">{error}</p>}
       </div>
-      {error && <p className="error">{error}</p>}
-      {m.commands.length > 0 && (
-        <p className="ex-line">
-          <b>Commands:</b> {m.commands.map((c) => c.title).join(" · ")}
-        </p>
-      )}
-      <div className="ex-perms">
-        <b>{m.permissions.length ? "It asks to:" : "It asks for no permissions."}</b>
-        <ul>
-          {m.permissions.map((p) => (
-            <li key={p} title={PERMISSIONS[p].detail}>
-              {PERMISSIONS[p].label}
-              {p === "network" && m.network.length > 0 && <em> — {m.network.join(", ")}</em>}
-              {p === "mcp" && m.mcp.length > 0 && (
-                <em>
-                  {" "}
-                  — {m.mcp.map((n) => (servers.some((s) => s.name === n) ? n : `${n} (not set up yet)`)).join(", ")}
-                </em>
-              )}
-            </li>
-          ))}
-        </ul>
+      <div className="ex-actions">
+        <button className={enabled ? "" : "primary"} onClick={() => setEnabled(m.id, !enabled)}>
+          {enabled ? "Turn off" : changed ? "Allow new permissions" : "Allow and turn on"}
+        </button>
+        <button className="plain danger" aria-label={`Remove ${m.name}`} title="Remove" onClick={() => remove(m.id).catch((e) => setError(String(e)))}>
+          <Trash2 size={15} />
+        </button>
       </div>
     </li>
   );
@@ -130,26 +139,29 @@ function ServersTab() {
   };
 
   return (
-    <div>
-      <p className="muted">
+    <div className="ex-pane">
+      <p className="ex-intro">
         MCP servers are programs on your computer that extensions can use as tools (translation, research and so on). Novara starts them only when an extension you allowed asks for one, and only the servers you add here can be used.
       </p>
       <ul className="ex-list">
         {servers.map((s) => (
           <li key={s.name} className="ex-card">
-            <div className="ex-head">
-              <div>
+            <span className="ex-badge" aria-hidden>
+              <Plug size={18} />
+            </span>
+            <div className="ex-main">
+              <div className="ex-title">
                 <strong>{s.name}</strong>
-                <p className="ex-code">{[s.command, ...s.args].join(" ")}</p>
               </div>
+              <p className="ex-code">{[s.command, ...s.args].join(" ")}</p>
+              {report[s.name] && <p className="ex-note">{report[s.name]}</p>}
+            </div>
               <div className="ex-actions">
                 <button onClick={() => void test(s)}>Test</button>
                 <button className="plain danger" aria-label={`Remove ${s.name}`} title="Remove" onClick={() => saveServers(servers.filter((x) => x.name !== s.name))}>
                   <Trash2 size={15} />
                 </button>
               </div>
-            </div>
-            {report[s.name] && <p className="ex-line">{report[s.name]}</p>}
           </li>
         ))}
       </ul>
@@ -172,30 +184,39 @@ export function ExtensionsDialog() {
 
   return (
     <Modal title="Extensions" onClose={() => openDialog(null)} wide>
-      <div className="seg" role="tablist">
-        <button className={tab === "installed" ? "on" : ""} onClick={() => setTab("installed")}>
-          Installed
-        </button>
-        <button className={tab === "servers" ? "on" : ""} onClick={() => setTab("servers")}>
-          MCP servers
-        </button>
-      </div>
-      {tab === "installed" ? (
-        <div>
+      <div className="ex-body">
+      <div className="ex-top">
+        <div className="seg" role="tablist">
+          <button className={tab === "installed" ? "on" : ""} onClick={() => setTab("installed")}>
+            Installed
+          </button>
+          <button className={tab === "servers" ? "on" : ""} onClick={() => setTab("servers")}>
+            MCP servers
+          </button>
+        </div>
+        {tab === "installed" && (
           <div className="ex-bar">
-            <button className="primary" onClick={() => void install().catch((e) => setError(e instanceof Error ? e.message : String(e)))}>
-              <FolderPlus size={15} /> Install from folder…
-            </button>
             <button onClick={() => void refresh()}>
               <RefreshCw size={15} /> Reload
             </button>
+            <button className="primary" onClick={() => void install().catch((e) => setError(e instanceof Error ? e.message : String(e)))}>
+              <FolderPlus size={15} /> Install from folder…
+            </button>
           </div>
+        )}
+      </div>
+      {tab === "installed" ? (
+        <div className="ex-pane">
           {error && <p className="error">{error}</p>}
           {loaded.length === 0 ? (
-            <p className="empty-hint">
-              <Download size={16} /> No extensions yet. An extension is a folder with an <code>extension.json</code> and a script; install one with the button above.
-              {folder && <> Installed extensions live in {folder}.</>}
-            </p>
+            <div className="ex-empty">
+              <Download size={28} />
+              <strong>No extensions yet</strong>
+              <p>
+                An extension is a folder with an <code>extension.json</code> and a script. Install one with the button above.
+              </p>
+              {folder && <small>Installed extensions live in {folder}</small>}
+            </div>
           ) : (
             <ul className="ex-list">
               {loaded.map((ext) => (
@@ -212,6 +233,7 @@ export function ExtensionsDialog() {
       ) : (
         <ServersTab />
       )}
+      </div>
     </Modal>
   );
 }
