@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { ask, open } from "@tauri-apps/plugin-dialog";
+import { forgetImage } from "./imageCache";
 
 export interface ScanEntry {
   name: string;
@@ -13,13 +14,17 @@ export const fsApi = {
   readMany: (root: string, rels: string[]) => invoke<(string | null)[]>("read_many", { root, rels }),
   writeText: (root: string, rel: string, content: string) => invoke<void>("write_text", { root, rel, content }),
   readBinary: (root: string, rel: string) => invoke<ArrayBuffer>("read_binary", { root, rel }),
-  importFile: (root: string, rel: string, source: string) => invoke<void>("import_file", { root, rel, source }),
+  importFile: (root: string, rel: string, source: string) => invoke<void>("import_file", { root, rel, source }).finally(() => forgetImage(root, rel)),
   /** Saves bytes (a pasted picture, say) into the book. */
   writeBinary: (root: string, rel: string, bytes: Uint8Array) =>
-    invoke<void>("write_binary", bytes, { headers: { root: encodeURIComponent(root), rel: encodeURIComponent(rel) } }),
+    invoke<void>("write_binary", bytes, { headers: { root: encodeURIComponent(root), rel: encodeURIComponent(rel) } }).finally(() => forgetImage(root, rel)),
   makeDir: (root: string, rel: string) => invoke<void>("make_dir", { root, rel }),
-  move: (root: string, from: string, to: string) => invoke<void>("move_path", { root, from, to }),
-  remove: (root: string, rel: string) => invoke<void>("remove_path", { root, rel }),
+  move: (root: string, from: string, to: string) =>
+    invoke<void>("move_path", { root, from, to }).finally(() => {
+      forgetImage(root, from);
+      forgetImage(root, to);
+    }),
+  remove: (root: string, rel: string) => invoke<void>("remove_path", { root, rel }).finally(() => forgetImage(root, rel)),
   exists: (root: string, rel: string) => invoke<boolean>("path_exists", { root, rel }),
 };
 
