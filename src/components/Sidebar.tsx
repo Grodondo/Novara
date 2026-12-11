@@ -65,7 +65,6 @@ const Row = memo(function Row({
 }) {
   const open = useStore((s) => s.open);
   const toggle = useStore((s) => s.toggle);
-  const setRenaming = useStore((s) => s.setRenaming);
   const expanded = useStore((s) => Boolean(s.expanded[node.path]));
   // A character (or map) folder opens its card (or map), so the folder counts as the open item too.
   const active = useStore((s) => s.view.kind !== "none" && (s.view.path === node.path || (node.kind === "folder" && (s.view.kind === "character" || s.view.kind === "map") && parentOf(s.view.path) === node.path)));
@@ -89,7 +88,6 @@ const Row = memo(function Row({
         data-path={node.path}
         onPointerDown={(e) => !renaming && !locked && e.button === 0 && dnd.begin(e, node)}
         onClick={() => open(node.path)}
-        onDoubleClick={() => !locked && setRenaming(node.path)}
         onContextMenu={(e) => {
           e.preventDefault();
           onMenu(e.clientX, e.clientY, node.path);

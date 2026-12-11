@@ -7,7 +7,7 @@ const isThemeId = (v: string | null): v is ThemeId => v === "light" || v === "se
 
 export function getStoredTheme(): ThemeMode {
   const value = localStorage.getItem(THEME_KEY);
-  return isThemeId(value) ? value : "auto";
+  return isThemeId(value) || value === "auto" ? value : "dark";
 }
 
 export function getStoredAccent(): string {

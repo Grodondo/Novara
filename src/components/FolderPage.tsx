@@ -1,7 +1,7 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { pickImage } from "../lib/api";
 import { useStore } from "../lib/store";
-import { displayTitle, findNode, totalsByPath } from "../lib/tree";
+import { cardOf, displayTitle, findNode, totalsByPath } from "../lib/tree";
 import { CharacterTiles } from "./CharacterTiles";
 import { Crumbs } from "./Crumbs";
 import { FolderTiles } from "./Tiles";
@@ -9,6 +9,8 @@ import { FolderTiles } from "./Tiles";
 export function FolderPage({ path }: { path: string }) {
   const tree = useStore((s) => s.tree);
   const words = useStore((s) => s.words);
+  const characters = useStore((s) => s.characters);
+  const [query, setQuery] = useState("");
   const { createItem, createCharacter, addImage } = useStore.getState();
   const node = findNode(tree, path);
   const totals = useMemo(() => totalsByPath(tree, words), [tree, words]);
@@ -18,6 +20,15 @@ export function FolderPage({ path }: { path: string }) {
   // In the Characters section a folder shows its characters as cards instead of a plain list.
   const inCharacters = path === "Characters" || path.startsWith("Characters/");
   const others = inCharacters ? children.filter((c) => c.kind !== "character" && c.kind !== "folder") : children;
+  const needle = query.trim().toLowerCase();
+  const shown = !needle
+    ? children
+    : children.filter((n) => {
+        const card = n.kind === "character" ? n : cardOf(n);
+        const c = card && characters.find((x) => x.id === card.path);
+        const hay = c ? [c.name, c.role, c.summary, ...c.aliases].join(" ") : n.title;
+        return hay.toLowerCase().includes(needle);
+      });
   const addPicture = async () => {
     const source = await pickImage();
     if (source) await addImage(path, source);
@@ -31,6 +42,10 @@ export function FolderPage({ path }: { path: string }) {
         <p className="muted">
           {children.length} item{children.length === 1 ? "" : "s"} · {(totals.get(path) ?? 0).toLocaleString()} words
         </p>
+
+        {inCharacters && children.length > 0 && (
+          <input className="hub-search" type="search" placeholder="Search characters, aliases, roles…" value={query} onChange={(e) => setQuery(e.target.value)} />
+        )}
 
         <div className="folder-actions">
           {inCharacters ? (
@@ -55,7 +70,8 @@ export function FolderPage({ path }: { path: string }) {
 
         {inCharacters && (
           <>
-            <CharacterTiles nodes={children} />
+            <CharacterTiles nodes={shown} />
+            {children.length > 0 && shown.length === 0 && <p className="empty-hint">No characters match “{query}”.</p>}
             {children.length === 0 && <p className="empty-hint">No characters yet. Create one to start their card.</p>}
           </>
         )}
