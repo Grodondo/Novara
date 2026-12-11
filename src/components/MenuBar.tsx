@@ -7,6 +7,7 @@ import { DEFAULT_VIEW } from "../lib/paper";
 import { useStore } from "../lib/store";
 import { ACCENTS, THEMES } from "../lib/themes";
 import { findNode, inManuscript, parentOf } from "../lib/tree";
+import { useExtensions } from "../extensions/runtime";
 
 export interface MenuEntry {
   label: string;
@@ -26,6 +27,18 @@ function targetFolder(): string {
   if (view.kind === "none") return "Manuscript";
   const node = findNode(tree, view.path);
   return node?.kind === "folder" ? node.path : parentOf(view.path) || "Manuscript";
+}
+
+/** Commands of the extensions the user turned on, then the manager. */
+function extensionItems(openDialog: (d: { kind: "extensions" }) => void): MenuEntry[] {
+  const ext = useExtensions.getState();
+  const groups = ext.loaded.filter((l) => ext.isEnabled(l.manifest.id) && l.manifest.commands.length > 0);
+  const items: MenuEntry[] = groups.map((l) => ({
+    label: l.manifest.name,
+    children: l.manifest.commands.map((c) => ({ label: c.title, onSelect: () => void ext.runCommand(l.manifest.id, c.id) })),
+  }));
+  items.push({ label: "Manage extensions…", separatorBefore: items.length > 0, onSelect: () => openDialog({ kind: "extensions" }) });
+  return items;
 }
 
 function buildMenus(): { label: string; items: MenuEntry[] }[] {
@@ -173,7 +186,7 @@ function buildMenus(): { label: string; items: MenuEntry[] }[] {
     },
     {
       label: "Extensions",
-      items: [{ label: "No extensions installed yet", disabled: true }],
+      items: extensionItems(s.openDialog),
     },
     {
       label: "Help",
@@ -226,6 +239,8 @@ export function MenuBar() {
   useStore((s) => s.view);
   useStore((s) => s.tree);
   useStore((s) => s.meta);
+  useExtensions((s) => s.loaded);
+  useExtensions((s) => s.grants);
   const [open, setOpen] = useState<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
 

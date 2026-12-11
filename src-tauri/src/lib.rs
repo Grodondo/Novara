@@ -6,6 +6,7 @@ use serde::Serialize;
 use tauri::ipc::{InvokeBody, Request, Response};
 
 mod export;
+mod extensions;
 
 const MAX_DEPTH: u32 = 32;
 const ORDER_FILE: &str = ".order.json";
@@ -214,6 +215,7 @@ fn path_exists(root: String, rel: String) -> Result<bool, String> {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .manage(extensions::Mcp::default())
         .invoke_handler(tauri::generate_handler![
             scan_tree,
             read_text,
@@ -227,7 +229,13 @@ pub fn run() {
             remove_path,
             path_exists,
             export::compile_pdf,
-            export::write_export
+            export::write_export,
+            extensions::ext_list,
+            extensions::ext_install,
+            extensions::ext_remove,
+            extensions::mcp_call,
+            extensions::mcp_stop,
+            extensions::http_request
         ])
         .run(tauri::generate_context!())
         .expect("error while running the application");

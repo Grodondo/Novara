@@ -1,6 +1,12 @@
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowUp, BookOpen, ChevronRight, PanelLeftOpen } from "lucide-react";
 import { useStore } from "../lib/store";
 import { displayTitle, findNode } from "../lib/tree";
+import type { TreeNode } from "../lib/types";
+import { ContextMenu, type MenuItem } from "./ContextMenu";
+
+const SEP = /Win/i.test(navigator.platform || navigator.userAgent) ? "\\" : "/";
+const isFolder = (n: TreeNode) => n.kind === "folder";
 
 /** Where the open item lives in the book, as an address bar like a file manager's: back, up, then the path as clickable steps. */
 export function Crumbs({ reopen = true }: { reopen?: boolean }) {
@@ -13,7 +19,36 @@ export function Crumbs({ reopen = true }: { reopen?: boolean }) {
   const open = useStore((s) => s.open);
   const openRoot = useStore((s) => s.openRoot);
   const goBack = useStore((s) => s.goBack);
+  const root = useStore((s) => s.root);
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState("");
+  const [menu, setMenu] = useState<{ x: number; y: number; items: MenuItem[] } | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (editing) input.current?.select();
+  }, [editing]);
   if (view.kind === "none") return null;
+
+  const location = () => (root ?? "").replace(/[\\/]+$/, "") + (view.path ? SEP + view.path.split("/").join(SEP) : "");
+  const edit = () => {
+    setText(location());
+    setEditing(true);
+  };
+  const go = (value: string) => {
+    setEditing(false);
+    const base = (root ?? "").replace(/[\\/]+$/, "").replace(/\\/g, "/");
+    const typed = value.trim().replace(/\\/g, "/").replace(/\/+$/, "");
+    const rel = typed === base ? "" : typed.startsWith(base + "/") ? typed.slice(base.length + 1) : typed;
+    if (rel === "") openRoot();
+    else if (findNode(tree, rel)) open(rel);
+  };
+  // The little arrow after a step lists the folders inside it, like a file manager.
+  const showChildren = (e: React.MouseEvent, path: string) => {
+    const kids = (path === "" ? tree : (findNode(tree, path)?.children ?? [])).filter(isFolder);
+    if (!kids.length) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    setMenu({ x: r.left, y: r.bottom + 2, items: kids.map((k) => ({ label: displayTitle(k.path, k.title), onSelect: () => open(k.path) })) });
+  };
 
   const atRoot = view.path === "";
   const parts = atRoot ? [] : view.path.split("/");
@@ -32,7 +67,29 @@ export function Crumbs({ reopen = true }: { reopen?: boolean }) {
       <button className="crumbs-back" onClick={up} disabled={atRoot} title="Up one level" aria-label="Up one level">
         <ArrowUp size={16} strokeWidth={2} />
       </button>
-      <div className="address">
+      <div
+        className={`address${editing ? " editing" : ""}`}
+        onClick={(e) => {
+          if (!editing && e.target === e.currentTarget) edit();
+        }}
+        title={editing ? undefined : location()}
+      >
+        {editing ? (
+          <input
+            ref={input}
+            className="address-input"
+            value={text}
+            spellCheck={false}
+            aria-label="Location"
+            onChange={(e) => setText(e.target.value)}
+            onBlur={() => setEditing(false)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") go(text);
+              if (e.key === "Escape") setEditing(false);
+            }}
+          />
+        ) : (
+          <>
         {atRoot ? (
           <span className="crumb current">
             <BookOpen size={14} /> {title}
@@ -42,13 +99,13 @@ export function Crumbs({ reopen = true }: { reopen?: boolean }) {
             <BookOpen size={14} /> {title}
           </button>
         )}
+        <button className="crumb-arrow" onClick={(e) => showChildren(e, "")} aria-label="Sections of the book"><ChevronRight size={14} /></button>
         {parts.map((_, i) => {
           const path = parts.slice(0, i + 1).join("/");
           const node = findNode(tree, path);
           const last = i === parts.length - 1;
           return (
             <span key={path} className="crumb-wrap">
-              <ChevronRight size={14} className="crumb-sep" />
               {last || !node ? (
                 <span className="crumb current">{node ? displayTitle(path, node.title) : path}</span>
               ) : (
@@ -56,10 +113,14 @@ export function Crumbs({ reopen = true }: { reopen?: boolean }) {
                   {displayTitle(path, node.title)}
                 </button>
               )}
+            <button className="crumb-arrow" onClick={(e) => showChildren(e, path)} aria-label="Folders inside"><ChevronRight size={14} /></button>
             </span>
           );
         })}
+          </>
+        )}
       </div>
+      {menu && <ContextMenu x={menu.x} y={menu.y} items={menu.items} onClose={() => setMenu(null)} />}
     </nav>
   );
 }

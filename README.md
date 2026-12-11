@@ -55,7 +55,7 @@ Built with **Tauri 2 (Rust) + React + TypeScript + TipTap + Typst**. Licensed un
 **Export** (Export button or File → Export)
 - **PDF** typeset by the embedded Typst engine, **Word (.docx)**, **EPUB**, **HTML**, **Markdown**, **plain text**. Presets: Paperback 6×9, Pocket 5×8, A5, Manuscript, E-book. Title page, copyright, dedication, contents, chapter numbering, scene breaks, fonts, margins, per-chapter include/exclude.
 
-Planned next: PDF preview check in the real app, corkboard, snapshots (version history), project-wide search, addons (including MCP). See [docs/PLAN.md](docs/PLAN.md).
+Planned next: PDF preview check in the real app, corkboard, snapshots (version history), project-wide search, See [docs/PLAN.md](docs/PLAN.md). Extensions (sandboxed scripts and MCP servers) are documented in [docs/EXTENSIONS.md](docs/EXTENSIONS.md).
 
 ## Book format
 

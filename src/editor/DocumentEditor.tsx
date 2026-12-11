@@ -300,7 +300,7 @@ export function DocumentEditor({ path }: { path: string }) {
   const showToolbar = !isNote || formatting;
 
   return (
-    <div className={`doc-view${isNote ? " note-view" : ""}`}>
+    <div className={`doc-view${isNote ? " note-view" : ""}`} data-names={writing.names}>
       {editor && showToolbar && <Toolbar editor={editor} />}
       <div className="canvas" onClick={onClick} onMouseOver={onHover} onMouseLeave={() => setPreview(null)}>
         <article className={isNote ? "page note" : `page${view.pages ? " paged" : ""}`} style={pageStyle}>
