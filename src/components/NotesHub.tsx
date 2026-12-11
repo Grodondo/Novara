@@ -9,7 +9,7 @@ import { htmlToText } from "../lib/text";
 import { cardOf, collect, findNode, joinPath, mapOf, parentOf } from "../lib/tree";
 import { useLinkIndex } from "../lib/useLinks";
 import { Crumbs } from "./Crumbs";
-import { useItemMenu } from "./ItemMenu";
+import { useBackgroundMenu, useItemMenu } from "./ItemMenu";
 import { FolderTiles } from "./Tiles";
 import { useImageUrl } from "./useImageUrl";
 
@@ -117,8 +117,17 @@ export function NotesHub({ path }: { path: string }) {
     [tree, boards, index, section],
   );
 
+  const bg = useBackgroundMenu(() => {
+    const note = { label: section === "places" ? "New place" : "New note", onSelect: () => void newNote() };
+    const picture = { label: "Add image…", onSelect: () => void addPicture() };
+    if (section === "notes") return [{ label: "New canvas", onSelect: () => void createCanvas(path) }, note, { label: "Today’s note", onSelect: () => void openDailyNote() }];
+    if (section === "places") return [{ label: "New map…", onSelect: () => void addMap() }, note, { ...picture, separatorBefore: true }];
+    return [note, { ...picture, separatorBefore: true }];
+  });
+
   return (
-    <div className="page-scroll">
+    <div className="page-scroll" onContextMenu={bg.onContextMenu}>
+      {bg.element}
       <div className="folder-page hub">
         <Crumbs />
         <h1 className="folder-title">{SECTION_LABEL[section]}</h1>
