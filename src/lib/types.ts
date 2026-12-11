@@ -2,7 +2,11 @@ import type { QuoteStyle } from "./autocorrect";
 import type { ExportSettings } from "../export/options";
 import type { ViewSettings } from "./paper";
 
+/** How a character's name looks in the text. */
+export type NameStyle = "background" | "color" | "soft" | "underline" | "underline-plain" | "none";
+
 export interface WritingSettings {
+  names: NameStyle;
   spellcheck: boolean;
   autocorrect: boolean;
   /** "auto" follows the book language. */
@@ -17,6 +21,7 @@ export interface WritingSettings {
 }
 
 export const DEFAULT_WRITING: WritingSettings = {
+  names: "color",
   spellcheck: true,
   autocorrect: true,
   quotes: "auto",

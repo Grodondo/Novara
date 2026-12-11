@@ -187,6 +187,17 @@ export function BookSettings({ tab: initialTab }: { tab: "details" | "writing" |
 
       {tab === "writing" && (
         <div className="form-grid">
+          <label className="field">
+            <span>Character names in the text</span>
+            <select value={writing.names} onChange={(e) => setWriting({ names: e.target.value as WritingSettings["names"] })}>
+              <option value="color">Coloured letters</option>
+              <option value="soft">Coloured letters, toned down</option>
+              <option value="background">Coloured background</option>
+              <option value="underline">Coloured underline</option>
+              <option value="underline-plain">Plain underline</option>
+              <option value="none">Not highlighted</option>
+            </select>
+          </label>
           <Toggle label="Check spelling as I write" hint={`Uses the built-in ${language.label} dictionary. Character names are never flagged.`} checked={writing.spellcheck} onChange={(spellcheck) => setWriting({ spellcheck })} />
           <Toggle label="Autocorrect" hint="Fixes quotes, dashes and typos as you type. Press Backspace right after a correction to undo it." checked={writing.autocorrect} onChange={(autocorrect) => setWriting({ autocorrect })} />
 

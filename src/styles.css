@@ -1249,6 +1249,30 @@ body.dragging-item * {
 .mention:hover {
   border-bottom-color: var(--mention-color);
 }
+[data-names="soft"] .mention {
+  color: color-mix(in srgb, var(--mention-color) 55%, var(--ink));
+}
+[data-names="background"] .mention {
+  color: inherit;
+  border-radius: 2px;
+  border-bottom: 1.5px dotted var(--mention-color);
+  background: color-mix(in srgb, var(--mention-color) 11%, transparent);
+}
+[data-names="background"] .mention:hover {
+  background: color-mix(in srgb, var(--mention-color) 26%, transparent);
+}
+[data-names="underline"] .mention,
+[data-names="underline-plain"] .mention {
+  color: inherit;
+  border-bottom: 1.5px solid var(--mention-color);
+}
+[data-names="underline-plain"] .mention {
+  border-bottom-color: color-mix(in srgb, var(--ink) 45%, transparent);
+}
+[data-names="none"] .mention {
+  color: inherit;
+  border-bottom-color: transparent;
+}
 
 /* ---------- Radial reveal: a character's details fan out around their name ---------- */
 .radial {
