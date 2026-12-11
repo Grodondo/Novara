@@ -1,6 +1,7 @@
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
-import { ImagePlus, Link2, PanelLeftOpen, RemoveFormatting } from "lucide-react";
+import { ImagePlus, Link2, MessageSquarePlus, PanelLeftOpen, RemoveFormatting } from "lucide-react";
+import { startComment } from "./comments";
 import { type ReactNode } from "react";
 import { EDITOR_FONTS, FONT_SIZES, editorFont } from "../lib/fonts";
 import { useStore } from "../lib/store";
@@ -191,6 +192,9 @@ export function Toolbar({ editor }: { editor: Editor }) {
       </Btn>
       <Btn title="Increase indent" disabled={T} onClick={() => changeIndent(editor, 1)}>
         <span className="glyph indent-in" />
+      </Btn>
+      <Btn title="Comment on the selection (Ctrl+Alt+M)" disabled={T} onClick={() => startComment(editor)}>
+        <MessageSquarePlus size={17} strokeWidth={1.9} />
       </Btn>
       <Btn title="Insert picture" disabled={T} onClick={() => void insertPickedPicture(editor)}>
         <ImagePlus size={17} strokeWidth={1.9} />

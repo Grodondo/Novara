@@ -12,6 +12,7 @@ import { HistoryDialog } from "./components/HistoryDialog";
 import { ExtensionLayer, ExtensionsDialog } from "./components/ExtensionsDialog";
 import { Tour, tourPending, useTour } from "./components/Tour";
 import { GoalsDialog } from "./components/GoalsDialog";
+import { CommentDialog } from "./components/CommentDialog";
 import { initStats } from "./lib/stats";
 import { useExtensions } from "./extensions/runtime";
 import { ImportDialog } from "./components/ImportDialog";
@@ -92,12 +93,19 @@ function Workspace() {
 export default function App() {
   const root = useStore((s) => s.root);
   const dialog = useStore((s) => s.dialog);
+  const focus = useStore((s) => s.focus && s.root !== null);
   const language = useStore((s) => s.meta?.language);
 
   // Text boxes outside the editor (notes on a canvas, pin descriptions…) are checked by the webview in the book's language.
   useEffect(() => {
     document.documentElement.lang = language ? htmlLang(languageOf(language)) : navigator.language || "en";
   }, [language]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && useStore.getState().focus && !useStore.getState().dialog && useStore.getState().setFocus(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   // Keep today's word count for the writing goals.
   useEffect(() => initStats(), []);
@@ -125,8 +133,13 @@ export default function App() {
   }, []);
 
   return (
-    <div className="app">
+    <div className={`app${focus ? " focus" : ""}`}>
       <TitleBar />
+      {focus && (
+        <button className="focus-exit" onClick={() => useStore.getState().setFocus(false)} title="Leave focus mode (Esc)">
+          Leave focus mode
+        </button>
+      )}
       {root ? <Workspace /> : <Welcome />}
       {dialog?.kind === "settings" && <BookSettings tab={dialog.tab} />}
       {dialog?.kind === "export" && <ExportDialog />}
@@ -141,6 +154,7 @@ export default function App() {
       {dialog?.kind === "import" && <ImportDialog />}
       {dialog?.kind === "extensions" && <ExtensionsDialog />}
       {dialog?.kind === "goals" && <GoalsDialog />}
+      {dialog?.kind === "comment" && <CommentDialog />}
       <ExtensionLayer />
       <Tour />
     </div>

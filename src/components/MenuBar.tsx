@@ -10,6 +10,7 @@ import { findNode, inManuscript, parentOf } from "../lib/tree";
 import { useExtensions } from "../extensions/runtime";
 import { useTour } from "./Tour";
 import { openSampleBook } from "../lib/sampleBook";
+import { startComment } from "../editor/comments";
 
 export interface MenuEntry {
   label: string;
@@ -97,6 +98,8 @@ function buildMenus(): { label: string; items: MenuEntry[] }[] {
     {
       label: "View",
       items: [
+        { label: "Focus mode", shortcut: "Esc to leave", onSelect: () => s.setFocus(true) },
+        { label: "Comments in the text", checked: s.showComments, onSelect: () => s.toggleComments() },
         {
           label: "Formatting toolbar",
           checked: onNotePage ? s.formattingBar.note : s.formattingBar.doc,
@@ -130,6 +133,7 @@ function buildMenus(): { label: string; items: MenuEntry[] }[] {
       label: "Insert",
       items: [
         { label: "Picture in the text…", disabled: !has, onSelect: () => editor && void insertPickedPicture(editor) },
+        { label: "Comment on the selection…", shortcut: "Ctrl+Alt+M", disabled: !has, onSelect: () => editor && startComment(editor) },
         { label: "Link to a page or character", shortcut: "[[", disabled: !has, onSelect: run(() => chain().insertContent("[[").run()) },
         { label: "Scene break", disabled: !has, onSelect: run(() => chain().setHorizontalRule().run()) },
         { label: "Image file into the sidebar folder…", disabled: inManuscript(targetFolder()), onSelect: () => void addImage() },
@@ -248,6 +252,7 @@ export function MenuBar() {
   useStore((s) => s.sidebarOpen);
   useStore((s) => s.linksPanel);
   useStore((s) => s.formattingBar);
+  useStore((s) => s.showComments);
   useStore((s) => s.view);
   useStore((s) => s.tree);
   useStore((s) => s.meta);

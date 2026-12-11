@@ -85,6 +85,7 @@ export type Dialog =
   | { kind: "import" }
   | { kind: "extensions" }
   | { kind: "goals" }
+  | { kind: "comment" }
   | null;
 
 /** The open radial reveal: which character, and where on screen the clicked name is. */
@@ -159,10 +160,16 @@ interface State {
   /** The formatting toolbar can be hidden, separately for manuscript pages and for notes. */
   formattingBar: { doc: boolean; note: boolean };
   toggleFormattingBar: (kind: "doc" | "note") => void;
+  showComments: boolean;
+  /** Focus mode hides everything but the page. */
+  focus: boolean;
+  setFocus: (on: boolean) => void;
+  toggleComments: () => void;
   /** The page whose title is being edited: the toolbar then styles that title instead of the text. */
   titleEdit: string | null;
   setTitleEdit: (path: string | null) => void;
   setTitleStyle: (path: string, patch: Partial<TitleStyle> | null) => void;
+  setSynopsis: (path: string, text: string) => void;
   discardFile: (path: string) => Promise<void>;
   setPortrait: (cardId: string, fileName: string, keepPrevious: boolean) => Promise<void>;
   setBoard: (path: string, json: string) => void;
@@ -285,8 +292,14 @@ export const useStore = create<State>((set, get) => {
 
   /** Updates every cached reference after `from` was renamed/moved to `to`. */
   const remap = (from: string, to: string) => {
-    const styles = get().meta?.titleStyles;
-    if (styles && Object.keys(rebaseKeys(styles, from, to)).some((k) => !(k in styles))) get().updateMeta({ titleStyles: rebaseKeys(styles, from, to) });
+    // Per-page notes kept in the book's settings follow the page to its new path.
+    const meta = get().meta;
+    const patch: Partial<ProjectMeta> = {};
+    for (const key of ["titleStyles", "synopses"] as const) {
+      const record = meta?.[key] as Record<string, unknown> | undefined;
+      if (record && Object.keys(rebaseKeys(record, from, to)).some((k) => !(k in record))) (patch as Record<string, unknown>)[key] = rebaseKeys(record, from, to);
+    }
+    if (Object.keys(patch).length) get().updateMeta(patch);
     set((s) => ({
       docs: rebaseKeys(s.docs, from, to),
       words: rebaseKeys(s.words, from, to),
@@ -320,6 +333,8 @@ export const useStore = create<State>((set, get) => {
     linksPanel: localStorage.getItem(LINKS_PANEL_KEY) === "true",
     formattingBar: { doc: localStorage.getItem(DOC_BAR_KEY) !== "false", note: localStorage.getItem(NOTE_BAR_KEY) === "true" },
     titleEdit: null,
+    focus: false,
+    showComments: localStorage.getItem("show-comments") !== "false",
     view: { kind: "none" },
     history: [],
     expanded: {},
@@ -578,7 +593,22 @@ export const useStore = create<State>((set, get) => {
       set({ formattingBar });
     },
 
+    toggleComments: () => {
+      const showComments = !get().showComments;
+      localStorage.setItem("show-comments", String(showComments));
+      set({ showComments });
+    },
+
+    setFocus: (focus) => set({ focus }),
+
     setTitleEdit: (titleEdit) => set({ titleEdit }),
+
+    setSynopsis: (path, text) => {
+      const synopses = { ...get().meta?.synopses };
+      if (text.trim()) synopses[path] = text.trim();
+      else delete synopses[path];
+      get().updateMeta({ synopses });
+    },
 
     setTitleStyle: (path, patch) => {
       const meta = get().meta;

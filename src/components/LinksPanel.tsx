@@ -1,4 +1,5 @@
-import { ListTree, Link2, ArrowUpRight, Tag, ChevronRight, Users } from "lucide-react";
+import { ListTree, Link2, ArrowUpRight, Tag, ChevronRight, Users, MessageSquare } from "lucide-react";
+import { editComment, jumpToComment, listComments } from "../editor/comments";
 import { useMemo, useState, type ReactNode } from "react";
 import { getActiveEditor } from "../editor/editorRef";
 import { excerptAround, extractHeadings, linkFirstMention, SECTION_COLOR, SECTION_LABEL, unlinkedMentions } from "../lib/links";
@@ -7,7 +8,7 @@ import { Avatar } from "./Avatar";
 import { htmlToText } from "../lib/text";
 import { useAppearances, useLinkIndex } from "../lib/useLinks";
 
-type Tab = "backlinks" | "outgoing" | "tags" | "outline" | "cast";
+type Tab = "backlinks" | "outgoing" | "tags" | "outline" | "cast" | "comments";
 
 const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
   { id: "backlinks", label: "Backlinks", icon: <Link2 size={16} /> },
@@ -15,6 +16,7 @@ const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
   { id: "tags", label: "Tags", icon: <Tag size={16} /> },
   { id: "outline", label: "Outline", icon: <ListTree size={16} /> },
   { id: "cast", label: "Characters in scenes", icon: <Users size={16} /> },
+  { id: "comments", label: "Comments", icon: <MessageSquare size={16} /> },
 ];
 
 const TAB_KEY = "links-tab";
@@ -58,6 +60,8 @@ export function LinksPanel({ path }: { path: string }) {
   const broken = (index.written.get(path) ?? []).filter((t) => !index.resolve(t));
   const tags = index.docTags.get(path) ?? [];
   const headings = useMemo(() => extractHeadings(html), [html]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const comments = useMemo(() => (getActiveEditor() ? listComments(getActiveEditor()!) : []), [html]);
   const unlinked = useMemo(() => (entry ? unlinkedMentions(index, docs, path, entry.title) : []), [index, docs, path, entry]);
   const appears = (appearances?.get(path) ?? []).filter((id) => index.entries.has(id));
   const allTags = useMemo(() => [...index.tags.entries()].map(([name, paths]) => ({ name, count: paths.length })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)), [index]);
@@ -124,6 +128,31 @@ export function LinksPanel({ path }: { path: string }) {
       <div className="lp-heading">{TABS.find((t) => t.id === tab)?.label}</div>
 
       <div className="lp-scroll">
+        {tab === "comments" && (
+          <Fold title="In this page" count={comments.length}>
+            {comments.length ? (
+              <ul>
+                {comments.map((c) => (
+                  <li key={c.id} className="lp-item">
+                    <button className="lp-row" onClick={() => jumpToComment(c.id)} title="Go to these words">
+                      <span className="lp-dot" style={{ background: "#e0a800" }} />
+                      <span className="lp-name">“{c.quote.length > 40 ? `${c.quote.slice(0, 40)}…` : c.quote}”</span>
+                    </button>
+                    <p className="lp-excerpt">
+                      {c.text}{" "}
+                      <button className="lp-link-it" onClick={() => getActiveEditor() && editComment(getActiveEditor()!, c.id)}>
+                        Edit
+                      </button>
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="lp-empty">No comments here. Select some words and use Insert → Comment.</p>
+            )}
+          </Fold>
+        )}
+
         {tab === "backlinks" && (
           <>
             <Fold title="Linked mentions" count={backlinks.length}>

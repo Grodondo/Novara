@@ -5602,3 +5602,114 @@ select {
 .menubar {
   flex-wrap: wrap;
 }
+
+/* ---------- Corkboard ---------- */
+.cork {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+}
+.cork-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px 10px;
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--accent);
+  border-radius: 6px;
+  background: var(--raise);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+  cursor: grab;
+}
+.cork-card.over {
+  outline: 2px dashed var(--accent);
+  outline-offset: 2px;
+}
+.cork-card.dragging {
+  opacity: 0.45;
+}
+.cork-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: none;
+  background: none;
+  text-align: left;
+  color: var(--ink);
+}
+.cork-head strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cork-note {
+  width: 100%;
+  min-height: 84px;
+  resize: vertical;
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.cork-note:focus {
+  outline: none;
+}
+.cork-card small {
+  color: var(--muted);
+}
+
+/* ---------- Comments ---------- */
+.comment-mark {
+  background: rgba(255, 205, 0, 0.28);
+  border-bottom: 2px solid #e0a800;
+  cursor: pointer;
+}
+.comment-mark:hover {
+  background: rgba(255, 205, 0, 0.45);
+}
+.doc-view[data-comments="off"] .comment-mark {
+  background: none;
+  border-bottom: none;
+  cursor: inherit;
+}
+.comment-quote {
+  margin: 0 0 12px;
+  padding: 6px 12px;
+  border-left: 3px solid #e0a800;
+  color: var(--ink-2);
+  font-style: italic;
+}
+
+/* ---------- Focus mode ---------- */
+.app.focus .topbar,
+.app.focus .sidebar,
+.app.focus .toolbar,
+.app.focus .statusbar,
+.app.focus .links-panel,
+.app.focus .page .crumbs,
+.app.focus .drawer-backdrop {
+  display: none !important;
+}
+.app.focus .main {
+  border: none;
+  border-radius: 0;
+}
+.focus-exit {
+  position: fixed;
+  top: 10px;
+  right: 14px;
+  z-index: 50;
+  opacity: 0;
+  transition: opacity 0.2s;
+  border-radius: 999px;
+}
+.focus-exit:hover,
+.focus-exit:focus-visible {
+  opacity: 1;
+}

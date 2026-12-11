@@ -87,6 +87,8 @@ export interface ProjectMeta {
   /** Snapshots are only taken when asked for, unless the writer turns this on. */
   history?: { auto?: boolean };
   textStyle?: Partial<TextStyleSettings>;
+  /** Short summaries shown on the corkboard, by page path. */
+  synopses?: Record<string, string>;
   /** Optional word goals. */
   goals?: Goals;
   /** Per-page title looks, by page path. */

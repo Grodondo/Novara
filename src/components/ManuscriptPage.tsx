@@ -1,4 +1,5 @@
-import { LayoutGrid, List as ListIcon, FileText, Folder, FolderPlus, Plus } from "lucide-react";
+import { LayoutGrid, LayoutDashboard, List as ListIcon, FileText, Folder, FolderPlus, Plus } from "lucide-react";
+import { Corkboard } from "./Corkboard";
 import { useMemo, useState } from "react";
 import { useStore } from "../lib/store";
 import { htmlToText } from "../lib/text";
@@ -25,8 +26,8 @@ export function ManuscriptPage({ path }: { path: string }) {
     { label: "New document", onSelect: () => void createItem(path, "document") },
     { label: "New folder", onSelect: () => void createItem(path, "folder") },
   ]);
-  const [view, setViewState] = useState<"tiles" | "list">(() => (localStorage.getItem(VIEW_KEY) === "list" ? "list" : "tiles"));
-  const setView = (v: "tiles" | "list") => {
+  const [view, setViewState] = useState<"tiles" | "list" | "cork">(() => (["list", "cork"].includes(localStorage.getItem(VIEW_KEY) ?? "") ? (localStorage.getItem(VIEW_KEY) as "list" | "cork") : "tiles"));
+  const setView = (v: "tiles" | "list" | "cork") => {
     localStorage.setItem(VIEW_KEY, v);
     setViewState(v);
   };
@@ -62,6 +63,9 @@ export function ManuscriptPage({ path }: { path: string }) {
             <button className={view === "list" ? "on" : ""} onClick={() => setView("list")} title="List" aria-label="List">
               <ListIcon size={16} />
             </button>
+            <button className={view === "cork" ? "on" : ""} onClick={() => setView("cork")} title="Corkboard: index cards you can summarise and reorder" aria-label="Corkboard">
+              <LayoutDashboard size={16} />
+            </button>
           </span>
         </div>
 
@@ -69,6 +73,8 @@ export function ManuscriptPage({ path }: { path: string }) {
 
         {view === "tiles" ? (
           <FolderTiles nodes={children} />
+        ) : view === "cork" ? (
+          <Corkboard nodes={children} totals={totals} />
         ) : (
           <ul className="ms-list">
             <li className="ms-list-head">

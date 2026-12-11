@@ -22,6 +22,8 @@ import { buildResolver, excerptAround } from "../lib/links";
 import { searchEntries } from "../lib/search";
 import { htmlToText } from "../lib/text";
 import { setActiveEditor } from "./editorRef";
+import { CommentMark } from "./CommentMark";
+import { editComment } from "./comments";
 import { PageLayoutExtension, type PageStorage } from "./PageLayout";
 import { DEFAULT_VIEW, PAGE_GAP, PAGE_MARGIN, PAPERS } from "../lib/paper";
 import { SpellCheck, spellKey, type MisspelledWord, type SpellStorage } from "./SpellCheck";
@@ -114,6 +116,7 @@ export function DocumentEditor({ path }: { path: string }) {
   const formatting = useStore((s) => (isNote ? s.formattingBar.note : s.formattingBar.doc));
   const toggleFormattingBar = useStore((s) => s.toggleFormattingBar);
   const toggleFormatting = () => toggleFormattingBar(isNote ? "note" : "doc");
+  const showComments = useStore((s) => s.showComments);
   useEffect(() => () => useStore.getState().setTitleEdit(null), [path]);
   const resolver = useMemo(() => buildResolver(tree, characters), [tree, characters]);
 
@@ -132,6 +135,7 @@ export function DocumentEditor({ path }: { path: string }) {
         ParagraphFormat,
         Placeholder.configure({ placeholder: "Start writing…" }),
         CharacterMentions,
+        CommentMark,
         WikiLink,
         BookImage,
         SpellCheck,
@@ -257,6 +261,11 @@ export function DocumentEditor({ path }: { path: string }) {
 
   /** Clicking a character's name fans out their details; Ctrl/Cmd+click goes straight to their card. */
   const onClick = (event: MouseEvent) => {
+    const commented = (event.target as HTMLElement).closest<HTMLElement>(".comment-mark");
+    if (commented?.dataset.commentId && editor && showComments && !event.ctrlKey && !event.metaKey) {
+      editComment(editor, commented.dataset.commentId);
+      return;
+    }
     const link = linkTarget(event);
     if (link?.dataset.wikilink) {
       event.preventDefault();
@@ -328,7 +337,7 @@ export function DocumentEditor({ path }: { path: string }) {
   const showToolbar = formatting;
 
   return (
-    <div className={`doc-view${isNote ? " note-view" : ""}`} data-names={writing.names}>
+    <div className={`doc-view${isNote ? " note-view" : ""}`} data-names={writing.names} data-comments={showComments ? "on" : "off"}>
       {editor && showToolbar && <Toolbar editor={editor} />}
       <div className="canvas" ref={canvasRef} onClick={onClick} onMouseOver={onHover} onMouseLeave={() => setPreview(null)}>
         <article className={isNote ? "page note" : `page${sheets ? " paged" : ""}`} style={pageStyle}>
