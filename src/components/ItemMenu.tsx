@@ -27,6 +27,19 @@ export function itemMenuItems(node: TreeNode): MenuItem[] {
   return items;
 }
 
+/** Right-click on the empty part of a folder page: what can be created there, like a file manager's "New" menu. */
+export function useBackgroundMenu(items: () => MenuItem[]) {
+  const [menu, setMenu] = useState<{ x: number; y: number; items: MenuItem[] } | null>(null);
+  return {
+    onContextMenu: (e: MouseEvent) => {
+      if ((e.target as HTMLElement).closest("input, textarea, button, a, [contenteditable]")) return;
+      e.preventDefault();
+      setMenu({ x: e.clientX, y: e.clientY, items: items() });
+    },
+    element: menu ? <ContextMenu x={menu.x} y={menu.y} items={menu.items} onClose={() => setMenu(null)} /> : null,
+  };
+}
+
 /** Right-click menus for items shown as tiles or rows: call `show` from onContextMenu and render `element` once. */
 export function useItemMenu() {
   const [menu, setMenu] = useState<{ x: number; y: number; items: MenuItem[] } | null>(null);

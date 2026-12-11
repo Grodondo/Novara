@@ -5,7 +5,7 @@ import { htmlToText } from "../lib/text";
 import { displayTitle, findNode, totalsByPath } from "../lib/tree";
 import type { TreeNode } from "../lib/types";
 import { Crumbs } from "./Crumbs";
-import { useItemMenu } from "./ItemMenu";
+import { useBackgroundMenu, useItemMenu } from "./ItemMenu";
 import { FolderTiles } from "./Tiles";
 
 const VIEW_KEY = "manuscript-view";
@@ -21,6 +21,10 @@ export function ManuscriptPage({ path }: { path: string }) {
   const docs = useStore((s) => s.docs);
   const words = useStore((s) => s.words);
   const { open, createItem } = useStore.getState();
+  const bg = useBackgroundMenu(() => [
+    { label: "New document", onSelect: () => void createItem(path, "document") },
+    { label: "New folder", onSelect: () => void createItem(path, "folder") },
+  ]);
   const [view, setViewState] = useState<"tiles" | "list">(() => (localStorage.getItem(VIEW_KEY) === "list" ? "list" : "tiles"));
   const setView = (v: "tiles" | "list") => {
     localStorage.setItem(VIEW_KEY, v);
@@ -35,7 +39,8 @@ export function ManuscriptPage({ path }: { path: string }) {
   const count = (n: TreeNode) => (n.children ?? []).filter((c) => c.kind === "folder" || c.kind === "document").length;
 
   return (
-    <div className="page-scroll">
+    <div className="page-scroll" onContextMenu={bg.onContextMenu}>
+      {bg.element}
       <div className="folder-page wide">
         <Crumbs />
         <h1 className="folder-title">{displayTitle(path, node.title)}</h1>
