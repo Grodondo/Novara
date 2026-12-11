@@ -22,32 +22,6 @@ const html = (...blocks: string[]) => blocks.join("\n");
 
 // ---------------------------------------------------------------- pictures
 
-/** A simple flat portrait: head and shoulders in the character's colour, with a hair or hat shape. */
-function portrait(color: string, style: "long" | "short" | "hat" | "hood" | "cap" | "veil", skin = "#e8c4a0"): string {
-  const hair: Record<typeof style, string> = {
-    long: `<path d="M120 190c-8-70 40-110 80-110s88 40 80 110c0 60 10 100 20 130H100c10-30 20-70 20-130z" fill="#2b1d17"/>`,
-    short: `<path d="M128 175c-4-60 30-95 72-95s76 35 72 95c-20-30-50-42-72-42s-52 12-72 42z" fill="#3b2a20"/>`,
-    hat: `<ellipse cx="200" cy="150" rx="118" ry="22" fill="#26323a"/><path d="M135 150c0-55 28-92 65-92s65 37 65 92z" fill="#26323a"/>`,
-    hood: `<path d="M95 330c-5-120 20-250 105-250s110 130 105 250H95z" fill="#4a3f35"/>`,
-    cap: `<path d="M128 160c6-50 38-82 72-82s66 32 72 82z" fill="#7a5a2a"/><rect x="128" y="156" width="150" height="14" rx="6" fill="#5e4420"/>`,
-    veil: `<path d="M105 340c-10-130 25-262 95-262s105 132 95 262z" fill="#e9e4da"/>`,
-  };
-  const front = style === "hood" || style === "veil" || style === "long";
-  const fringe = style === "long" ? `<path d="M138 192c8-52 38-72 62-72s54 20 62 72c-22-26-40-36-62-36s-40 10-62 36z" fill="#2b1d17"/>` : "";
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" width="400" height="500">
-  <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".25"/><stop offset="1" stop-color="${color}" stop-opacity=".7"/></linearGradient></defs>
-  <rect width="400" height="500" fill="url(#bg)"/>
-  ${front ? hair[style] : ""}
-  <path d="M60 500c0-95 60-150 140-150s140 55 140 150z" fill="${color}"/>
-  <path d="M170 350h60l-6 46h-48z" fill="${skin}"/>
-  <ellipse cx="200" cy="215" rx="62" ry="76" fill="${skin}"/>
-  ${fringe}
-  ${front ? "" : hair[style]}
-  <circle cx="177" cy="214" r="5" fill="#2a2420"/><circle cx="223" cy="214" r="5" fill="#2a2420"/>
-  <path d="M182 256q18 12 36 0" stroke="#8a5a46" stroke-width="4" fill="none" stroke-linecap="round"/>
-</svg>`;
-}
-
 /** A pen-and-ink style sketch of a costume, for the "other images" of a character card. */
 function outfit(color: string): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 520" width="400" height="520">
@@ -150,7 +124,8 @@ interface CharacterSpec {
   role: string;
   age: string;
   color: string;
-  style: Parameters<typeof portrait>[1];
+  /** Kept for the writer's own portraits; the sample ships without any. */
+  style: "long" | "short" | "hat" | "hood" | "cap" | "veil";
   skin?: string;
   summary: string;
   appearance: string;
@@ -365,12 +340,10 @@ export function sampleFiles(now = SAMPLE_DATE): SampleFile[] {
         notes: c.notes,
         color: c.color,
         highlight: true,
-        image: "Portrait.svg",
         gallery: c.gallery ? ["Travelling coat.svg"] : [],
         fields: c.fields,
       }),
     );
-    add(`${folder}/Portrait.svg`, portrait(c.color, c.style, c.skin));
     if (c.gallery) add(`${folder}/Travelling coat.svg`, outfit(c.color));
     if (c.doc) add(`${folder}/${c.doc.title}.html`, c.doc.body);
   }

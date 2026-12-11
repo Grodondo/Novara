@@ -8,6 +8,8 @@ import { useStore } from "../lib/store";
 import { ACCENTS, THEMES } from "../lib/themes";
 import { findNode, inManuscript, parentOf } from "../lib/tree";
 import { useExtensions } from "../extensions/runtime";
+import { useTour } from "./Tour";
+import { openSampleBook } from "../lib/sampleBook";
 
 export interface MenuEntry {
   label: string;
@@ -197,7 +199,9 @@ function buildMenus(): { label: string; items: MenuEntry[] }[] {
     {
       label: "Help",
       items: [
-        { label: "Keyboard shortcuts", onSelect: () => s.openDialog({ kind: "shortcuts" }) },
+        { label: "Take the tour", onSelect: () => useTour.getState().start() },
+        { label: "Open the sample book", onSelect: () => void openSampleBook().catch((e) => s.notify(String(e?.message ?? e))) },
+        { label: "Keyboard shortcuts", separatorBefore: true, onSelect: () => s.openDialog({ kind: "shortcuts" }) },
         { label: "About", onSelect: () => s.openDialog({ kind: "about" }) },
       ],
     },

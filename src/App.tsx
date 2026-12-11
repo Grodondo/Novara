@@ -10,6 +10,7 @@ import { FindDialog } from "./components/FindDialog";
 import { RenameDialog } from "./components/RenameDialog";
 import { HistoryDialog } from "./components/HistoryDialog";
 import { ExtensionLayer, ExtensionsDialog } from "./components/ExtensionsDialog";
+import { Tour, tourPending, useTour } from "./components/Tour";
 import { useExtensions } from "./extensions/runtime";
 import { ImportDialog } from "./components/ImportDialog";
 import { NotesHub } from "./components/NotesHub";
@@ -45,6 +46,11 @@ function Workspace() {
   const narrow = useNarrow();
   const toggleSidebar = useStore((s) => s.toggleSidebar);
   const first = useRef(true);
+
+  // The tour opens by itself the first time a book is opened.
+  useEffect(() => {
+    if (tourPending()) useTour.getState().start();
+  }, []);
 
   // On a small screen the sidebar is a drawer: closed to begin with, and closed again once something is chosen.
   useEffect(() => {
@@ -130,6 +136,7 @@ export default function App() {
       {dialog?.kind === "import" && <ImportDialog />}
       {dialog?.kind === "extensions" && <ExtensionsDialog />}
       <ExtensionLayer />
+      <Tour />
     </div>
   );
 }

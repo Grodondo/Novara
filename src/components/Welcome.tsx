@@ -1,8 +1,9 @@
-import { FileUp, FolderOpen, Plus, Settings, X } from "lucide-react";
+import { BookOpen, FileUp, FolderOpen, Plus, Settings, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { pickFolder, pickImportFile } from "../lib/api";
 import { LANGUAGES, systemLanguageCode } from "../lib/languages";
 import { coverColor, folderTitle, forgetBook, loadLibrary, relativeTime, type LibraryBook } from "../lib/library";
+import { openSampleBook } from "../lib/sampleBook";
 import { useStore } from "../lib/store";
 import { BookCover, useCoverUrl } from "./BookCover";
 
@@ -144,6 +145,15 @@ export function Welcome() {
           <h1 className="welcome-title">Begin your first book</h1>
           <p className="welcome-lede">Everything is stored in a plain folder you own. No accounts, no cloud.</p>
           <NewBookForm busy={busy} autoFocus onCreate={(t, a, l) => void create(t, a, l)} />
+          <div className="welcome-sample">
+            <div>
+              <strong>New here?</strong>
+              <span>Explore a finished example book (and a short tour) before starting your own.</span>
+            </div>
+            <button disabled={busy} onClick={() => void run(openSampleBook)}>
+              <BookOpen size={15} /> Explore the sample book
+            </button>
+          </div>
           <div className="welcome-open">
             <h2>Already have one?</h2>
             <div className="welcome-row">

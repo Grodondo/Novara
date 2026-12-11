@@ -21,6 +21,7 @@ typst-as-lib = { version = "0.18", features = ["typst-kit-fonts", "typst-kit-emb
 typst-pdf = "0.15"
 urlencoding = "2"
 ureq = "2"
+include_dir = "0.7"
 
 [profile.release]
 codegen-units = 1

@@ -7,6 +7,7 @@ use tauri::ipc::{InvokeBody, Request, Response};
 
 mod export;
 mod extensions;
+mod sample;
 
 const MAX_DEPTH: u32 = 32;
 const ORDER_FILE: &str = ".order.json";
@@ -235,7 +236,8 @@ pub fn run() {
             extensions::ext_remove,
             extensions::mcp_call,
             extensions::mcp_stop,
-            extensions::http_request
+            extensions::http_request,
+            sample::install_sample
         ])
         .run(tauri::generate_context!())
         .expect("error while running the application");

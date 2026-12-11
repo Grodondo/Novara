@@ -3,7 +3,7 @@ import { fsApi, type ScanEntry } from "./api";
 import { countWords } from "./mentions";
 import { systemLanguageCode } from "./languages";
 import { htmlToText } from "./text";
-import { childrenOf, collect, fileNameFor, joinPath, kindOf, sanitizeName, titleOf, uniqueFileName, ROOT_FOLDERS } from "./tree";
+import { childrenOf, collect, fileNameFor, findNode, joinPath, kindOf, parentOf, sanitizeName, titleOf, uniqueFileName, ROOT_FOLDERS } from "./tree";
 import type { Character, ProjectMeta, TreeNode } from "./types";
 
 export const newId = () => crypto.randomUUID();
@@ -99,6 +99,13 @@ async function migrateMarkdownDocuments(root: string, entries: ScanEntry[], pare
   return changed;
 }
 
+/** A picture called "portrait" in a character's folder is their portrait, even if the card does not name it. */
+function withFolderPortrait(tree: TreeNode[], character: Character): Character {
+  if (character.image) return character;
+  const found = findNode(tree, parentOf(character.id))?.children?.find((n) => n.kind === "image" && /^portrait\./i.test(n.name));
+  return found ? { ...character, image: found.name } : character;
+}
+
 function parseCharacter(path: string, text: string | null): Character | null {
   if (!text) return null;
   try {
@@ -136,6 +143,7 @@ export async function loadProject(root: string): Promise<LoadedProject> {
   const characters = characterNodes
     .map((node, i) => parseCharacter(node.path, texts[docNodes.length + i]))
     .filter((c): c is Character => c !== null)
+    .map((c) => withFolderPortrait(tree, c))
     .sort((a, b) => a.name.localeCompare(b.name));
 
   const boards: Record<string, string> = {};
