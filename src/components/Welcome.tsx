@@ -1,7 +1,9 @@
 import { BookOpen, FileUp, FolderOpen, Plus, Settings, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { pickFolder, pickImportFile } from "../lib/api";
-import { LANGUAGES, systemLanguageCode } from "../lib/languages";
+import { systemLanguageCode } from "../lib/languages";
+import type { NewBookOptions } from "../lib/newBook";
+import { NewBookDialog } from "./NewBookDialog";
 import { coverColor, folderTitle, forgetBook, loadLibrary, relativeTime, type LibraryBook } from "../lib/library";
 import { openSampleBook } from "../lib/sampleBook";
 import { useStore } from "../lib/store";
@@ -15,7 +17,7 @@ function BookCard({ book, busy, onOpen, onSettings, onForget }: { book: LibraryB
   return (
     <li className={`book-card${book.missing ? " missing" : ""}`}>
       <button className="book-open" disabled={busy || book.missing} onClick={onOpen} title={book.missing ? "This folder can't be found" : `Open ${title}`}>
-        <BookCover title={title} author={book.author} art={art} text={book.cover?.text} color={book.missing ? undefined : coverColor(title)} />
+        <BookCover title={title} author={book.author} art={art} text={book.cover?.text} color={book.missing ? undefined : (book.coverColor ?? coverColor(title))} />
         <span className="book-name">{title}</span>
         <span className="book-meta">
           {book.missing ? "Folder not found" : [book.words ? `${book.words.toLocaleString()} words` : "", opened && `opened ${opened}`].filter(Boolean).join(" · ")}
@@ -35,50 +37,6 @@ function BookCard({ book, busy, onOpen, onSettings, onForget }: { book: LibraryB
         </button>
       </span>
     </li>
-  );
-}
-
-function NewBookForm({ busy, autoFocus, onCreate, onCancel }: { busy: boolean; autoFocus?: boolean; onCreate: (title: string, author: string, language: string) => void; onCancel?: () => void }) {
-  const [title, setTitle] = useState("");
-  const [author, setAuthor] = useState("");
-  const [language, setLanguage] = useState(systemLanguageCode);
-  return (
-    <form
-      className="welcome-form"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (title.trim()) onCreate(title.trim(), author.trim(), language);
-      }}
-    >
-      <label className="field">
-        <span>Title</span>
-        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Untitled" autoFocus={autoFocus} />
-      </label>
-      <label className="field">
-        <span>Author</span>
-        <input value={author} onChange={(e) => setAuthor(e.target.value)} placeholder="Your name" />
-      </label>
-      <label className="field">
-        <span>Language of the book</span>
-        <select value={language} onChange={(e) => setLanguage(e.target.value)} title="Spelling, autocorrect and quotation marks follow this. You can change it later in Book settings.">
-          {LANGUAGES.map((l) => (
-            <option key={l.code} value={l.code}>
-              {l.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div className="welcome-form-actions">
-        <button type="submit" className="primary" disabled={busy || !title.trim()}>
-          Choose a folder and begin
-        </button>
-        {onCancel && (
-          <button type="button" onClick={onCancel}>
-            Cancel
-          </button>
-        )}
-      </div>
-    </form>
   );
 }
 
@@ -107,11 +65,12 @@ export function Welcome() {
     }
   };
 
-  const create = (title: string, author: string, language: string) =>
+  const create = (parent: string, title: string, author: string, language: string, options: NewBookOptions) =>
     run(async () => {
-      const parent = await pickFolder("Choose where to create the book");
-      if (parent) await createBook(parent, title, author, language);
+      await createBook(parent, title, author, language, options);
+      setCreating(false);
     });
+  const dialog = creating ? <NewBookDialog busy={busy} onCreate={(p, t, a, l, o) => void create(p, t, a, l, o)} onClose={() => setCreating(false)} /> : null;
   /** A new book made from a Word, Markdown, text or HTML file: pick the file, then where the book goes. */
   const importBook = () =>
     run(async () => {
@@ -144,7 +103,9 @@ export function Welcome() {
           <p className="eyebrow">Your book, on your computer</p>
           <h1 className="welcome-title">Begin your first book</h1>
           <p className="welcome-lede">Everything is stored in a plain folder you own. No accounts, no cloud.</p>
-          <NewBookForm busy={busy} autoFocus onCreate={(t, a, l) => void create(t, a, l)} />
+          <button className="primary welcome-start" disabled={busy} onClick={() => setCreating(true)}>
+            <Plus size={16} /> Create your first book
+          </button>
           <div className="welcome-sample">
             <div>
               <strong>New here?</strong>
@@ -186,6 +147,7 @@ export function Welcome() {
           </div>
           {error && <p className="error">{error}</p>}
         </div>
+        {dialog}
       </div>
     );
   }
@@ -203,7 +165,7 @@ export function Welcome() {
           </div>
           <div className="library-tools">
             {books.length > 6 && <input type="search" className="library-search" placeholder="Find a book…" value={filter} onChange={(e) => setFilter(e.target.value)} />}
-            <button className="primary" disabled={busy} onClick={() => setCreating(!creating)}>
+            <button className="primary" disabled={busy} onClick={() => setCreating(true)}>
               <Plus size={15} /> New book
             </button>
             <button disabled={busy} onClick={() => void importBook()} title="Start a book from a Word, EPUB, Markdown, text or HTML file">
@@ -214,12 +176,6 @@ export function Welcome() {
             </button>
           </div>
         </header>
-
-        {creating && (
-          <section className="library-new">
-            <NewBookForm busy={busy} autoFocus onCreate={(t, a, l) => void create(t, a, l)} onCancel={() => setCreating(false)} />
-          </section>
-        )}
 
         {error && <p className="error">{error}</p>}
 
@@ -252,6 +208,7 @@ export function Welcome() {
             </button>
           </li>
         </ul>
+        {dialog}
         {shown.length === 0 && <p className="empty-hint">No book matches “{filter}”.</p>}
       </div>
     </div>

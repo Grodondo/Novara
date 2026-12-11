@@ -151,6 +151,39 @@ describe("other formats", () => {
     expect(opf).toContain('<itemref idref="c2"/>');
   });
 
+  it("writes well-formed XHTML and a properly nested contents list, even with parts and chapters", async () => {
+    const nested: TreeNode[] = [
+      folder("Manuscript", [
+        folder("Manuscript/Part One", [doc("Manuscript/Part One/a"), folder("Manuscript/Part One/Chapter", [doc("Manuscript/Part One/Chapter/b")])]),
+        folder("Manuscript/Part Two", [doc("Manuscript/Part Two/c")]),
+      ]),
+    ];
+    const rich: Record<string, string> = {
+      "Manuscript/Part One/a": "<p>One<br>two &amp; <em>three</em></p><hr><ul><li><p>x</p></li></ul>",
+      "Manuscript/Part One/Chapter/b": "<blockquote><p>Quote</p></blockquote>",
+      "Manuscript/Part Two/c": "<p>Last.</p>",
+    };
+    const book = compileBook({ tree: nested, docs: rich, meta, settings: { ...DEFAULT_EXPORT, toc: true }, quotes: "curly" });
+    const zip = await JSZip.loadAsync(await toEpub(book));
+    const VOID = new Set(["br", "hr", "img", "meta", "link"]);
+    for (const name of Object.keys(zip.files).filter((n) => n.endsWith(".xhtml"))) {
+      const xml = (await zip.file(name)!.async("string")).replace(/<\?xml[^>]*\?>|<!DOCTYPE[^>]*>|<!--[\s\S]*?-->/g, "");
+      const stack: string[] = [];
+      for (const [, close, tag, selfClose] of xml.matchAll(/<(\/?)([a-zA-Z][\w:-]*)[^>]*?(\/?)>/g)) {
+        if (selfClose) continue;
+        expect(VOID.has(tag) && !selfClose, `${name}: <${tag}> must be self-closed`).toBe(false);
+        if (!close) stack.push(tag);
+        else expect(stack.pop(), `${name}: </${tag}> does not match`).toBe(tag);
+      }
+      expect(stack, name).toEqual([]);
+    }
+    const nav = await zip.file("OEBPS/nav.xhtml")!.async("string");
+    // Sub-chapters sit in a list inside their part's item, and a list only holds items.
+    expect(nav).not.toMatch(/<\/ol><\/li><li>[^]*<\/ol><\/li><\/ol>/);
+    expect(nav).not.toMatch(/<\/a><\/ol>/);
+    expect(nav).not.toMatch(/<\/ol><ol>/);
+  });
+
   it("writes a Word document containing the manuscript text", async () => {
     const bytes = await toDocx(build({ excluded: ["Manuscript/Draft notes"] }));
     const zip = await JSZip.loadAsync(bytes);

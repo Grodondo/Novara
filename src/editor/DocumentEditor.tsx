@@ -23,6 +23,7 @@ import { searchEntries } from "../lib/search";
 import { htmlToText } from "../lib/text";
 import { setActiveEditor } from "./editorRef";
 import { CommentMark } from "./CommentMark";
+import { scrollMemory } from "./scrollMemory";
 import { editComment } from "./comments";
 import { PageLayoutExtension, type PageStorage } from "./PageLayout";
 import { DEFAULT_VIEW, PAGE_GAP, PAGE_MARGIN, PAPERS } from "../lib/paper";
@@ -235,6 +236,32 @@ export function DocumentEditor({ path }: { path: string }) {
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
+  // Long scenes reopen where they were left (this session only), unless the book is set to start at the top.
+  const resume = writing.resume !== "top" && !isNote;
+  useEffect(() => {
+    const el = canvasRef.current;
+    if (!el || !editor || !resume) return;
+    const saved = scrollMemory.get(path) ?? 0;
+    let restoring = saved > 0;
+    const apply = () => {
+      el.scrollTop = saved;
+    };
+    const timers: number[] = [];
+    if (restoring) {
+      apply();
+      // The page layout settles over the next moments, so try again once it has.
+      timers.push(window.setTimeout(apply, 60), window.setTimeout(apply, 250), window.setTimeout(() => (restoring = false), 400));
+    }
+    const onScroll = () => {
+      if (!restoring) scrollMemory.set(path, el.scrollTop);
+    };
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      timers.forEach((t) => window.clearTimeout(t));
+      el.removeEventListener("scroll", onScroll);
+    };
+  }, [editor, path, resume]);
+
   // On a phone the page reflows to the screen instead of showing a tiny sheet.
   const sheets = view.pages && (available === 0 || available >= 640);
 

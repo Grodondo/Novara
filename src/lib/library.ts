@@ -16,6 +16,7 @@ export interface RecentBook {
 export interface LibraryBook extends RecentBook {
   subtitle?: string;
   cover?: ProjectMeta["cover"];
+  coverColor?: string;
   /** The folder is gone (moved, renamed or on a drive that isn't connected). */
   missing: boolean;
 }
@@ -64,7 +65,7 @@ export async function loadLibrary(): Promise<LibraryBook[]> {
         const text = await fsApi.readText(book.path, "book.json");
         if (!text) return { ...book, missing: true };
         const meta = JSON.parse(text) as Partial<ProjectMeta>;
-        return { ...book, title: meta.title || book.title, author: meta.author ?? book.author, subtitle: meta.subtitle, cover: meta.cover, missing: false };
+        return { ...book, title: meta.title || book.title, author: meta.author ?? book.author, subtitle: meta.subtitle, cover: meta.cover, coverColor: meta.coverColor, missing: false };
       } catch {
         return { ...book, missing: true };
       }
@@ -75,13 +76,13 @@ export async function loadLibrary(): Promise<LibraryBook[]> {
 /** A folder name without the .book ending, for books that have no title yet. */
 export const folderTitle = (path: string) => path.split(/[\\/]/).pop()?.replace(/\.book$/, "") ?? path;
 
-const COVERS = ["#7a2e2a", "#2f4d6b", "#3e5a3a", "#6a4a2a", "#55386b", "#2a5a5a", "#7a5a1f", "#3a3f4b"];
+export const COVER_COLORS = ["#7a2e2a", "#2f4d6b", "#3e5a3a", "#6a4a2a", "#55386b", "#2a5a5a", "#7a5a1f", "#3a3f4b"];
 
 /** A steady cover colour for a title, so a book always looks the same on the shelf. */
 export function coverColor(title: string): string {
   let hash = 0;
   for (const ch of title) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
-  return COVERS[hash % COVERS.length];
+  return COVER_COLORS[hash % COVER_COLORS.length];
 }
 
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [

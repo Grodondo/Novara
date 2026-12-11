@@ -8,6 +8,8 @@ export type NameStyle = "background" | "color" | "soft" | "underline" | "underli
 
 export interface WritingSettings {
   names: NameStyle;
+  /** Where a manuscript page opens: where you left it in this session, or always at the top. */
+  resume: "last" | "top";
   spellcheck: boolean;
   autocorrect: boolean;
   /** "auto" follows the book language. */
@@ -23,6 +25,7 @@ export interface WritingSettings {
 
 export const DEFAULT_WRITING: WritingSettings = {
   names: "soft",
+  resume: "last",
   spellcheck: true,
   autocorrect: true,
   quotes: "auto",
@@ -84,6 +87,8 @@ export interface ProjectMeta {
   copyright?: string;
   dedication?: string;
   cover?: BookCoverSettings;
+  /** Colour of the cover when there is no picture. */
+  coverColor?: string;
   /** Snapshots are only taken when asked for, unless the writer turns this on. */
   history?: { auto?: boolean };
   textStyle?: Partial<TextStyleSettings>;

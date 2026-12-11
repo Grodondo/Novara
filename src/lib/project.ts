@@ -3,6 +3,7 @@ import { fsApi, type ScanEntry } from "./api";
 import { countWords } from "./mentions";
 import { systemLanguageCode } from "./languages";
 import { htmlToText } from "./text";
+import { structureOf, type NewBookOptions } from "./newBook";
 import { childrenOf, collect, fileNameFor, findNode, joinPath, kindOf, parentOf, sanitizeName, titleOf, uniqueFileName, ROOT_FOLDERS } from "./tree";
 import type { Character, ProjectMeta, TreeNode } from "./types";
 
@@ -66,16 +67,24 @@ export function buildTree(entries: ScanEntry[], parent = ""): TreeNode[] {
   return nodes.sort((a, b) => rank(a) - rank(b));
 }
 
-export async function createProject(parent: string, title: string, author: string, language?: string): Promise<string> {
+export async function createProject(parent: string, title: string, author: string, language?: string, options: NewBookOptions = {}): Promise<string> {
   const folder = `${sanitizeName(title) || "Untitled Book"}.book`;
   const root = `${parent.replace(/[\\/]+$/, "")}/${folder}`;
   if (await fsApi.exists(root, META_FILE)) throw new Error("A book already exists in that folder.");
 
   const meta: ProjectMeta = { version: 1, title, author, createdAt: new Date().toISOString(), language: language ?? systemLanguageCode() };
+  if (options.subtitle) meta.subtitle = options.subtitle;
+  if (options.coverColor) meta.coverColor = options.coverColor;
+  if (options.goals?.daily || options.goals?.total) meta.goals = { daily: options.goals.daily, total: options.goals.total };
+  if (options.spellcheck === false || options.autocorrect === false) {
+    meta.writing = { ...(options.spellcheck === false ? { spellcheck: false } : {}), ...(options.autocorrect === false ? { autocorrect: false } : {}) };
+  }
   await fsApi.writeText(root, META_FILE, json(meta));
   await Promise.all(ROOT_FOLDERS.map((name) => fsApi.makeDir(root, name)));
-  await fsApi.makeDir(root, "Manuscript/Chapter 1");
-  await fsApi.writeText(root, "Manuscript/Chapter 1/Scene 1.html", "");
+  for (const page of structureOf(options.structure).pages) await fsApi.writeText(root, page, "");
+  // Keep the starting pages in the order of the chosen structure (folders would otherwise sort before pages).
+  const top = [...new Set(structureOf(options.structure).pages.map((p) => p.split("/")[1]))];
+  await writeOrder(root, "Manuscript", top);
   return root;
 }
 

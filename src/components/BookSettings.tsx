@@ -5,7 +5,7 @@ import { formatReplacements, parseReplacements, type QuoteStyle } from "../lib/a
 import { importCover, removeCover } from "../lib/cover";
 import { EDITOR_FONTS } from "../lib/fonts";
 import { languageOf, LANGUAGES } from "../lib/languages";
-import { coverColor } from "../lib/library";
+import { COVER_COLORS, coverColor } from "../lib/library";
 import { DEFAULT_VIEW, PAPERS, type PaperSize, type ViewSettings } from "../lib/paper";
 import { useStore } from "../lib/store";
 import { DEFAULT_TEXT_STYLE, type BookCoverSettings, type TextStyleSettings, type WritingSettings } from "../lib/types";
@@ -139,7 +139,7 @@ export function BookSettings({ tab: initialTab }: { tab: "details" | "writing" |
           <div className="field">
             <span>Cover</span>
             <div className="cover-editor">
-              <BookCover title={meta.title} author={meta.author} art={coverArt} text={meta.cover?.text} color={coverColor(meta.title)} />
+              <BookCover title={meta.title} author={meta.author} art={coverArt} text={meta.cover?.text} color={meta.coverColor ?? coverColor(meta.title)} />
               <div className="cover-controls">
                 <p className="muted small">Shown on your bookshelf, and the face of the book if you share it. Any picture works; it is cropped to the shape of a book cover.</p>
                 <div className="welcome-row">
@@ -162,6 +162,13 @@ export function BookSettings({ tab: initialTab }: { tab: "details" | "writing" |
                       <option value="none">Not shown (my picture already has them)</option>
                     </select>
                   </label>
+                )}
+                {!meta.cover && (
+                  <div className="nb-colors" role="radiogroup" aria-label="Cover colour">
+                    {COVER_COLORS.map((c) => (
+                      <button type="button" key={c} role="radio" aria-checked={(meta.coverColor ?? coverColor(meta.title)) === c} className={(meta.coverColor ?? coverColor(meta.title)) === c ? "on" : ""} style={{ background: c }} onClick={() => updateMeta({ coverColor: c })} title="Cover colour" aria-label={`Cover colour ${c}`} />
+                    ))}
+                  </div>
                 )}
                 {coverError && <p className="error">{coverError}</p>}
               </div>
@@ -187,6 +194,13 @@ export function BookSettings({ tab: initialTab }: { tab: "details" | "writing" |
 
       {tab === "writing" && (
         <div className="form-grid">
+          <label className="field">
+            <span>When you open a scene</span>
+            <select value={writing.resume} onChange={(e) => setWriting({ resume: e.target.value as WritingSettings["resume"] })}>
+              <option value="last">Go back to where I left off</option>
+              <option value="top">Always start at the top</option>
+            </select>
+          </label>
           <label className="field">
             <span>Character names in the text</span>
             <select value={writing.names} onChange={(e) => setWriting({ names: e.target.value as WritingSettings["names"] })}>

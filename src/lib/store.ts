@@ -4,6 +4,7 @@ import { buildMatcher, countWords, type MentionMatcher } from "./mentions";
 import * as project from "./project";
 import { applyTheme, getStoredAccent, getStoredTheme } from "./theme";
 import { buildResolver } from "./links";
+import type { NewBookOptions } from "./newBook";
 import { htmlToText } from "./text";
 import {
   cardOf,
@@ -131,7 +132,7 @@ interface State {
   sidebarOpen: boolean;
   sidebarWidth: number;
 
-  createBook: (parent: string, title: string, author: string, language?: string) => Promise<void>;
+  createBook: (parent: string, title: string, author: string, language?: string, options?: NewBookOptions) => Promise<void>;
   openBook: (root: string) => Promise<void>;
   closeBook: () => Promise<void>;
   updateMeta: (patch: Partial<ProjectMeta>) => void;
@@ -369,8 +370,8 @@ export const useStore = create<State>((set, get) => {
 
     addToDictionary: (word) => get().setDictionary([...get().dictionary, word]),
 
-    createBook: async (parent, title, author, language) => {
-      await load(await project.createProject(parent, title, author, language));
+    createBook: async (parent, title, author, language, options) => {
+      await load(await project.createProject(parent, title, author, language, options));
     },
     openBook: load,
     closeBook: async () => {

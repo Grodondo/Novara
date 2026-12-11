@@ -48,7 +48,10 @@ export async function epubToHtml(bytes: ArrayBuffer): Promise<string> {
     const path = new URL(item.href, `http://epub/${base}`).pathname.slice(1);
     const text = await read(decodeURIComponent(path));
     if (!text) continue;
-    chapters.push(parse(text, "text/html").body?.innerHTML ?? "");
+    const body = parse(text, "text/html").body;
+    // The cover, title page, copyright and dedication that Novara itself writes are not part of the story.
+    body?.querySelectorAll("section.cover, section.title-page, section.copyright, section.dedication, nav").forEach((n) => n.remove());
+    if (body?.textContent?.trim()) chapters.push(body.innerHTML);
   }
   if (!chapters.length) throw new Error("This EPUB has no text to import.");
   return cleanHtml(chapters.join("\n"));

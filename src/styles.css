@@ -5713,3 +5713,128 @@ select {
 .focus-exit:focus-visible {
   opacity: 1;
 }
+
+/* ---------- New book window ---------- */
+.nb {
+  display: grid;
+  grid-template-columns: 1fr 230px;
+  gap: 32px;
+  padding: 22px 28px 26px;
+}
+.nb-main {
+  display: grid;
+  gap: 26px;
+  min-width: 0;
+}
+.nb-main h3 {
+  margin: 0 0 12px;
+  font: 600 14px var(--ui);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.nb-main section {
+  display: grid;
+  gap: 12px;
+}
+.nb-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.nb-structures {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.nb-structures button {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--raise);
+}
+.nb-structures button small {
+  color: var(--muted);
+}
+.nb-structures button.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.nb-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.nb-side {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 14px;
+  position: sticky;
+  top: 0;
+}
+.nb-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+.nb-colors button {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+}
+.nb-colors button.on {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 2px var(--raise) inset;
+}
+.nb-outline {
+  align-self: stretch;
+  margin: 0;
+  padding: 10px 14px;
+  list-style: none;
+  border-radius: 8px;
+  background: var(--hover);
+  font-size: 12.5px;
+  color: var(--ink-2);
+  display: grid;
+  gap: 3px;
+}
+.nb-where {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: auto;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.nb-where span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 320px;
+}
+.welcome-start {
+  margin-top: 22px;
+  padding: 10px 20px;
+  font-size: 15px;
+}
+@media (max-width: 760px) {
+  .nb {
+    grid-template-columns: 1fr;
+  }
+  .nb-side {
+    order: -1;
+    position: static;
+  }
+  .nb-row,
+  .nb-structures {
+    grid-template-columns: 1fr;
+  }
+}

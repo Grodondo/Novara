@@ -146,17 +146,25 @@ export function tocHtml(book: Book, toc: TocEntry[], href: (id: string) => strin
   if (!toc.length) return "";
   const label = CONTENTS_LABEL[book.meta.language.lang] ?? "Contents";
   let html = `<nav class="toc" epub:type="toc" id="toc"><h2>${escapeXml(label)}</h2><ol>`;
-  let open = false;
+  // A chapter's sub-entries go in a list inside the chapter's own item; a list only ever holds items.
+  let item = false;
+  let sub = false;
   for (const entry of toc) {
-    if (entry.level === 1 || !open) {
-      if (open) html += "</ol></li>";
-      html += `<li><a href="${href(entry.id)}">${escapeXml(entry.text)}</a>`;
-      open = true;
+    const link = `<a href="${href(entry.id)}">${escapeXml(entry.text)}</a>`;
+    if (entry.level === 1 || !item) {
+      if (sub) html += "</ol>";
+      if (item) html += "</li>";
+      html += `<li>${link}`;
+      item = true;
+      sub = false;
     } else {
-      html += `<ol><li><a href="${href(entry.id)}">${escapeXml(entry.text)}</a></li></ol>`;
+      if (!sub) html += "<ol>";
+      html += `<li>${link}</li>`;
+      sub = true;
     }
   }
-  if (open) html += "</li>";
+  if (sub) html += "</ol>";
+  if (item) html += "</li>";
   return html + "</ol></nav>";
 }
 
