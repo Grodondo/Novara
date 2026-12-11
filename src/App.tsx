@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { useNarrow } from "./lib/useNarrow";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { LinksPanel } from "./components/LinksPanel";
 import { CanvasView } from "./components/CanvasView";
@@ -41,10 +42,22 @@ function Workspace() {
   const linksPanel = useStore((s) => s.linksPanel);
   const revision = useStore((s) => s.revision);
   const hub = view.kind === "folder" && HUBS.includes(view.path);
+  const narrow = useNarrow();
+  const toggleSidebar = useStore((s) => s.toggleSidebar);
+  const first = useRef(true);
+
+  // On a small screen the sidebar is a drawer: closed to begin with, and closed again once something is chosen.
+  useEffect(() => {
+    if (!narrow) return;
+    if (first.current) useStore.setState({ linksPanel: false });
+    useStore.setState({ sidebarOpen: false });
+    first.current = false;
+  }, [narrow, view]);
 
   return (
     <>
-      <div className="body">
+      <div className={`body${narrow ? " narrow" : ""}`}>
+        {narrow && sidebarOpen && <div className="drawer-backdrop" onClick={toggleSidebar} />}
         {sidebarOpen && <Sidebar />}
         <main className="main">
           {view.kind === "document" && <DocumentEditor key={`${view.path}:${revision}`} path={view.path} />}

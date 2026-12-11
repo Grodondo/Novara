@@ -43,6 +43,7 @@ function extensionItems(openDialog: (d: { kind: "extensions" }) => void): MenuEn
 
 function buildMenus(): { label: string; items: MenuEntry[] }[] {
   const s = useStore.getState();
+  const onNotePage = s.view.kind === "document" && ["Notes", "Places", "Research"].includes(s.view.path.split("/")[0]);
   const editor = getActiveEditor();
   const has = Boolean(editor) && s.view.kind === "document";
   const chain = () => editor!.chain().focus();
@@ -94,6 +95,11 @@ function buildMenus(): { label: string; items: MenuEntry[] }[] {
     {
       label: "View",
       items: [
+        {
+          label: "Formatting toolbar",
+          checked: onNotePage ? s.formattingBar.note : s.formattingBar.doc,
+          onSelect: () => s.toggleFormattingBar(onNotePage ? "note" : "doc"),
+        },
         {
           label: "Theme",
           children: [
@@ -236,6 +242,7 @@ export function MenuBar() {
   useStore((s) => s.zoom);
   useStore((s) => s.sidebarOpen);
   useStore((s) => s.linksPanel);
+  useStore((s) => s.formattingBar);
   useStore((s) => s.view);
   useStore((s) => s.tree);
   useStore((s) => s.meta);

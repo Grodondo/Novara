@@ -5292,3 +5292,164 @@ select {
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
   font-size: 13px;
 }
+
+.tb-chip {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.tb-btn.off {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+/* ---------- Tablets and phones ---------- */
+.drawer-backdrop {
+  display: none;
+}
+@media (max-width: 860px) {
+  .body.narrow {
+    position: relative;
+  }
+  .body.narrow .drawer-backdrop {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 39;
+    background: rgba(0, 0, 0, 0.35);
+  }
+  .body.narrow .sidebar {
+    position: absolute;
+    z-index: 40;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: min(86vw, 330px) !important;
+    box-shadow: 8px 0 28px rgba(0, 0, 0, 0.28);
+  }
+  .body.narrow .sidebar .sidebar-resize,
+  .body.narrow .sidebar .resizer {
+    display: none;
+  }
+  .body.narrow .main {
+    border-top-left-radius: 0;
+    border-left: none;
+  }
+  .body.narrow .links-panel {
+    position: absolute;
+    z-index: 38;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(90vw, 340px);
+    box-shadow: -8px 0 28px rgba(0, 0, 0, 0.25);
+  }
+  .canvas {
+    padding: 10px 8px 40vh;
+  }
+  .page:not(.paged) {
+    padding: 28px 22px 48px;
+    min-height: 0;
+  }
+  .toolbar {
+    margin: 6px 8px 0;
+  }
+  .folder-page,
+  .folder-page.wide,
+  .folder-page.hub {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .titlebar {
+    padding-left: 6px;
+  }
+  .titleblock,
+  .menubar {
+    max-width: 100%;
+  }
+  .hub-bar {
+    flex-wrap: wrap;
+  }
+  .modal,
+  .modal.wide {
+    width: calc(100vw - 16px) !important;
+    max-width: none;
+    max-height: calc(100vh - 16px);
+  }
+  .ex-card {
+    grid-template-columns: 1fr;
+  }
+  .history {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Fingers need bigger targets than a mouse pointer. */
+@media (pointer: coarse) {
+  .tb-btn,
+  .crumbs-back,
+  .icon-btn {
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .tb-select {
+    min-height: 40px;
+  }
+  .row,
+  .context-menu button,
+  .dropdown button {
+    min-height: 42px;
+  }
+  .menubar-item > button {
+    min-height: 40px;
+  }
+}
+
+@media (max-width: 600px) {
+  .titlebar-spacer {
+    display: none;
+  }
+  .titleblock {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .title-line {
+    min-width: 0;
+    overflow: hidden;
+  }
+  .menubar {
+    flex-wrap: wrap;
+  }
+  .save-pill {
+    font-size: 0;
+    gap: 0;
+  }
+  .book-title {
+    max-width: 38vw;
+  }
+  .window-controls .wc {
+    width: 34px;
+  }
+  .titlebar-export {
+    flex: none;
+  }
+  .statusbar .check,
+  .statusbar .save-state {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .address {
+    justify-content: flex-end;
+  }
+  .crumb,
+  .crumb-wrap {
+    flex: none;
+  }
+}

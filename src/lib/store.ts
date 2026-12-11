@@ -35,12 +35,14 @@ import { generateLand, type LandPreset } from "./mapGenerate";
 import { drawingToImage } from "./mapRender";
 import { AUTO_EVERY_MS, listSnapshots, takeSnapshot } from "./history";
 import { fileToHtml, splitByHeading } from "./importBook";
-import { OVERVIEW_PATH, type Character, type NodeKind, type ProjectMeta, type ThemeMode, type TreeNode, type View } from "./types";
+import { OVERVIEW_PATH, type Character, type NodeKind, type ProjectMeta, type ThemeMode, type TitleStyle, type TreeNode, type View } from "./types";
 
 const CLICK_KEY = "click-names-opens-character";
 const SIDEBAR_KEY = "sidebar-width";
 const SIDEBAR_OPEN_KEY = "sidebar-open";
 const LINKS_PANEL_KEY = "links-panel";
+const DOC_BAR_KEY = "doc-formatting-bar";
+const NOTE_BAR_KEY = "note-formatting-bar";
 const ZOOM_KEY = "editor-zoom";
 const SAVE_DELAY_MS = 800;
 
@@ -153,6 +155,13 @@ interface State {
   followLink: (target: string, anchor?: { x: number; y: number }, openCard?: boolean) => Promise<void>;
   setHubFilter: (filter: HubFilter | null) => void;
   toggleLinksPanel: () => void;
+  /** The formatting toolbar can be hidden, separately for manuscript pages and for notes. */
+  formattingBar: { doc: boolean; note: boolean };
+  toggleFormattingBar: (kind: "doc" | "note") => void;
+  /** The page whose title is being edited: the toolbar then styles that title instead of the text. */
+  titleEdit: string | null;
+  setTitleEdit: (path: string | null) => void;
+  setTitleStyle: (path: string, patch: Partial<TitleStyle> | null) => void;
   discardFile: (path: string) => Promise<void>;
   setPortrait: (cardId: string, fileName: string, keepPrevious: boolean) => Promise<void>;
   setBoard: (path: string, json: string) => void;
@@ -274,7 +283,9 @@ export const useStore = create<State>((set, get) => {
   };
 
   /** Updates every cached reference after `from` was renamed/moved to `to`. */
-  const remap = (from: string, to: string) =>
+  const remap = (from: string, to: string) => {
+    const styles = get().meta?.titleStyles;
+    if (styles && Object.keys(rebaseKeys(styles, from, to)).some((k) => !(k in styles))) get().updateMeta({ titleStyles: rebaseKeys(styles, from, to) });
     set((s) => ({
       docs: rebaseKeys(s.docs, from, to),
       words: rebaseKeys(s.words, from, to),
@@ -284,6 +295,7 @@ export const useStore = create<State>((set, get) => {
       history: s.history.map((v) => (v.kind === "none" ? v : { ...v, path: rebase(v.path, from, to) })),
       radial: s.radial ? { ...s.radial, characterId: rebase(s.radial.characterId, from, to) } : s.radial,
     }));
+  };
 
   const remapCharacters = (from: string, to: string) => {
     const characters = get().characters.map((c) => ({ ...c, id: rebase(c.id, from, to) }));
@@ -305,6 +317,8 @@ export const useStore = create<State>((set, get) => {
     radial: null,
     hubFilter: null,
     linksPanel: localStorage.getItem(LINKS_PANEL_KEY) === "true",
+    formattingBar: { doc: localStorage.getItem(DOC_BAR_KEY) !== "false", note: localStorage.getItem(NOTE_BAR_KEY) === "true" },
+    titleEdit: null,
     view: { kind: "none" },
     history: [],
     expanded: {},
@@ -556,6 +570,25 @@ export const useStore = create<State>((set, get) => {
     },
 
     setHubFilter: (hubFilter) => set({ hubFilter }),
+
+    toggleFormattingBar: (kind) => {
+      const formattingBar = { ...get().formattingBar, [kind]: !get().formattingBar[kind] };
+      localStorage.setItem(kind === "doc" ? DOC_BAR_KEY : NOTE_BAR_KEY, String(formattingBar[kind]));
+      set({ formattingBar });
+    },
+
+    setTitleEdit: (titleEdit) => set({ titleEdit }),
+
+    setTitleStyle: (path, patch) => {
+      const meta = get().meta;
+      if (!meta) return;
+      const styles = { ...meta.titleStyles };
+      const next: Record<string, unknown> = { ...styles[path], ...patch };
+      for (const key of Object.keys(next)) if (next[key] === undefined) delete next[key];
+      if (!patch || Object.keys(next).length === 0) delete styles[path];
+      else styles[path] = next as TitleStyle;
+      get().updateMeta({ titleStyles: styles });
+    },
 
     toggleLinksPanel: () => {
       const linksPanel = !get().linksPanel;

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties, type MouseEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { PanelRight, Type } from "lucide-react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { StarterKit } from "@tiptap/starter-kit";
@@ -49,6 +49,8 @@ interface Preview {
 
 function DocumentTitle({ path }: { path: string }) {
   const title = useStore((s) => findNode(s.tree, path)?.title ?? "");
+  const style = useStore((s) => s.meta?.titleStyles?.[path]);
+  const setTitleEdit = useStore((s) => s.setTitleEdit);
   const rename = useStore((s) => s.rename);
   const [draft, setDraft] = useState(title);
 
@@ -62,6 +64,16 @@ function DocumentTitle({ path }: { path: string }) {
   return (
     <input
       className="doc-title"
+      style={{
+        fontFamily: style?.font ? editorFont(style.font).css : undefined,
+        fontSize: style?.size ? `${style.size}pt` : undefined,
+        fontWeight: style?.bold === undefined ? undefined : style.bold ? 700 : 400,
+        fontStyle: style?.italic ? "italic" : undefined,
+        textDecoration: style?.underline ? "underline" : undefined,
+        color: style?.color,
+        textAlign: style?.align,
+      }}
+      onFocus={() => setTitleEdit(path)}
       value={draft}
       spellCheck={false}
       aria-label="Document title"
@@ -99,11 +111,10 @@ export function DocumentEditor({ path }: { path: string }) {
   const [preview, setPreview] = useState<Preview | null>(null);
   // Notes, places and research read like Obsidian pages: no paper sheet, no page breaks, no toolbar unless asked for.
   const isNote = NOTE_SECTIONS.includes(path.split("/")[0]);
-  const [formatting, setFormatting] = useState(() => localStorage.getItem("note-formatting-bar") === "true");
-  const toggleFormatting = () => {
-    localStorage.setItem("note-formatting-bar", String(!formatting));
-    setFormatting(!formatting);
-  };
+  const formatting = useStore((s) => (isNote ? s.formattingBar.note : s.formattingBar.doc));
+  const toggleFormattingBar = useStore((s) => s.toggleFormattingBar);
+  const toggleFormatting = () => toggleFormattingBar(isNote ? "note" : "doc");
+  useEffect(() => () => useStore.getState().setTitleEdit(null), [path]);
   const resolver = useMemo(() => buildResolver(tree, characters), [tree, characters]);
 
   const writing = writingSettings(meta);
@@ -208,13 +219,28 @@ export function DocumentEditor({ path }: { path: string }) {
     (editor.storage as unknown as { autocorrect: AutocorrectStorage }).autocorrect.options = correction;
   }, [editor, correction]);
 
+  // A sheet wider than the window shrinks to fit it, so a tablet shows the whole width of the page.
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const [available, setAvailable] = useState(0);
+  useEffect(() => {
+    const el = canvasRef.current;
+    if (!el) return;
+    const measure = () => setAvailable(el.clientWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  // On a phone the page reflows to the screen instead of showing a tiny sheet.
+  const sheets = view.pages && (available === 0 || available >= 640);
+
   useEffect(() => {
     if (!editor) return;
     const storage = (editor.storage as unknown as { pageLayout: PageStorage }).pageLayout;
-    storage.enabled = view.pages && !isNote;
+    storage.enabled = sheets && !isNote;
     storage.geometry = { sheet: PAPERS[view.paper].height, gap: PAGE_GAP, margin: PAGE_MARGIN };
     editor.view.dispatch(editor.state.tr.setMeta("relayout", true).setMeta("addToHistory", false));
-  }, [editor, view.pages, view.paper, isNote]);
+  }, [editor, sheets, view.paper, isNote]);
 
   const spellItems = (info: MisspelledWord): MenuItem[] => {
     const suggestions = speller?.suggest(info.word) ?? [];
@@ -275,6 +301,8 @@ export function DocumentEditor({ path }: { path: string }) {
     if (preview?.title !== next.title || preview.x !== next.x) setPreview(next);
   };
 
+  const fit = (sheet: number) => (available > 0 ? Math.min(zoom / 100, (available - 24) / sheet) : zoom / 100);
+
   const pageVars: Record<string, string | number> = isNote
       ? {
           "--doc-font": "var(--ui)",
@@ -294,16 +322,16 @@ export function DocumentEditor({ path }: { path: string }) {
           "--sheet-h": `${PAPERS[view.paper].height}px`,
           "--gap": `${PAGE_GAP}px`,
           "--margin": `${PAGE_MARGIN}px`,
-          zoom: zoom / 100,
+          zoom: sheets ? fit(PAPERS[view.paper].width) : available > 0 && available < 640 ? 1 : zoom / 100,
         };
   const pageStyle = pageVars as CSSProperties;
-  const showToolbar = !isNote || formatting;
+  const showToolbar = formatting;
 
   return (
     <div className={`doc-view${isNote ? " note-view" : ""}`} data-names={writing.names}>
       {editor && showToolbar && <Toolbar editor={editor} />}
-      <div className="canvas" onClick={onClick} onMouseOver={onHover} onMouseLeave={() => setPreview(null)}>
-        <article className={isNote ? "page note" : `page${view.pages ? " paged" : ""}`} style={pageStyle}>
+      <div className="canvas" ref={canvasRef} onClick={onClick} onMouseOver={onHover} onMouseLeave={() => setPreview(null)}>
+        <article className={isNote ? "page note" : `page${sheets ? " paged" : ""}`} style={pageStyle}>
           {isNote ? (
             <div className="note-bar">
               <Crumbs reopen={!showToolbar} />
@@ -317,10 +345,10 @@ export function DocumentEditor({ path }: { path: string }) {
               </span>
             </div>
           ) : (
-            <Crumbs reopen={false} />
+            <Crumbs reopen={!showToolbar} />
           )}
           <DocumentTitle path={path} />
-          <EditorContent editor={editor} />
+          <EditorContent editor={editor} onFocusCapture={() => useStore.getState().setTitleEdit(null)} />
         </article>
       </div>
       {preview && (

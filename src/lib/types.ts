@@ -61,6 +61,18 @@ export interface BookCoverSettings {
   text: "bottom" | "top" | "center" | "none";
 }
 
+/** How one page's title looks above its text. Anything left out keeps the default look. */
+export interface TitleStyle {
+  font?: string;
+  /** Points. */
+  size?: number;
+  bold?: boolean;
+  italic?: boolean;
+  underline?: boolean;
+  color?: string;
+  align?: "left" | "center" | "right";
+}
+
 export interface ProjectMeta {
   version: 1;
   title: string;
@@ -74,6 +86,8 @@ export interface ProjectMeta {
   /** Snapshots are only taken when asked for, unless the writer turns this on. */
   history?: { auto?: boolean };
   textStyle?: Partial<TextStyleSettings>;
+  /** Per-page title looks, by page path. */
+  titleStyles?: Record<string, TitleStyle>;
   view?: Partial<ViewSettings>;
   writing?: Partial<WritingSettings>;
   export?: Partial<ExportSettings>;

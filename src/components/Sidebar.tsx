@@ -86,7 +86,7 @@ const Row = memo(function Row({
         className={`row kind-${node.kind}${locked ? " root" : ""}${active ? " active" : ""}${dropHere ? ` drop-${dropHere}` : ""}${dnd.dragPath === node.path ? " dragging" : ""}`}
         style={{ paddingLeft: 10 + depth * 16 }}
         data-path={node.path}
-        onPointerDown={(e) => !renaming && !locked && e.button === 0 && dnd.begin(e, node)}
+        onPointerDown={(e) => !renaming && !locked && e.button === 0 && e.pointerType !== "touch" && dnd.begin(e, node)}
         onClick={() => open(node.path)}
         onContextMenu={(e) => {
           e.preventDefault();
