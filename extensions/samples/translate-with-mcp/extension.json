@@ -1,0 +1,13 @@
+{
+  "id": "translate-with-mcp",
+  "name": "Translate with MCP",
+  "version": "1.0.0",
+  "author": "Novara",
+  "description": "Sends the selected text to an MCP server called “translator” that offers a translate tool, and shows the result so you can replace the selection.",
+  "permissions": ["editor.read", "mcp"],
+  "mcp": ["translator"],
+  "commands": [
+    { "id": "to-english", "title": "Translate selection to English" },
+    { "id": "to-spanish", "title": "Translate selection to Spanish" }
+  ]
+}

@@ -8,6 +8,8 @@ import { NewMapDialog } from "./components/NewMapDialog";
 import { FindDialog } from "./components/FindDialog";
 import { RenameDialog } from "./components/RenameDialog";
 import { HistoryDialog } from "./components/HistoryDialog";
+import { ExtensionLayer, ExtensionsDialog } from "./components/ExtensionsDialog";
+import { useExtensions } from "./extensions/runtime";
 import { ImportDialog } from "./components/ImportDialog";
 import { NotesHub } from "./components/NotesHub";
 import { QuickSwitcher } from "./components/QuickSwitcher";
@@ -76,6 +78,11 @@ export default function App() {
     document.documentElement.lang = language ? htmlLang(languageOf(language)) : navigator.language || "en";
   }, [language]);
 
+  // Find the installed extensions once at start-up.
+  useEffect(() => {
+    useExtensions.getState().refresh().catch(() => undefined);
+  }, []);
+
   // Make sure pending edits reach the disk before the window closes (e.g. Alt+F4).
   useEffect(() => {
     let unlisten: (() => void) | undefined;
@@ -108,6 +115,8 @@ export default function App() {
       {dialog?.kind === "rename" && <RenameDialog path={dialog.path} />}
       {dialog?.kind === "history" && <HistoryDialog />}
       {dialog?.kind === "import" && <ImportDialog />}
+      {dialog?.kind === "extensions" && <ExtensionsDialog />}
+      <ExtensionLayer />
     </div>
   );
 }

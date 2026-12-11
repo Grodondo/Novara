@@ -81,6 +81,7 @@ export type Dialog =
   | { kind: "rename"; path: string }
   | { kind: "history" }
   | { kind: "import" }
+  | { kind: "extensions" }
   | null;
 
 /** The open radial reveal: which character, and where on screen the clicked name is. */

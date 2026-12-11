@@ -1,0 +1,9 @@
+{
+  "id": "word-frequency",
+  "name": "Word frequency",
+  "version": "1.0.0",
+  "author": "Novara",
+  "description": "Lists the words you lean on most in the open document, to spot repetition.",
+  "permissions": ["editor.read"],
+  "commands": [{ "id": "count", "title": "Most used words" }]
+}
