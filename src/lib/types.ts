@@ -1,6 +1,7 @@
 import type { QuoteStyle } from "./autocorrect";
 import type { ExportSettings } from "../export/options";
 import type { ViewSettings } from "./paper";
+import type { Goals } from "./statsCore";
 
 /** How a character's name looks in the text. */
 export type NameStyle = "background" | "color" | "soft" | "underline" | "underline-plain" | "none";
@@ -86,6 +87,8 @@ export interface ProjectMeta {
   /** Snapshots are only taken when asked for, unless the writer turns this on. */
   history?: { auto?: boolean };
   textStyle?: Partial<TextStyleSettings>;
+  /** Optional word goals. */
+  goals?: Goals;
   /** Per-page title looks, by page path. */
   titleStyles?: Record<string, TitleStyle>;
   view?: Partial<ViewSettings>;

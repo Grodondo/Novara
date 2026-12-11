@@ -1,7 +1,7 @@
-/** Turns a Word, Markdown, text or HTML file into pages for the book. */
+/** Turns a Word, EPUB, Markdown, text or HTML file into pages for the book. */
 import { marked } from "marked";
 
-export const IMPORT_EXTENSIONS = ["docx", "md", "markdown", "txt", "html", "htm"];
+export const IMPORT_EXTENSIONS = ["docx", "epub", "md", "markdown", "txt", "html", "htm"];
 
 const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -20,6 +20,40 @@ export function cleanHtml(html: string): string {
   return doc.body.innerHTML.trim();
 }
 
+/** The reading text of an EPUB: its chapters in reading order (the contents page and pictures are left out). */
+export async function epubToHtml(bytes: ArrayBuffer): Promise<string> {
+  const JSZip = (await import("jszip")).default;
+  const zip = await JSZip.loadAsync(bytes);
+  const parse = (text: string, type: DOMParserSupportedType) => new DOMParser().parseFromString(text, type);
+  const read = async (path: string) => (await zip.file(path)?.async("string")) ?? null;
+
+  const container = await read("META-INF/container.xml");
+  const opfPath = container ? parse(container, "application/xml").querySelector("rootfile")?.getAttribute("full-path") : null;
+  const opfText = opfPath ? await read(opfPath) : null;
+  if (!opfPath || !opfText) throw new Error("This EPUB has no readable contents.");
+  const opf = parse(opfText, "application/xml");
+  const base = opfPath.includes("/") ? opfPath.slice(0, opfPath.lastIndexOf("/") + 1) : "";
+
+  const items = new Map<string, { href: string; props: string }>();
+  opf.querySelectorAll("manifest > item").forEach((item) => {
+    const id = item.getAttribute("id");
+    const href = item.getAttribute("href");
+    if (id && href) items.set(id, { href, props: item.getAttribute("properties") ?? "" });
+  });
+
+  const chapters: string[] = [];
+  for (const ref of Array.from(opf.querySelectorAll("spine > itemref"))) {
+    const item = items.get(ref.getAttribute("idref") ?? "");
+    if (!item || item.props.includes("nav") || ref.getAttribute("linear") === "no") continue;
+    const path = new URL(item.href, `http://epub/${base}`).pathname.slice(1);
+    const text = await read(decodeURIComponent(path));
+    if (!text) continue;
+    chapters.push(parse(text, "text/html").body?.innerHTML ?? "");
+  }
+  if (!chapters.length) throw new Error("This EPUB has no text to import.");
+  return cleanHtml(chapters.join("\n"));
+}
+
 /** The text of a file as HTML. */
 export async function fileToHtml(name: string, bytes: ArrayBuffer): Promise<string> {
   const ext = name.split(".").pop()?.toLowerCase() ?? "";
@@ -29,6 +63,7 @@ export async function fileToHtml(name: string, bytes: ArrayBuffer): Promise<stri
     const result = await mammoth.convertToHtml({ arrayBuffer: bytes });
     return cleanHtml(result.value);
   }
+  if (ext === "epub") return epubToHtml(bytes);
   if (ext === "md" || ext === "markdown") return cleanHtml(marked.parse(text(), { async: false }));
   if (ext === "html" || ext === "htm") {
     const doc = new DOMParser().parseFromString(text(), "text/html");

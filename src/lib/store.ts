@@ -84,6 +84,7 @@ export type Dialog =
   | { kind: "history" }
   | { kind: "import" }
   | { kind: "extensions" }
+  | { kind: "goals" }
   | null;
 
 /** The open radial reveal: which character, and where on screen the clicked name is. */

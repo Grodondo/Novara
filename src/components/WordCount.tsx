@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { countWords } from "../lib/mentions";
 import { useStore } from "../lib/store";
 import { htmlToText, readingMinutes } from "../lib/text";
+import { dayKey, useStats, writtenOn } from "../lib/stats";
 import { totalsByPath } from "../lib/tree";
 import { Modal } from "./Modal";
 
@@ -10,6 +11,7 @@ export function WordCount() {
   const docs = useStore((s) => s.docs);
   const words = useStore((s) => s.words);
   const view = useStore((s) => s.view);
+  const today = useStats((s) => writtenOn(s.stats, dayKey()));
   const { openDialog } = useStore.getState();
 
   const manuscript = useMemo(() => totalsByPath(tree, words).get("Manuscript") ?? 0, [tree, words]);
@@ -25,6 +27,13 @@ export function WordCount() {
         <dt>Manuscript</dt>
         <dd>
           {manuscript.toLocaleString()} words <span className="muted">· about {readingMinutes(manuscript)} min to read</span>
+        </dd>
+        <dt>Today</dt>
+        <dd>
+          {today.toLocaleString()} words written{" "}
+          <button className="link-btn" onClick={() => openDialog({ kind: "goals" })}>
+            Set goals…
+          </button>
         </dd>
         {current && (
           <>

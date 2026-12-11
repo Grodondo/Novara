@@ -4,7 +4,7 @@ import { pickImportFile } from "../lib/api";
 import { useStore } from "../lib/store";
 import { Modal } from "./Modal";
 
-/** Bringing in a manuscript written elsewhere: Word, Markdown, plain text or HTML. */
+/** Bringing in a manuscript written elsewhere: Word, EPUB, Markdown, plain text or HTML. */
 export function ImportDialog() {
   const { openDialog, importFile } = useStore.getState();
   const [split, setSplit] = useState(true);
@@ -30,7 +30,7 @@ export function ImportDialog() {
     <Modal title="Import a manuscript" onClose={() => openDialog(null)}>
       <div className="form-grid">
         <p className="muted small">
-          Word (.docx), Markdown, plain text and HTML files can be imported. Headings, bold, italics, lists and quotes come across; pictures inside a Word file do not (add them again with Insert → Image). The file itself is not changed.
+          Word (.docx), EPUB, Markdown, plain text and HTML files can be imported. Headings, bold, italics, lists and quotes come across; pictures inside a Word file or EPUB do not (add them again with Insert → Image). The file itself is not changed.
         </p>
         <label className="toggle">
           <input type="checkbox" checked={split} onChange={(e) => setSplit(e.target.checked)} />

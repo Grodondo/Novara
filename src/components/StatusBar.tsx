@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useStore } from "../lib/store";
 import { languageOf } from "../lib/languages";
+import { dayKey, useStats, writtenOn } from "../lib/stats";
 import { totalsByPath } from "../lib/tree";
 
 export function StatusBar() {
@@ -14,6 +15,8 @@ export function StatusBar() {
   const { setClickOpens, dismissNotice, openDialog } = useStore.getState();
 
   const manuscriptWords = useMemo(() => totalsByPath(tree, words).get("Manuscript") ?? 0, [tree, words]);
+  const daily = meta?.goals?.daily;
+  const today = useStats((s) => (daily ? writtenOn(s.stats, dayKey()) : 0));
   const current = view.kind === "document" ? (words[view.path] ?? 0) : null;
 
   return (
@@ -22,6 +25,14 @@ export function StatusBar() {
         {current !== null && `${current.toLocaleString()} words here · `}
         {manuscriptWords.toLocaleString()} in manuscript
       </button>
+      {daily ? (
+        <button className={`plain goal-chip${today >= daily ? " met" : ""}`} onClick={() => openDialog({ kind: "goals" })} title="Today's writing goal">
+          <span className="goal-chip-bar">
+            <i style={{ width: `${Math.min(100, (today / daily) * 100)}%` }} />
+          </span>
+          Today {today.toLocaleString()} / {daily.toLocaleString()}
+        </button>
+      ) : null}
       {notice && (
         <button className="notice" onClick={dismissNotice} title="Dismiss">
           {notice}

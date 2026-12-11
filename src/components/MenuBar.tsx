@@ -77,7 +77,7 @@ function buildMenus(): { label: string; items: MenuEntry[] }[] {
           onSelect: () => s.openDialog({ kind: "newmap", folder: "Places" }),
         },
         { label: "Add image to this folder…", disabled: inManuscript(targetFolder()), onSelect: () => void addImage() },
-        { label: "Import a Word or Markdown file…", separatorBefore: true, onSelect: () => s.openDialog({ kind: "import" }) },
+        { label: "Import a Word, EPUB or Markdown file…", separatorBefore: true, onSelect: () => s.openDialog({ kind: "import" }) },
         { label: "Version history…", onSelect: () => s.openDialog({ kind: "history" }) },
         { label: "Export…", onSelect: () => s.openDialog({ kind: "export" }) },
         { label: "Book settings…", onSelect: () => s.openDialog({ kind: "settings", tab: "details" }) },
@@ -188,6 +188,7 @@ function buildMenus(): { label: string; items: MenuEntry[] }[] {
       label: "Tools",
       items: [
         { label: "Word count…", onSelect: () => s.openDialog({ kind: "wordcount" }) },
+        { label: "Writing goals…", onSelect: () => s.openDialog({ kind: "goals" }) },
         { label: "Spelling and autocorrect…", onSelect: () => s.openDialog({ kind: "settings", tab: "writing" }) },
         { label: "Text style of this book…", onSelect: () => s.openDialog({ kind: "settings", tab: "style" }) },
       ],

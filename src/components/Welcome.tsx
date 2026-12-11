@@ -158,7 +158,7 @@ export function Welcome() {
             <h2>Already have one?</h2>
             <div className="welcome-row">
               <button disabled={busy} onClick={() => void importBook()}>
-                <FileUp size={15} /> Import a Word or Markdown file…
+                <FileUp size={15} /> Import a Word, EPUB or Markdown file…
               </button>
               <button disabled={busy} onClick={() => void openFolder()}>
                 <FolderOpen size={15} /> Open a book folder…
@@ -206,7 +206,7 @@ export function Welcome() {
             <button className="primary" disabled={busy} onClick={() => setCreating(!creating)}>
               <Plus size={15} /> New book
             </button>
-            <button disabled={busy} onClick={() => void importBook()} title="Start a book from a Word, Markdown, text or HTML file">
+            <button disabled={busy} onClick={() => void importBook()} title="Start a book from a Word, EPUB, Markdown, text or HTML file">
               <FileUp size={15} /> Import…
             </button>
             <button disabled={busy} onClick={() => void openFolder()}>

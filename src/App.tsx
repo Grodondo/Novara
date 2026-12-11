@@ -11,6 +11,8 @@ import { RenameDialog } from "./components/RenameDialog";
 import { HistoryDialog } from "./components/HistoryDialog";
 import { ExtensionLayer, ExtensionsDialog } from "./components/ExtensionsDialog";
 import { Tour, tourPending, useTour } from "./components/Tour";
+import { GoalsDialog } from "./components/GoalsDialog";
+import { initStats } from "./lib/stats";
 import { useExtensions } from "./extensions/runtime";
 import { ImportDialog } from "./components/ImportDialog";
 import { NotesHub } from "./components/NotesHub";
@@ -97,6 +99,9 @@ export default function App() {
     document.documentElement.lang = language ? htmlLang(languageOf(language)) : navigator.language || "en";
   }, [language]);
 
+  // Keep today's word count for the writing goals.
+  useEffect(() => initStats(), []);
+
   // Find the installed extensions once at start-up.
   useEffect(() => {
     useExtensions.getState().refresh().catch(() => undefined);
@@ -135,6 +140,7 @@ export default function App() {
       {dialog?.kind === "history" && <HistoryDialog />}
       {dialog?.kind === "import" && <ImportDialog />}
       {dialog?.kind === "extensions" && <ExtensionsDialog />}
+      {dialog?.kind === "goals" && <GoalsDialog />}
       <ExtensionLayer />
       <Tour />
     </div>
