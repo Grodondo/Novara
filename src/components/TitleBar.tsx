@@ -5,6 +5,8 @@ import logoUrl from "../../branding/logo.png";
 import { useStore } from "../lib/store";
 import { MenuBar } from "./MenuBar";
 import { t } from "../i18n";
+import { openExternal, REPO_URL } from "../lib/external";
+import { GitHubIcon } from "./GitHubIcon";
 
 const isMac = navigator.userAgent.includes("Mac");
 
@@ -93,6 +95,9 @@ export function TitleBar() {
               <MenuBar />
             </div>
             <div className="titlebar-spacer" data-tauri-drag-region />
+            <button className="icon-btn titlebar-github" onClick={() => void openExternal(REPO_URL)} title={t("Novara on GitHub")} aria-label={t("Novara on GitHub")}>
+              <GitHubIcon />
+            </button>
             <button className="titlebar-export" onClick={() => openDialog({ kind: "export" })}>
               {t("Export")}</button>
           </>
@@ -102,6 +107,9 @@ export function TitleBar() {
             <span className="wordmark" data-tauri-drag-region>
               Novara</span>
             <div className="titlebar-spacer" data-tauri-drag-region />
+            <button className="icon-btn titlebar-github" onClick={() => void openExternal(REPO_URL)} title={t("Novara on GitHub")} aria-label={t("Novara on GitHub")}>
+              <GitHubIcon />
+            </button>
           </>
         )}
         {!isMac && (
