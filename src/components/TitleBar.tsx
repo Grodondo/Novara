@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import logoUrl from "../../branding/logo.png";
 import { useStore } from "../lib/store";
 import { MenuBar } from "./MenuBar";
+import { t } from "../i18n";
 
 const isMac = navigator.userAgent.includes("Mac");
 
@@ -28,7 +29,7 @@ function BookTitle() {
     <input
       className="book-title"
       value={draft}
-      aria-label="Book title"
+      aria-label={t("Book title")}
       spellCheck={false}
       style={{ width: `${Math.min(34, Math.max(8, draft.length + 1))}ch` }}
       onChange={(e) => setDraft(e.target.value)}
@@ -78,38 +79,36 @@ export function TitleBar() {
       <div className="titlebar" data-tauri-drag-region>
         {meta ? (
           <>
-            <button className="logo-btn" onClick={() => void closeBook()} title="Back to your books" aria-label="Back to your books">
+            <button className="logo-btn" onClick={() => void closeBook()} title={t("Back to your books")} aria-label={t("Back to your books")}>
               <img className="app-logo" src={logoUrl} alt="" draggable={false} />
             </button>
             <div className="titleblock" data-tauri-drag-region>
               <div className="title-line" data-tauri-drag-region>
                 <BookTitle />
-                <span className={`save-pill ${saveState}`} title="Everything is saved in your book's folder on this computer">
+                <span className={`save-pill ${saveState}`} title={t("Everything is saved in your book's folder on this computer")}>
                   <HardDrive size={14} strokeWidth={1.9} />
-                  {saveState === "saved" ? "Saved on this computer" : saveState === "saving" ? "Saving…" : "Save failed"}
+                  {saveState === "saved" ? t("Saved on this computer") : saveState === "saving" ? t("Saving…") : t("Save failed")}
                 </span>
               </div>
               <MenuBar />
             </div>
             <div className="titlebar-spacer" data-tauri-drag-region />
             <button className="titlebar-export" onClick={() => openDialog({ kind: "export" })}>
-              Export
-            </button>
+              {t("Export")}</button>
           </>
         ) : (
           <>
             <img className="app-logo" src={logoUrl} alt="" draggable={false} />
             <span className="wordmark" data-tauri-drag-region>
-              Novara
-            </span>
+              Novara</span>
             <div className="titlebar-spacer" data-tauri-drag-region />
           </>
         )}
         {!isMac && (
           <div className="window-controls">
-            <button aria-label="Minimize" className="wc wc-min" onClick={() => windowAction("minimize")} />
-            <button aria-label="Maximize" className="wc wc-max" onClick={() => windowAction("toggleMaximize")} />
-            <button aria-label="Close" className="wc wc-close" onClick={() => windowAction("close")} />
+            <button aria-label={t("Minimize")} className="wc wc-min" onClick={() => windowAction("minimize")} />
+            <button aria-label={t("Maximize")} className="wc wc-max" onClick={() => windowAction("toggleMaximize")} />
+            <button aria-label={t("Close")} className="wc wc-close" onClick={() => windowAction("close")} />
           </div>
         )}
       </div>

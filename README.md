@@ -44,6 +44,7 @@ The first time you open Novara, a short tour and a ready-made sample book ("The 
 - Spell check and autocorrect for English, Spanish, French, German, Portuguese and Italian, following the language of each book.
 - Autosave, word counts, optional daily and total word goals, comments in the margin, and version snapshots you can restore.
 - Find and replace across the whole book.
+- The app itself speaks English, Spanish, French, German, Portuguese, Italian, Chinese and Japanese. It starts in the language you picked in the installer; change it any time under View → Language.
 
 **Organise**
 - Manuscript, Characters, Places, Notes and Research, laid out like Windows folders with tiles or lists, drag-and-drop and right-click menus.

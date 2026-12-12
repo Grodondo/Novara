@@ -1,8 +1,9 @@
 /** Makes starting landmasses for the map maker: random but repeatable shapes, as outlines that the terrain engine then roughens. */
 import type { LandStroke } from "./mapDraw";
+import { t } from "../i18n";
 
 export type LandPreset = "continent";
-export const LAND_PRESETS: { id: LandPreset; label: string; hint: string }[] = [{ id: "continent", label: "Continent", hint: "One large landmass with bays, lobes and a scatter of islets" }];
+export const LAND_PRESETS: { id: LandPreset; label: string; hint: string }[] = [{ id: "continent", label: t("Continent"), hint: t("One large landmass with bays, lobes and a scatter of islets") }];
 
 /** A small repeatable random sequence. */
 export function seededRandom(seed: number) {

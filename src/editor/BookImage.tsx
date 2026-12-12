@@ -3,6 +3,7 @@ import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from "@tip
 import { AlignCenter, AlignLeft, AlignRight, Trash2 } from "lucide-react";
 import { useRef } from "react";
 import { useImageUrl } from "../components/useImageUrl";
+import { t } from "../i18n";
 
 export type ImageAlign = "left" | "center" | "right";
 
@@ -14,6 +15,8 @@ declare module "@tiptap/core" {
     };
   }
 }
+
+const ALIGN_LABEL: Record<ImageAlign, () => string> = { left: () => t("Align left"), center: () => t("Center"), right: () => t("Align right") };
 
 const SIZES: [string, number][] = [
   ["S", 25],
@@ -57,24 +60,24 @@ function PictureView({ node, selected, updateAttributes, deleteNode, editor }: N
   return (
     <NodeViewWrapper className={`book-image align-${align}${selected ? " selected" : ""}`} data-drag-handle>
       <div className="book-image-frame" style={{ width: `${width}%` }} contentEditable={false}>
-        {url ? <img ref={img} src={url} alt={node.attrs.alt ?? ""} draggable={false} onLoad={relayout} /> : <span className="book-image-missing">Loading picture…</span>}
+        {url ? <img ref={img} src={url} alt={node.attrs.alt ?? ""} draggable={false} onLoad={relayout} /> : <span className="book-image-missing">{t("Loading picture…")}</span>}
         {selected && (
           <>
-            <span className="book-image-handle" onPointerDown={startResize} title="Drag to resize" />
+            <span className="book-image-handle" onPointerDown={startResize} title={t("Drag to resize")} />
             <div className="book-image-bar" onMouseDown={(e) => e.preventDefault()}>
               {SIZES.map(([label, pct]) => (
-                <button key={label} className={width === pct ? "on" : ""} onClick={() => { updateAttributes({ width: pct }); relayout(); }} title={`${pct}% of the text width`}>
+                <button key={label} className={width === pct ? "on" : ""} onClick={() => { updateAttributes({ width: pct }); relayout(); }} title={t("{pct}% of the text width", { pct })}>
                   {label}
                 </button>
               ))}
               <span className="book-image-sep" />
               {(["left", "center", "right"] as ImageAlign[]).map((a) => (
-                <button key={a} className={align === a ? "on" : ""} onClick={() => updateAttributes({ align: a })} title={`Align ${a}`} aria-label={`Align ${a}`}>
+                <button key={a} className={align === a ? "on" : ""} onClick={() => updateAttributes({ align: a })} title={ALIGN_LABEL[a]()} aria-label={ALIGN_LABEL[a]()}>
                   {a === "left" ? <AlignLeft size={14} /> : a === "center" ? <AlignCenter size={14} /> : <AlignRight size={14} />}
                 </button>
               ))}
               <span className="book-image-sep" />
-              <button onClick={() => deleteNode()} title="Remove from the text (the file stays in the book)" aria-label="Remove picture">
+              <button onClick={() => deleteNode()} title={t("Remove from the text (the file stays in the book)")} aria-label={t("Remove picture")}>
                 <Trash2 size={14} />
               </button>
             </div>

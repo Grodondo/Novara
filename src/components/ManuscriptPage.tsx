@@ -8,6 +8,7 @@ import type { TreeNode } from "../lib/types";
 import { Crumbs } from "./Crumbs";
 import { useBackgroundMenu, useItemMenu } from "./ItemMenu";
 import { FolderTiles } from "./Tiles";
+import { t, nItems, nWords } from "../i18n";
 
 const VIEW_KEY = "manuscript-view";
 
@@ -23,8 +24,8 @@ export function ManuscriptPage({ path }: { path: string }) {
   const words = useStore((s) => s.words);
   const { open, createItem } = useStore.getState();
   const bg = useBackgroundMenu(() => [
-    { label: "New document", onSelect: () => void createItem(path, "document") },
-    { label: "New folder", onSelect: () => void createItem(path, "folder") },
+    { label: t("New document"), onSelect: () => void createItem(path, "document") },
+    { label: t("New folder"), onSelect: () => void createItem(path, "folder") },
   ]);
   const [view, setViewState] = useState<"tiles" | "list" | "cork">(() => (["list", "cork"].includes(localStorage.getItem(VIEW_KEY) ?? "") ? (localStorage.getItem(VIEW_KEY) as "list" | "cork") : "tiles"));
   const setView = (v: "tiles" | "list" | "cork") => {
@@ -34,7 +35,7 @@ export function ManuscriptPage({ path }: { path: string }) {
   const menu = useItemMenu();
   const node = findNode(tree, path);
   const totals = useMemo(() => totalsByPath(tree, words), [tree, words]);
-  if (!node) return <div className="empty-state">This folder no longer exists.</div>;
+  if (!node) return <div className="empty-state">{t("This folder no longer exists.")}</div>;
 
   const children = (node.children ?? []).filter((c) => c.kind === "folder" || c.kind === "document");
   const count = (n: TreeNode) => (n.children ?? []).filter((c) => c.kind === "folder" || c.kind === "document").length;
@@ -46,30 +47,28 @@ export function ManuscriptPage({ path }: { path: string }) {
         <Crumbs />
         <h1 className="folder-title">{displayTitle(path, node.title)}</h1>
         <p className="muted">
-          {children.length} item{children.length === 1 ? "" : "s"} · {(totals.get(path) ?? 0).toLocaleString()} words
+          {nItems(children.length)} · {nWords(totals.get(path) ?? 0)}
         </p>
 
         <div className="folder-actions">
           <button className="primary" onClick={() => void createItem(path, "document")}>
-            <Plus size={15} /> New document
-          </button>
+            <Plus size={15} /> {t("New document")}</button>
           <button onClick={() => void createItem(path, "folder")}>
-            <FolderPlus size={15} /> New folder
-          </button>
-          <span className="ms-view" role="group" aria-label="View">
-            <button className={view === "tiles" ? "on" : ""} onClick={() => setView("tiles")} title="Large tiles" aria-label="Large tiles">
+            <FolderPlus size={15} /> {t("New folder")}</button>
+          <span className="ms-view" role="group" aria-label={t("View")}>
+            <button className={view === "tiles" ? "on" : ""} onClick={() => setView("tiles")} title={t("Large tiles")} aria-label={t("Large tiles")}>
               <LayoutGrid size={16} />
             </button>
-            <button className={view === "list" ? "on" : ""} onClick={() => setView("list")} title="List" aria-label="List">
+            <button className={view === "list" ? "on" : ""} onClick={() => setView("list")} title={t("List")} aria-label={t("List")}>
               <ListIcon size={16} />
             </button>
-            <button className={view === "cork" ? "on" : ""} onClick={() => setView("cork")} title="Corkboard: index cards you can summarise and reorder" aria-label="Corkboard">
+            <button className={view === "cork" ? "on" : ""} onClick={() => setView("cork")} title={t("Corkboard: index cards you can summarise and reorder")} aria-label={t("Corkboard")}>
               <LayoutDashboard size={16} />
             </button>
           </span>
         </div>
 
-        {children.length === 0 && <p className="empty-hint">Nothing here yet. Add a document to start writing, or a folder to group chapters and scenes.</p>}
+        {children.length === 0 && <p className="empty-hint">{t("Nothing here yet. Add a document to start writing, or a folder to group chapters and scenes.")}</p>}
 
         {view === "tiles" ? (
           <FolderTiles nodes={children} />
@@ -79,9 +78,9 @@ export function ManuscriptPage({ path }: { path: string }) {
           <ul className="ms-list">
             <li className="ms-list-head">
               <span />
-              <span>Name</span>
-              <span>Preview</span>
-              <span>Words</span>
+              <span>{t("Name")}</span>
+              <span>{t("Preview")}</span>
+              <span>{t("Words")}</span>
             </li>
             {children.map((child) => (
               <li key={child.path}>
@@ -91,8 +90,8 @@ export function ManuscriptPage({ path }: { path: string }) {
                 >
                   {child.kind === "folder" ? <Folder size={20} strokeWidth={1.5} /> : <FileText size={20} strokeWidth={1.5} />}
                   <span className="ms-list-name">{child.title}</span>
-                  <span className="ms-list-excerpt">{child.kind === "document" ? preview(docs[child.path] ?? "", 110) : `${count(child)} item${count(child) === 1 ? "" : "s"}`}</span>
-                  <span className="ms-list-words">{(totals.get(child.path) ?? 0).toLocaleString()} words</span>
+                  <span className="ms-list-excerpt">{child.kind === "document" ? preview(docs[child.path] ?? "", 110) : nItems(count(child))}</span>
+                  <span className="ms-list-words">{nWords(totals.get(child.path) ?? 0)}</span>
                 </button>
               </li>
             ))}

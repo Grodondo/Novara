@@ -9,14 +9,15 @@ import { loadExportImages } from "./images";
 import type { ExportFormat } from "./options";
 import { toMarkdown, toPlainText } from "./text";
 import { toTypst } from "./typst";
+import { t } from "../i18n";
 
 export const FORMATS: Record<ExportFormat, { label: string; ext: string; note: string }> = {
-  pdf: { label: "PDF", ext: "pdf", note: "Typeset book, ready to print or share" },
-  docx: { label: "Word", ext: "docx", note: "Editable .docx with real styles and headings" },
-  epub: { label: "EPUB", ext: "epub", note: "E-book for Kindle apps, Apple Books, Kobo" },
-  html: { label: "HTML", ext: "html", note: "One web page with a table of contents" },
-  md: { label: "Markdown", ext: "md", note: "Plain Markdown text" },
-  txt: { label: "Plain text", ext: "txt", note: "Text only, no formatting" },
+  pdf: { label: "PDF", ext: "pdf", note: t("Typeset book, ready to print or share") },
+  docx: { label: t("Word"), ext: "docx", note: t("Editable .docx with real styles and headings") },
+  epub: { label: "EPUB", ext: "epub", note: t("E-book for Kindle apps, Apple Books, Kobo") },
+  html: { label: "HTML", ext: "html", note: t("One web page with a table of contents") },
+  md: { label: "Markdown", ext: "md", note: t("Plain Markdown text") },
+  txt: { label: t("Plain text"), ext: "txt", note: t("Text only, no formatting") },
 };
 
 const encoder = new TextEncoder();

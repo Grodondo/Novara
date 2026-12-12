@@ -3,6 +3,7 @@ import { useStore } from "../lib/store";
 import { findNode, parentOf } from "../lib/tree";
 import { Crumbs } from "./Crumbs";
 import { useImageUrl } from "./useImageUrl";
+import { t } from "../i18n";
 
 /** An image from the book, shown large. In a character's folder it can become their portrait. */
 export function ImageView({ path }: { path: string }) {
@@ -14,7 +15,7 @@ export function ImageView({ path }: { path: string }) {
 
   useEffect(() => setDimensions(""), [path]);
 
-  if (!node) return <div className="empty-state">This image no longer exists.</div>;
+  if (!node) return <div className="empty-state">{t("This image no longer exists.")}</div>;
   const isPortrait = card?.image === node.name;
 
   return (
@@ -23,11 +24,11 @@ export function ImageView({ path }: { path: string }) {
         <Crumbs />
         <h1 className="folder-title">{node.name}</h1>
         {dimensions && <p className="muted">{dimensions}</p>}
-        <div className="image-frame">{url ? <img src={url} alt={node.name} onLoad={(e) => setDimensions(`${e.currentTarget.naturalWidth} × ${e.currentTarget.naturalHeight} px`)} /> : <p className="muted">Loading…</p>}</div>
+        <div className="image-frame">{url ? <img src={url} alt={node.name} onLoad={(e) => setDimensions(`${e.currentTarget.naturalWidth} × ${e.currentTarget.naturalHeight} px`)} /> : <p className="muted">{t("Loading…")}</p>}</div>
         {card && (
           <div className="folder-actions">
             <button className="primary" disabled={isPortrait} onClick={() => void setPortrait(card.id, node.name, true)}>
-              {isPortrait ? `Portrait of ${card.name}` : `Use as ${card.name}'s portrait`}
+              {isPortrait ? t("Portrait of {name}", { name: card.name }) : t("Use as {name}'s portrait", { name: card.name })}
             </button>
           </div>
         )}

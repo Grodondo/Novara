@@ -1,6 +1,7 @@
 import { sectionOf, type Section } from "./links";
 import { collect, parentOf } from "./tree";
 import type { Character, TreeNode } from "./types";
+import { t } from "../i18n";
 
 export type OverviewKind = "chapter" | "scene" | "character" | "place" | "map" | "note" | "canvas" | "research";
 
@@ -77,11 +78,11 @@ export function layoutOverview(tree: TreeNode[], characters: Character[]): Overv
     const character = characters.find((c) => c.id === card.path);
     return character ? [{ id: card.path, kind: "character" as const, section: "characters" as const, title: character.name }] : [];
   });
-  band("characters", "Characters", (top) => ({ height: named.length ? grid(named, top) : 0, width: gridWidth(named.length) }));
+  band("characters", t("Characters"), (top) => ({ height: named.length ? grid(named, top) : 0, width: gridWidth(named.length) }));
 
   // Manuscript: one column per chapter, scenes stacked underneath
   const manuscript = tree.find((n) => n.path === "Manuscript");
-  band("manuscript", "Manuscript", (top) => {
+  band("manuscript", t("Manuscript"), (top) => {
     const columns: { head?: TreeNode; scenes: TreeNode[] }[] = [];
     const loose = (manuscript?.children ?? []).filter((c) => c.kind === "document");
     if (loose.length) columns.push({ scenes: loose });
@@ -111,16 +112,16 @@ export function layoutOverview(tree: TreeNode[], characters: Character[]): Overv
     ...inSection("places", "map").map((n) => ({ id: n.path, kind: "map" as const, section: "places" as const, title: titleOfMap(n) })),
     ...inSection("places", "document").map((n) => ({ id: n.path, kind: "place" as const, section: "places" as const, title: n.title })),
   ];
-  band("places", "Places and maps", (top) => ({ height: places.length ? grid(places, top) : 0, width: gridWidth(places.length) }));
+  band("places", t("Places and maps"), (top) => ({ height: places.length ? grid(places, top) : 0, width: gridWidth(places.length) }));
 
   const notes = [
     ...inSection("notes", "canvas").map((n) => ({ id: n.path, kind: "canvas" as const, section: "notes" as const, title: n.title })),
     ...inSection("notes", "document").map((n) => ({ id: n.path, kind: "note" as const, section: "notes" as const, title: n.title })),
   ];
-  band("notes", "Notes", (top) => ({ height: notes.length ? grid(notes, top) : 0, width: gridWidth(notes.length) }));
+  band("notes", t("Notes"), (top) => ({ height: notes.length ? grid(notes, top) : 0, width: gridWidth(notes.length) }));
 
   const research = inSection("research", "document").map((n) => ({ id: n.path, kind: "research" as const, section: "research" as const, title: n.title }));
-  band("research", "Research", (top) => ({ height: research.length ? grid(research, top) : 0, width: gridWidth(research.length) }));
+  band("research", t("Research"), (top) => ({ height: research.length ? grid(research, top) : 0, width: gridWidth(research.length) }));
 
   return { nodes, bands };
 }

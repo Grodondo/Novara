@@ -52,6 +52,8 @@ Built with **Tauri 2 (Rust) + React + TypeScript + TipTap + Typst**. Licensed un
 
 **Your library:** the start screen is a catalogue of your books, newest first, each shown as a book with its **cover**, author, word count and when you last opened it. Give a book a cover in Book settings → Details (any picture; it is cropped to the shape of a cover and the title and author are printed over it, at the bottom, top or middle, or left off when your picture already has them). The cover is a hidden file in the book folder, so it travels with the book. Click a book to open it, or its gear to open it straight into the book's settings; the ✕ takes it off the list without touching the files. Books whose folder has gone are shown dimmed. With no books yet, the screen is about beginning your first one. The logo at the top left always takes you back to the library.
 
+**App language** (View → Language, or the picker on the welcome screen): English, Español, Français, Deutsch, Português, Italiano, 简体中文, 日本語. The first time it starts, Novara uses the language chosen in the installer, otherwise the system language. Switching restarts the interface and comes back to the open book and page. The language of each book (spelling, quotes) is a separate setting.
+
 **Themes** (View → Theme): White, Warm yellow, Sage, Dark, Midnight, or match the system, plus accent colours.
 
 **Spelling and autocorrect** (Book settings → Writing aids)

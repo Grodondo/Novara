@@ -1,6 +1,7 @@
 import { fsApi } from "../lib/api";
 import { extensionOf } from "../lib/tree";
 import type { ExportImage } from "./ir";
+import { t } from "../i18n";
 
 const MIME: Record<string, string> = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", svg: "image/svg+xml" };
 const MAX_EDGE = 2400;
@@ -15,7 +16,7 @@ function loadImage(blob: Blob): Promise<HTMLImageElement> {
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
-      reject(new Error("The picture could not be read."));
+      reject(new Error(t("The picture could not be read.")));
     };
     img.src = url;
   });
@@ -39,7 +40,7 @@ export async function prepareImage(bytes: Uint8Array, ext: string): Promise<Expo
   canvas.height = Math.max(1, Math.round(height * scale));
   canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
-  if (!blob) throw new Error("The picture could not be converted.");
+  if (!blob) throw new Error(t("The picture could not be converted."));
   return { data: new Uint8Array(await blob.arrayBuffer()), ext: "png", width: canvas.width, height: canvas.height };
 }
 

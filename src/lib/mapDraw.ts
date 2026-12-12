@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 /** The drawn map: pure data and geometry for the built-in map maker (no canvas code in here). */
 
 export type MapThemeId = "parchment" | "atlas" | "ink" | "night";
@@ -21,10 +22,10 @@ export interface MapTheme {
 }
 
 export const MAP_THEMES: Record<MapThemeId, MapTheme> = {
-  parchment: { id: "parchment", label: "Parchment", water: "#b9b49a", shallow: "#d3cdb0", land: "#f0e4bf", outline: "#6b4b23", ink: "#4a3418", river: "#8aa5a3", road: "#7a5a33", leaf: "#c9c690", roof: "#b0654a", grain: 1 },
-  atlas: { id: "atlas", label: "Atlas", water: "#6fa3c7", shallow: "#9cc9de", land: "#d5dfa8", outline: "#4d6a3a", ink: "#34482a", river: "#4f8db9", road: "#8a6a3a", leaf: "#9fba7a", roof: "#b8664b", grain: 0.45 },
-  ink: { id: "ink", label: "Ink", water: "#f4f0e6", shallow: "#e6e0d1", land: "#ffffff", outline: "#222222", ink: "#222222", river: "#7d7d7d", road: "#444444", leaf: "#e9e9e9", roof: "#c9c9c9", grain: 0.35 },
-  night: { id: "night", label: "Night", water: "#1d2938", shallow: "#2a3c52", land: "#4a5560", outline: "#a9bdd1", ink: "#d3e2f0", river: "#4f7ea8", road: "#c9b27a", leaf: "#5d7467", roof: "#8a6a6a", grain: 0.5 },
+  parchment: { id: "parchment", label: t("Parchment"), water: "#b9b49a", shallow: "#d3cdb0", land: "#f0e4bf", outline: "#6b4b23", ink: "#4a3418", river: "#8aa5a3", road: "#7a5a33", leaf: "#c9c690", roof: "#b0654a", grain: 1 },
+  atlas: { id: "atlas", label: t("Atlas"), water: "#6fa3c7", shallow: "#9cc9de", land: "#d5dfa8", outline: "#4d6a3a", ink: "#34482a", river: "#4f8db9", road: "#8a6a3a", leaf: "#9fba7a", roof: "#b8664b", grain: 0.45 },
+  ink: { id: "ink", label: t("Ink"), water: "#f4f0e6", shallow: "#e6e0d1", land: "#ffffff", outline: "#222222", ink: "#222222", river: "#7d7d7d", road: "#444444", leaf: "#e9e9e9", roof: "#c9c9c9", grain: 0.35 },
+  night: { id: "night", label: t("Night"), water: "#1d2938", shallow: "#2a3c52", land: "#4a5560", outline: "#a9bdd1", ink: "#d3e2f0", river: "#4f7ea8", road: "#c9b27a", leaf: "#5d7467", roof: "#8a6a6a", grain: 0.5 },
 };
 
 export type LandMode = "raise" | "lower" | "smooth";
@@ -52,11 +53,11 @@ export const DEFAULT_ROUGH = 1;
 
 export type PathKind = "river" | "road" | "trail" | "border" | "sea";
 export const PATH_KINDS: { id: PathKind; label: string; width: number }[] = [
-  { id: "river", label: "River", width: 7 },
-  { id: "road", label: "Road", width: 3 },
-  { id: "trail", label: "Trail", width: 3 },
-  { id: "border", label: "Border", width: 3 },
-  { id: "sea", label: "Sea route", width: 3 },
+  { id: "river", label: t("River"), width: 7 },
+  { id: "road", label: t("Road"), width: 3 },
+  { id: "trail", label: t("Trail"), width: 3 },
+  { id: "border", label: t("Border"), width: 3 },
+  { id: "sea", label: t("Sea route"), width: 3 },
 ];
 
 export interface MapPath {
@@ -113,56 +114,56 @@ export type SymbolKind =
 
 export type SymbolGroup = "nature" | "places" | "sites" | "sea";
 export const SYMBOL_GROUPS: { id: SymbolGroup; label: string }[] = [
-  { id: "nature", label: "Nature" },
-  { id: "places", label: "Places" },
-  { id: "sites", label: "Sites" },
-  { id: "sea", label: "Sea" },
+  { id: "nature", label: t("Nature") },
+  { id: "places", label: t("Places") },
+  { id: "sites", label: t("Sites") },
+  { id: "sea", label: t("Sea") },
 ];
 
 export const SYMBOLS: { id: SymbolKind; label: string; group: SymbolGroup; scatter: boolean; size: number }[] = [
-  { id: "mountain", label: "Mountain", group: "nature", scatter: true, size: 62 },
-  { id: "mountains", label: "Mountain range", group: "nature", scatter: false, size: 100 },
-  { id: "hill", label: "Hill", group: "nature", scatter: true, size: 48 },
-  { id: "volcano", label: "Volcano", group: "nature", scatter: false, size: 78 },
-  { id: "tree", label: "Tree", group: "nature", scatter: true, size: 36 },
-  { id: "pine", label: "Pine", group: "nature", scatter: true, size: 42 },
-  { id: "palm", label: "Palm", group: "nature", scatter: true, size: 42 },
-  { id: "swamp", label: "Swamp", group: "nature", scatter: true, size: 42 },
-  { id: "dune", label: "Dunes", group: "nature", scatter: true, size: 52 },
-  { id: "village", label: "Village", group: "places", scatter: false, size: 50 },
-  { id: "town", label: "Town", group: "places", scatter: false, size: 62 },
-  { id: "city", label: "City", group: "places", scatter: false, size: 80 },
-  { id: "castle", label: "Castle", group: "places", scatter: false, size: 72 },
-  { id: "fort", label: "Fort", group: "places", scatter: false, size: 60 },
-  { id: "tower", label: "Tower", group: "places", scatter: false, size: 56 },
-  { id: "temple", label: "Temple", group: "places", scatter: false, size: 58 },
-  { id: "ruins", label: "Ruins", group: "places", scatter: false, size: 52 },
-  { id: "port", label: "Port", group: "sites", scatter: false, size: 66 },
-  { id: "lighthouse", label: "Lighthouse", group: "sites", scatter: false, size: 60 },
-  { id: "mine", label: "Mine", group: "sites", scatter: false, size: 52 },
-  { id: "cave", label: "Cave", group: "sites", scatter: false, size: 48 },
-  { id: "camp", label: "Camp", group: "sites", scatter: false, size: 46 },
-  { id: "bridge", label: "Bridge", group: "sites", scatter: false, size: 56 },
-  { id: "stones", label: "Standing stones", group: "sites", scatter: false, size: 50 },
-  { id: "windmill", label: "Windmill", group: "sites", scatter: false, size: 54 },
-  { id: "ship", label: "Ship", group: "sea", scatter: false, size: 66 },
-  { id: "compass", label: "Compass rose", group: "sea", scatter: false, size: 170 },
-  { id: "hamlet", label: "Hamlet", group: "places", scatter: false, size: 46 },
-  { id: "farm", label: "Farm", group: "places", scatter: false, size: 56 },
-  { id: "inn", label: "Inn", group: "places", scatter: false, size: 52 },
-  { id: "walledtown", label: "Walled town", group: "places", scatter: false, size: 70 },
-  { id: "monastery", label: "Monastery", group: "places", scatter: false, size: 66 },
-  { id: "keep", label: "Keep", group: "places", scatter: false, size: 64 },
-  { id: "fortress", label: "Fortress", group: "places", scatter: false, size: 76 },
-  { id: "stockade", label: "Wooden fort", group: "places", scatter: false, size: 62 },
-  { id: "watchtower", label: "Watchtower", group: "places", scatter: false, size: 58 },
-  { id: "gatehouse", label: "Gatehouse", group: "places", scatter: false, size: 64 },
-  { id: "palace", label: "Palace", group: "places", scatter: false, size: 74 },
-  { id: "fishing", label: "Fishing village", group: "sites", scatter: false, size: 60 },
-  { id: "dungeon", label: "Dungeon", group: "sites", scatter: false, size: 54 },
-  { id: "grotto", label: "Grotto", group: "sites", scatter: false, size: 54 },
-  { id: "graveyard", label: "Graveyard", group: "sites", scatter: false, size: 54 },
-  { id: "battlefield", label: "Battlefield", group: "sites", scatter: false, size: 54 },
+  { id: "mountain", label: t("Mountain"), group: "nature", scatter: true, size: 62 },
+  { id: "mountains", label: t("Mountain range"), group: "nature", scatter: false, size: 100 },
+  { id: "hill", label: t("Hill"), group: "nature", scatter: true, size: 48 },
+  { id: "volcano", label: t("Volcano"), group: "nature", scatter: false, size: 78 },
+  { id: "tree", label: t("Tree"), group: "nature", scatter: true, size: 36 },
+  { id: "pine", label: t("Pine"), group: "nature", scatter: true, size: 42 },
+  { id: "palm", label: t("Palm"), group: "nature", scatter: true, size: 42 },
+  { id: "swamp", label: t("Swamp"), group: "nature", scatter: true, size: 42 },
+  { id: "dune", label: t("Dunes"), group: "nature", scatter: true, size: 52 },
+  { id: "village", label: t("Village"), group: "places", scatter: false, size: 50 },
+  { id: "town", label: t("Town"), group: "places", scatter: false, size: 62 },
+  { id: "city", label: t("City"), group: "places", scatter: false, size: 80 },
+  { id: "castle", label: t("Castle"), group: "places", scatter: false, size: 72 },
+  { id: "fort", label: t("Fort"), group: "places", scatter: false, size: 60 },
+  { id: "tower", label: t("Tower"), group: "places", scatter: false, size: 56 },
+  { id: "temple", label: t("Temple"), group: "places", scatter: false, size: 58 },
+  { id: "ruins", label: t("Ruins"), group: "places", scatter: false, size: 52 },
+  { id: "port", label: t("Port"), group: "sites", scatter: false, size: 66 },
+  { id: "lighthouse", label: t("Lighthouse"), group: "sites", scatter: false, size: 60 },
+  { id: "mine", label: t("Mine"), group: "sites", scatter: false, size: 52 },
+  { id: "cave", label: t("Cave"), group: "sites", scatter: false, size: 48 },
+  { id: "camp", label: t("Camp"), group: "sites", scatter: false, size: 46 },
+  { id: "bridge", label: t("Bridge"), group: "sites", scatter: false, size: 56 },
+  { id: "stones", label: t("Standing stones"), group: "sites", scatter: false, size: 50 },
+  { id: "windmill", label: t("Windmill"), group: "sites", scatter: false, size: 54 },
+  { id: "ship", label: t("Ship"), group: "sea", scatter: false, size: 66 },
+  { id: "compass", label: t("Compass rose"), group: "sea", scatter: false, size: 170 },
+  { id: "hamlet", label: t("Hamlet"), group: "places", scatter: false, size: 46 },
+  { id: "farm", label: t("Farm"), group: "places", scatter: false, size: 56 },
+  { id: "inn", label: t("Inn"), group: "places", scatter: false, size: 52 },
+  { id: "walledtown", label: t("Walled town"), group: "places", scatter: false, size: 70 },
+  { id: "monastery", label: t("Monastery"), group: "places", scatter: false, size: 66 },
+  { id: "keep", label: t("Keep"), group: "places", scatter: false, size: 64 },
+  { id: "fortress", label: t("Fortress"), group: "places", scatter: false, size: 76 },
+  { id: "stockade", label: t("Wooden fort"), group: "places", scatter: false, size: 62 },
+  { id: "watchtower", label: t("Watchtower"), group: "places", scatter: false, size: 58 },
+  { id: "gatehouse", label: t("Gatehouse"), group: "places", scatter: false, size: 64 },
+  { id: "palace", label: t("Palace"), group: "places", scatter: false, size: 74 },
+  { id: "fishing", label: t("Fishing village"), group: "sites", scatter: false, size: 60 },
+  { id: "dungeon", label: t("Dungeon"), group: "sites", scatter: false, size: 54 },
+  { id: "grotto", label: t("Grotto"), group: "sites", scatter: false, size: 54 },
+  { id: "graveyard", label: t("Graveyard"), group: "sites", scatter: false, size: 54 },
+  { id: "battlefield", label: t("Battlefield"), group: "sites", scatter: false, size: 54 },
 ];
 
 export interface MapSymbol {
@@ -176,9 +177,9 @@ export interface MapSymbol {
 
 export type LabelStyle = "place" | "region" | "water";
 export const LABEL_STYLES: { id: LabelStyle; label: string; size: number }[] = [
-  { id: "place", label: "Place", size: 30 },
-  { id: "region", label: "Region", size: 44 },
-  { id: "water", label: "Water", size: 34 },
+  { id: "place", label: t("Place"), size: 30 },
+  { id: "region", label: t("Region"), size: 44 },
+  { id: "water", label: t("Water"), size: 34 },
 ];
 
 export interface MapLabel {
@@ -236,21 +237,21 @@ export interface Drawing {
 
 /** Ready-made colours for the climate brush. */
 export const CLIMATES: { id: string; label: string; color: string }[] = [
-  { id: "desert", label: "Desert", color: "#e3c07a" },
-  { id: "arid", label: "Arid", color: "#d09a52" },
-  { id: "savanna", label: "Savanna", color: "#b9b25a" },
-  { id: "green", label: "Green", color: "#6fae4f" },
-  { id: "forest", label: "Forest", color: "#3f8a4a" },
-  { id: "jungle", label: "Jungle", color: "#2a7a55" },
-  { id: "tundra", label: "Tundra", color: "#a9bfb0" },
-  { id: "cold", label: "Cold", color: "#cfe3ee" },
-  { id: "snow", label: "Snow", color: "#ffffff" },
+  { id: "desert", label: t("Desert"), color: "#e3c07a" },
+  { id: "arid", label: t("Arid"), color: "#d09a52" },
+  { id: "savanna", label: t("Savanna"), color: "#b9b25a" },
+  { id: "green", label: t("Green"), color: "#6fae4f" },
+  { id: "forest", label: t("Forest"), color: "#3f8a4a" },
+  { id: "jungle", label: t("Jungle"), color: "#2a7a55" },
+  { id: "tundra", label: t("Tundra"), color: "#a9bfb0" },
+  { id: "cold", label: t("Cold"), color: "#cfe3ee" },
+  { id: "snow", label: t("Snow"), color: "#ffffff" },
 ];
 
 export const MAP_SIZES = {
-  small: { w: 1400, h: 900, label: "Small (1400 × 900)" },
-  medium: { w: 2000, h: 1300, label: "Medium (2000 × 1300)" },
-  large: { w: 3000, h: 1950, label: "Large (3000 × 1950)" },
+  small: { w: 1400, h: 900, label: t("Small (1400 × 900)") },
+  medium: { w: 2000, h: 1300, label: t("Medium (2000 × 1300)") },
+  large: { w: 3000, h: 1950, label: t("Large (3000 × 1950)") },
 } as const;
 export type MapSizeId = keyof typeof MAP_SIZES;
 

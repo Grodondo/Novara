@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { t } from "../i18n";
 
 export function Modal({
   title,
@@ -26,8 +27,7 @@ export function Modal({
         <header className="modal-header">
           <h2>{title}</h2>
           <button className="plain" onClick={onClose}>
-            Close
-          </button>
+            {t("Close")}</button>
         </header>
         <div className="modal-body">{children}</div>
         {footer && <footer className="modal-footer">{footer}</footer>}

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { compileBook, isExcluded } from "../export/compile";
 import { FORMATS, renderExport, saveExport } from "../export";
+import { t, nWords, nChapters, plural } from "../i18n";
 import {
   DEFAULT_EXPORT,
   FONTS,
@@ -116,7 +117,7 @@ export function ExportDialog() {
       } else {
         const path = await saveExport(bytes, format, meta.title);
         if (path) {
-          notify(`Exported to ${path}`);
+          notify(t("Exported to {path}", { path }));
           openDialog(null);
         }
       }
@@ -132,22 +133,22 @@ export function ExportDialog() {
 
   return (
     <Modal
-      title="Export your book"
+      title={t("Export your book")}
       wide
       onClose={() => openDialog(null)}
       footer={
         <>
           <span className="modal-footer-note">
-            {book.wordCount.toLocaleString()} words · {chapters} chapter{chapters === 1 ? "" : "s"}
-            {paged && ` · about ${pages} page${pages === 1 ? "" : "s"}`}
+            {nWords(book.wordCount)} · {nChapters(chapters)}
+            {paged && ` · ${plural(pages, "about {n} page", "about {n} pages")}`}
           </span>
           {format === "pdf" && (
             <button disabled={busy !== null} onClick={() => void run("preview")}>
-              {busy === "preview" ? "Typesetting…" : "Preview"}
+              {busy === "preview" ? t("Typesetting…") : t("Preview")}
             </button>
           )}
           <button className="primary" disabled={busy !== null || book.body.length === 0} onClick={() => void run("export")}>
-            {busy === "export" ? "Exporting…" : `Export ${FORMATS[format].label}…`}
+            {busy === "export" ? t("Exporting…") : t("Export {format}…", { format: FORMATS[format].label })}
           </button>
         </>
       }
@@ -155,7 +156,7 @@ export function ExportDialog() {
       <div className="export-layout">
         <div className="export-options">
           <section>
-            <h3>Format</h3>
+            <h3>{t("Format")}</h3>
             <div className="segmented">
               {(Object.keys(FORMATS) as ExportFormat[]).map((f) => (
                 <button key={f} className={f === format ? "on" : ""} onClick={() => setSettings((s) => ({ ...s, format: f }))}>
@@ -164,12 +165,12 @@ export function ExportDialog() {
               ))}
             </div>
             <p className="muted small">{FORMATS[format].note}</p>
-            {format === "docx" && settings.toc && <p className="muted small">Word will ask to update the table of contents when you open the file.</p>}
+            {format === "docx" && settings.toc && <p className="muted small">{t("Word will ask to update the table of contents when you open the file.")}</p>}
           </section>
 
           {styled && (
             <section>
-              <h3>Style</h3>
+              <h3>{t("Style")}</h3>
               <div className="preset-grid">
                 {(Object.keys(PRESETS) as PresetId[])
                   .filter((p) => (paged ? p !== "ebook" : p === "ebook"))
@@ -184,40 +185,37 @@ export function ExportDialog() {
           )}
 
           <section>
-            <h3>Front matter</h3>
-            <Check label="Cover picture" checked={settings.cover} onChange={(cover) => set({ cover })} disabled={!meta?.cover} />
-            <Check label="Title page" checked={settings.titlePage} onChange={(titlePage) => set({ titlePage })} />
-            <Check label="Copyright page" checked={settings.copyrightPage} onChange={(copyrightPage) => set({ copyrightPage })} />
-            <Check label="Dedication" checked={settings.dedication} onChange={(dedication) => set({ dedication })} />
-            <Check label="Table of contents" checked={settings.toc} onChange={(toc) => set({ toc })} />
-            <Check label="Maps at the end" checked={settings.maps} onChange={(maps) => set({ maps })} />
-            <p className="muted small">Edit the title, author and copyright text in Book settings.</p>
+            <h3>{t("Front matter")}</h3>
+            <Check label={t("Cover picture")} checked={settings.cover} onChange={(cover) => set({ cover })} disabled={!meta?.cover} />
+            <Check label={t("Title page")} checked={settings.titlePage} onChange={(titlePage) => set({ titlePage })} />
+            <Check label={t("Copyright page")} checked={settings.copyrightPage} onChange={(copyrightPage) => set({ copyrightPage })} />
+            <Check label={t("Dedication")} checked={settings.dedication} onChange={(dedication) => set({ dedication })} />
+            <Check label={t("Table of contents")} checked={settings.toc} onChange={(toc) => set({ toc })} />
+            <Check label={t("Maps at the end")} checked={settings.maps} onChange={(maps) => set({ maps })} />
+            <p className="muted small">{t("Edit the title, author and copyright text in Book settings.")}</p>
           </section>
 
           <section>
-            <h3>Chapters and scenes</h3>
-            <Check label="Number chapters" checked={settings.numberChapters} onChange={(numberChapters) => set({ numberChapters })} />
+            <h3>{t("Chapters and scenes")}</h3>
+            <Check label={t("Number chapters")} checked={settings.numberChapters} onChange={(numberChapters) => set({ numberChapters })} />
             {settings.numberChapters && (
               <label className="inline-field">
-                Label
-                <input value={settings.chapterLabel} onChange={(e) => set({ chapterLabel: e.target.value })} />
+                {t("Label")} <input value={settings.chapterLabel} onChange={(e) => set({ chapterLabel: e.target.value })} />
               </label>
             )}
             <label className="inline-field">
-              Scene break
-              <input value={settings.sceneBreak} onChange={(e) => set({ sceneBreak: e.target.value })} />
+              {t("Scene break")} <input value={settings.sceneBreak} onChange={(e) => set({ sceneBreak: e.target.value })} />
             </label>
-            <Check label="Show scene titles" checked={settings.sceneTitles} onChange={(sceneTitles) => set({ sceneTitles })} />
-            <Check label="Start each chapter on a new page" checked={settings.chapterNewPage} onChange={(chapterNewPage) => set({ chapterNewPage })} />
-            <Check label="Curly quotes (smart quotes)" checked={settings.smartQuotes} onChange={(smartQuotes) => set({ smartQuotes })} />
+            <Check label={t("Show scene titles")} checked={settings.sceneTitles} onChange={(sceneTitles) => set({ sceneTitles })} />
+            <Check label={t("Start each chapter on a new page")} checked={settings.chapterNewPage} onChange={(chapterNewPage) => set({ chapterNewPage })} />
+            <Check label={t("Curly quotes (smart quotes)")} checked={settings.smartQuotes} onChange={(smartQuotes) => set({ smartQuotes })} />
           </section>
 
           {paged && (
             <section>
-              <h3>Page layout</h3>
+              <h3>{t("Page layout")}</h3>
               <label className="inline-field">
-                Page size
-                <select value={settings.pageSize} onChange={(e) => set({ pageSize: e.target.value as PageSize })}>
+                {t("Page size")} <select value={settings.pageSize} onChange={(e) => set({ pageSize: e.target.value as PageSize })}>
                   {(Object.keys(PAGE_SIZES) as PageSize[]).map((p) => (
                     <option key={p} value={p}>
                       {PAGE_SIZES[p].label}
@@ -226,8 +224,7 @@ export function ExportDialog() {
                 </select>
               </label>
               <label className="inline-field">
-                Font
-                <select value={settings.font} onChange={(e) => set({ font: e.target.value })}>
+                {t("Font")} <select value={settings.font} onChange={(e) => set({ font: e.target.value })}>
                   {FONTS.map((f) => (
                     <option key={f.id} value={f.id}>
                       {f.label}
@@ -237,48 +234,45 @@ export function ExportDialog() {
               </label>
               <div className="inline-row">
                 <label className="inline-field">
-                  Size (pt)
-                  <input type="number" min={8} max={16} step={0.5} value={settings.fontSize} onChange={(e) => set({ fontSize: Number(e.target.value) || 11 })} />
+                  {t("Size (pt)")} <input type="number" min={8} max={16} step={0.5} value={settings.fontSize} onChange={(e) => set({ fontSize: Number(e.target.value) || 11 })} />
                 </label>
                 <label className="inline-field">
-                  Line spacing
-                  <input type="number" min={1} max={2.5} step={0.05} value={settings.lineSpacing} onChange={(e) => set({ lineSpacing: Number(e.target.value) || 1.2 })} />
+                  {t("Line spacing")} <input type="number" min={1} max={2.5} step={0.05} value={settings.lineSpacing} onChange={(e) => set({ lineSpacing: Number(e.target.value) || 1.2 })} />
                 </label>
                 <label className="inline-field">
-                  Margins
-                  <select value={settings.margins} onChange={(e) => set({ margins: e.target.value as MarginLevel })}>
-                    <option value="narrow">Narrow</option>
-                    <option value="normal">Normal</option>
-                    <option value="wide">Wide</option>
+                  {t("Margins")} <select value={settings.margins} onChange={(e) => set({ margins: e.target.value as MarginLevel })}>
+                    <option value="narrow">{t("Narrow")}</option>
+                    <option value="normal">{t("Normal")}</option>
+                    <option value="wide">{t("Wide")}</option>
                   </select>
                 </label>
               </div>
-              <Check label="Justify text" checked={settings.justify} onChange={(justify) => set({ justify })} />
-              <Check label="Indent first lines" checked={settings.indent} onChange={(indent) => set({ indent })} />
-              <Check label="Page numbers" checked={settings.pageNumbers} onChange={(pageNumbers) => set({ pageNumbers })} />
-              <Check label="Running header (title and author)" checked={settings.runningHeader} onChange={(runningHeader) => set({ runningHeader })} />
+              <Check label={t("Justify text")} checked={settings.justify} onChange={(justify) => set({ justify })} />
+              <Check label={t("Indent first lines")} checked={settings.indent} onChange={(indent) => set({ indent })} />
+              <Check label={t("Page numbers")} checked={settings.pageNumbers} onChange={(pageNumbers) => set({ pageNumbers })} />
+              <Check label={t("Running header (title and author)")} checked={settings.runningHeader} onChange={(runningHeader) => set({ runningHeader })} />
             </section>
           )}
 
           <section>
-            <h3>Include</h3>
-            <p className="muted small">Untick drafts or notes to leave them out.</p>
+            <h3>{t("Include")}</h3>
+            <p className="muted small">{t("Untick drafts or notes to leave them out.")}</p>
             <IncludeTree nodes={childrenOf(tree, "Manuscript")} depth={0} excluded={settings.excluded} toggle={toggleExcluded} />
           </section>
         </div>
 
         <div className="export-preview">
           {format === "pdf" && previewUrl ? (
-            <iframe title="PDF preview" src={previewUrl} />
+            <iframe title={t("PDF preview")} src={previewUrl} />
           ) : (
             <div className="preview-empty">
               <p className="eyebrow">{FORMATS[format].label}</p>
               <p>
                 {format === "pdf"
-                  ? "Press Preview to typeset the book and see it here before exporting."
-                  : "Your manuscript, front matter and chapters are compiled from the Manuscript section, in the order you see in the sidebar."}
+                  ? t("Press Preview to typeset the book and see it here before exporting.")
+                  : t("Your manuscript, front matter and chapters are compiled from the Manuscript section, in the order you see in the sidebar.")}
               </p>
-              {book.body.length === 0 && <p className="error">There is nothing to export yet. Write something in the Manuscript section first.</p>}
+              {book.body.length === 0 && <p className="error">{t("There is nothing to export yet. Write something in the Manuscript section first.")}</p>}
             </div>
           )}
           {error && <p className="error export-error">{error}</p>}

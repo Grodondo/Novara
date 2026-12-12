@@ -2,6 +2,7 @@
 import { fsApi } from "./api";
 import { countWords } from "./mentions";
 import { htmlToText } from "./text";
+import { t } from "../i18n";
 
 const DIR = ".history";
 const INDEX = `${DIR}/index.json`;
@@ -49,7 +50,7 @@ export async function takeSnapshot(root: string, docs: Record<string, string>, n
 
 export async function loadSnapshot(root: string, id: string): Promise<Record<string, string>> {
   const text = await fsApi.readText(root, `${DIR}/${id}.json`);
-  if (!text) throw new Error("This snapshot's file is missing.");
+  if (!text) throw new Error(t("This snapshot's file is missing."));
   const parsed = JSON.parse(text) as { docs?: Record<string, string> };
   return parsed.docs ?? {};
 }

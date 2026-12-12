@@ -3,6 +3,7 @@ import { getActiveEditor } from "../editor/editorRef";
 import { pendingComment, removeComment, saveComment } from "../editor/comments";
 import { useStore } from "../lib/store";
 import { Modal } from "./Modal";
+import { t } from "../i18n";
 
 /** Write, change or delete the note on some words. */
 export function CommentDialog() {
@@ -15,7 +16,7 @@ export function CommentDialog() {
 
   return (
     <Modal
-      title={target.id ? "Comment" : "New comment"}
+      title={target.id ? t("Comment") : t("New comment")}
       onClose={close}
       footer={
         <>
@@ -27,10 +28,9 @@ export function CommentDialog() {
                 close();
               }}
             >
-              Delete
-            </button>
+              {t("Delete")}</button>
           )}
-          <button onClick={close}>Cancel</button>
+          <button onClick={close}>{t("Cancel")}</button>
           <button
             className="primary"
             disabled={!text.trim()}
@@ -39,13 +39,12 @@ export function CommentDialog() {
               close();
             }}
           >
-            Save
-          </button>
+            {t("Save")}</button>
         </>
       }
     >
       <blockquote className="comment-quote">{target.quote}</blockquote>
-      <textarea autoFocus rows={5} value={text} onChange={(e) => setText(e.target.value)} placeholder="Your note about these words…" aria-label="Comment" style={{ width: "100%" }} />
+      <textarea autoFocus rows={5} value={text} onChange={(e) => setText(e.target.value)} placeholder={t("Your note about these words…")} aria-label={t("Comment")} style={{ width: "100%" }} />
     </Modal>
   );
 }

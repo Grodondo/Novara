@@ -9,6 +9,7 @@ import type { Character, TreeNode } from "../lib/types";
 import { Avatar } from "./Avatar";
 import { useItemMenu } from "./ItemMenu";
 import { useImageUrl } from "./useImageUrl";
+import { t, nWords } from "../i18n";
 
 const preview = (html: string, length: number) => {
   const text = htmlToText(html).replace(/\s+/g, " ").trim();
@@ -84,7 +85,7 @@ export function FolderTiles({ nodes }: { nodes: TreeNode[] }) {
         const map = node.kind === "map" ? node : mapOf(node);
         const count = (node.children ?? []).length;
         const wordCount = totals.get(node.path) ?? 0;
-        const wordsLabel = `${wordCount.toLocaleString()} words`;
+        const wordsLabel = nWords(wordCount);
         let thumb: ReactNode;
         let meta = wordsLabel;
         let title = node.title;
@@ -100,7 +101,7 @@ export function FolderTiles({ nodes }: { nodes: TreeNode[] }) {
         } else if (character) {
           thumb = <CharacterThumb character={character} />;
           title = character.name;
-          meta = character.role || "Character";
+          meta = character.role || t("Character");
         } else if (map) {
           const image = parseMap(boards[map.path]).image;
           thumb = <ImageThumb rel={image ? joinPath(parentOf(map.path), image) : undefined} />;
@@ -116,12 +117,12 @@ export function FolderTiles({ nodes }: { nodes: TreeNode[] }) {
         } else if (node.kind === "document") {
           thumb = (
             <span className="ms-thumb is-page">
-              <span className="ms-sheet">{preview(docs[node.path] ?? "", 230) || <em>Empty page</em>}</span>
+              <span className="ms-sheet">{preview(docs[node.path] ?? "", 230) || <em>{t("Empty page")}</em>}</span>
             </span>
           );
         } else if (node.kind === "image") {
           thumb = <ImageThumb rel={node.path} />;
-          meta = "Image";
+          meta = t("Image");
         } else if (node.kind === "canvas") {
           thumb = (
             <span className="ms-thumb is-page">
@@ -130,7 +131,7 @@ export function FolderTiles({ nodes }: { nodes: TreeNode[] }) {
               </span>
             </span>
           );
-          meta = "Canvas";
+          meta = t("Canvas");
         } else {
           thumb = <ImageThumb rel={undefined} />;
           meta = "";

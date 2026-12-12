@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useStore } from "../lib/store";
 import { htmlToText } from "../lib/text";
 import type { TreeNode } from "../lib/types";
+import { t, nItems, nWords } from "../i18n";
 
 const excerpt = (html: string) => {
   const text = htmlToText(html).replace(/\s+/g, " ").trim();
@@ -14,7 +15,7 @@ function Card({ node, words, onDrop, dragging, setDragging }: { node: TreeNode; 
   const html = useStore((s) => (node.kind === "document" ? s.docs[node.path] ?? "" : ""));
   const { open, setSynopsis } = useStore.getState();
   const [over, setOver] = useState(false);
-  const fallback = node.kind === "document" ? excerpt(html) : `${(node.children ?? []).length} items`;
+  const fallback = node.kind === "document" ? excerpt(html) : nItems((node.children ?? []).length);
 
   return (
     <li
@@ -39,7 +40,7 @@ function Card({ node, words, onDrop, dragging, setDragging }: { node: TreeNode; 
         onDrop(node);
       }}
     >
-      <button className="cork-head" onClick={() => open(node.path)} title="Open">
+      <button className="cork-head" onClick={() => open(node.path)} title={t("Open")}>
         {node.kind === "folder" ? <Folder size={15} strokeWidth={1.6} /> : <FileText size={15} strokeWidth={1.6} />}
         <strong>{node.title}</strong>
       </button>
@@ -47,12 +48,12 @@ function Card({ node, words, onDrop, dragging, setDragging }: { node: TreeNode; 
         key={synopsis}
         className="cork-note"
         defaultValue={synopsis}
-        placeholder={fallback || "Write a short summary…"}
-        aria-label={`Summary of ${node.title}`}
+        placeholder={fallback || t("Write a short summary…")}
+        aria-label={t("Summary of {title}", { title: node.title })}
         rows={4}
         onBlur={(e) => e.target.value.trim() !== synopsis && setSynopsis(node.path, e.target.value)}
       />
-      <small>{words.toLocaleString()} words</small>
+      <small>{nWords(words)}</small>
     </li>
   );
 }

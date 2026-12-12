@@ -12,6 +12,7 @@ import { Crumbs } from "./Crumbs";
 import { ImageLightbox } from "./ImageLightbox";
 import { DrawCanvas, DrawPanel, DrawRail, DrawRing, useDrawEditor } from "./MapDraw";
 import { useImageUrl } from "./useImageUrl";
+import { t } from "../i18n";
 
 /** Anything floating over the map that must not start a pan or drop a pin when clicked. */
 const OVER_MAP = ".pin, .pin-popup, .map-controls, .pin-list, .map-top, .md-rail, .md-panel";
@@ -227,7 +228,7 @@ export function MapView({ path }: { path: string }) {
   const addPinAt = (clientX: number, clientY: number) => {
     if (!size) return;
     const { x, y } = toFraction(clientX, clientY);
-    const pin: MapPin = { id: newId(), x, y, title: "New pin", text: "", color: PIN_COLORS[0] };
+    const pin: MapPin = { id: newId(), x, y, title: t("New pin"), text: "", color: PIN_COLORS[0] };
     change((d) => ({ ...d, pins: [...d.pins, pin] }));
     startEdit(pin);
     setPlacing(false);
@@ -313,13 +314,13 @@ export function MapView({ path }: { path: string }) {
           <img src={picture} alt="" draggable={false} style={{ width: data.drawing.width, height: data.drawing.height }} />
         </div>
       )}
-      {data.drawing && drew && !canvasOn && !pictureMissing && <p className="map-preparing">Preparing the map…</p>}
+      {data.drawing && drew && !canvasOn && !pictureMissing && <p className="map-preparing">{t("Preparing the map…")}</p>}
       {imageUrl && (
         <div className="map-world" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.k})` }}>
           <img src={imageUrl} alt="" draggable={false} onLoad={(e) => setSize({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })} />
         </div>
       )}
-      {!imageUrl && !data.drawing && <p className="map-missing">The map image “{data.image}” can’t be found in this folder.</p>}
+      {!imageUrl && !data.drawing && <p className="map-missing">{t("The map image “{name}” can’t be found in this folder.", { name: data.image })}</p>}
 
       {size &&
         data.pins.map((p) => (
@@ -341,7 +342,7 @@ export function MapView({ path }: { path: string }) {
 
       {pin && size && mode === "pins" && (
         <div className="pin-popup" style={screen(pin)} onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
-          <button className="pin-close" onClick={() => { setSelected(null); setEditing(null); }} aria-label="Close">
+          <button className="pin-close" onClick={() => { setSelected(null); setEditing(null); }} aria-label={t("Close")}>
             ×
           </button>
           {editing === pin.id && draft ? (
@@ -356,33 +357,32 @@ export function MapView({ path }: { path: string }) {
                 change((d) => ({
                   ...d,
                   pins: d.pins.map((p) =>
-                    p.id === draft.id ? { ...draft, title: draft.title.trim() || "Untitled pin", target: draft.target?.trim() || undefined, images: kept.length ? kept : undefined } : p,
+                    p.id === draft.id ? { ...draft, title: draft.title.trim() || t("Untitled pin"), target: draft.target?.trim() || undefined, images: kept.length ? kept : undefined } : p,
                   ),
                 }));
                 setEditing(null);
               }}
             >
-              <input autoFocus value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} placeholder="Title" aria-label="Pin title" />
-              <textarea value={draft.text} onChange={(e) => setDraft({ ...draft, text: e.target.value })} placeholder="Describe this place…" rows={4} aria-label="Pin description" />
+              <input autoFocus value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} placeholder={t("Title")} aria-label={t("Pin title")} />
+              <textarea value={draft.text} onChange={(e) => setDraft({ ...draft, text: e.target.value })} placeholder={t("Describe this place…")} rows={4} aria-label={t("Pin description")} />
               <div className="pin-pictures">
                 {(draft.images ?? []).map((name) => (
                   <span key={name} className="pin-thumb">
                     <PinPicture folder={folder} name={name} />
-                    <button type="button" aria-label={`Remove ${name}`} title="Remove this picture" onClick={() => setDraft({ ...draft, images: (draft.images ?? []).filter((n) => n !== name) })}>
+                    <button type="button" aria-label={t("Remove {name}", { name })} title={t("Remove this picture")} onClick={() => setDraft({ ...draft, images: (draft.images ?? []).filter((n) => n !== name) })}>
                       ×
                     </button>
                   </span>
                 ))}
                 <button type="button" className="pin-add-picture" onClick={() => void addPinPicture()}>
-                  <ImagePlus size={15} /> Add picture
-                </button>
+                  <ImagePlus size={15} /> {t("Add picture")}</button>
               </div>
               <input
                 list="map-targets"
                 value={draft.target ?? ""}
                 onChange={(e) => setDraft({ ...draft, target: e.target.value })}
-                placeholder="Link to a page (optional)"
-                aria-label="Linked page"
+                placeholder={t("Link to a page (optional)")}
+                aria-label={t("Linked page")}
               />
               <datalist id="map-targets">
                 {[...resolver.entries.values()].filter((e) => e.kind !== "image" && e.path !== path).map((e) => (
@@ -391,16 +391,14 @@ export function MapView({ path }: { path: string }) {
               </datalist>
               <div className="pin-colors">
                 {PIN_COLORS.map((c) => (
-                  <button type="button" key={c} className={`cv-swatch${draft.color === c ? " on" : ""}`} style={{ background: c }} onClick={() => setDraft({ ...draft, color: c })} aria-label={`Colour ${c}`} />
+                  <button type="button" key={c} className={`cv-swatch${draft.color === c ? " on" : ""}`} style={{ background: c }} onClick={() => setDraft({ ...draft, color: c })} aria-label={t("Colour {c}", { c })} />
                 ))}
               </div>
               <div className="pin-actions">
                 <button type="submit" className="pin-btn dark">
-                  Save
-                </button>
+                  {t("Save")}</button>
                 <button type="button" className="pin-btn" onClick={() => setEditing(null)}>
-                  Cancel
-                </button>
+                  {t("Cancel")}</button>
               </div>
             </form>
           ) : (
@@ -408,7 +406,7 @@ export function MapView({ path }: { path: string }) {
               {pin.images && pin.images.length > 0 && (
                 <div className="pin-gallery">
                   {pin.images.map((name, i) => (
-                    <button key={name} className={i === 0 ? "pin-gallery-main" : "pin-gallery-thumb"} onClick={() => setLightbox({ pin: pin.id, index: i })} title="Enlarge picture" aria-label={`Enlarge ${name}`}>
+                    <button key={name} className={i === 0 ? "pin-gallery-main" : "pin-gallery-thumb"} onClick={() => setLightbox({ pin: pin.id, index: i })} title={t("Enlarge picture")} aria-label={t("Enlarge {name}", { name })}>
                       <PinPicture folder={folder} name={name} />
                     </button>
                   ))}
@@ -429,16 +427,14 @@ export function MapView({ path }: { path: string }) {
                       if (created) open(created);
                     }}
                   >
-                    Create the page “{pin.target}”
+                    {t("Create the page “{name}”", { name: pin.target })}
                   </button>
                 ))}
               <div className="pin-actions">
                 <button className="pin-btn dark" onClick={() => startEdit(pin)}>
-                  Edit
-                </button>
+                  {t("Edit")}</button>
                 <button className="pin-btn red" onClick={() => remove(pin.id)}>
-                  Delete
-                </button>
+                  {t("Delete")}</button>
               </div>
             </>
           )}
@@ -451,35 +447,33 @@ export function MapView({ path }: { path: string }) {
 
       <div className="map-controls">
         {data.drawing && (
-          <div className="cv-group md-mode" role="group" aria-label="Map mode">
+          <div className="cv-group md-mode" role="group" aria-label={t("Map mode")}>
             <button
               className={`cv-tool wide${mode === "pins" ? " on" : ""}`}
               onClick={() => {
                 setMode("pins");
                 editor.setSelection(null);
               }}
-              title="Look at the map and place pins"
+              title={t("Look at the map and place pins")}
             >
-              <PinIcon size={16} /> Pins
-            </button>
-            <button className={`cv-tool wide${mode === "draw" ? " on" : ""}`} onClick={() => { setMode("draw"); setSelected(null); setEditing(null); setPlacing(false); }} title="Draw and edit the map">
-              <Pencil size={16} /> Draw
-            </button>
+              <PinIcon size={16} /> {t("Pins")}</button>
+            <button className={`cv-tool wide${mode === "draw" ? " on" : ""}`} onClick={() => { setMode("draw"); setSelected(null); setEditing(null); setPlacing(false); }} title={t("Draw and edit the map")}>
+              <Pencil size={16} /> {t("Draw")}</button>
           </div>
         )}
         {mode === "pins" && (
-          <button className={`cv-tool wide${placing ? " on" : ""}`} onClick={() => setPlacing(!placing)} title="Click, then click the map to drop a pin (or double-click the map)" aria-pressed={placing}>
-            <PinIcon size={16} /> {placing ? "Click the map…" : "Add pin"}
+          <button className={`cv-tool wide${placing ? " on" : ""}`} onClick={() => setPlacing(!placing)} title={t("Click, then click the map to drop a pin (or double-click the map)")} aria-pressed={placing}>
+            <PinIcon size={16} /> {placing ? t("Click the map…") : t("Add pin")}
           </button>
         )}
         <div className="cv-group">
-          <button className="cv-tool" onClick={() => zoomAt(1.3)} aria-label="Zoom in" title="Zoom in">
+          <button className="cv-tool" onClick={() => zoomAt(1.3)} aria-label={t("Zoom in")} title={t("Zoom in")}>
             <Plus size={17} />
           </button>
-          <button className="cv-tool" onClick={() => fit()} aria-label="Fit the map" title="Fit the map">
+          <button className="cv-tool" onClick={() => fit()} aria-label={t("Fit the map")} title={t("Fit the map")}>
             <Maximize size={17} />
           </button>
-          <button className="cv-tool" onClick={() => zoomAt(1 / 1.3)} aria-label="Zoom out" title="Zoom out">
+          <button className="cv-tool" onClick={() => zoomAt(1 / 1.3)} aria-label={t("Zoom out")} title={t("Zoom out")}>
             <Minus size={17} />
           </button>
         </div>
@@ -487,20 +481,20 @@ export function MapView({ path }: { path: string }) {
 
       {mode === "pins" && (
       <aside className={`pin-list${listOpen ? "" : " closed"}`}>
-        <button className="pin-list-toggle" onClick={() => setListOpen(!listOpen)} aria-label={listOpen ? "Hide pin list" : "Show pin list"} title="Pins">
+        <button className="pin-list-toggle" onClick={() => setListOpen(!listOpen)} aria-label={listOpen ? t("Hide pin list") : t("Show pin list")} title={t("Pins")}>
           {listOpen ? <ChevronLeft size={16} /> : <ListIcon size={16} />}
           {!listOpen && (
             <span className="pin-list-label">
-              Pins <span className="lp-count">{data.pins.length}</span>
+              {t("Pins")} <span className="lp-count">{data.pins.length}</span>
             </span>
           )}
         </button>
         {listOpen && (
           <>
             <div className="pin-list-head">
-              Pins <span className="lp-count">{data.pins.length}</span>
+              {t("Pins")} <span className="lp-count">{data.pins.length}</span>
             </div>
-            <input type="search" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Find a pin…" />
+            <input type="search" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t("Find a pin…")} />
             <ul>
               {shown.map((p) => (
                 <li key={p.id}>
@@ -510,7 +504,7 @@ export function MapView({ path }: { path: string }) {
                   </button>
                 </li>
               ))}
-              {data.pins.length === 0 && <li className="pin-list-empty">No pins yet. Double-click the map to add one.</li>}
+              {data.pins.length === 0 && <li className="pin-list-empty">{t("No pins yet. Double-click the map to add one.")}</li>}
             </ul>
           </>
         )}

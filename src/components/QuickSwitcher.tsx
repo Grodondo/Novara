@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "../lib/store";
 import { searchEntries } from "../lib/search";
 import { buildResolver } from "../lib/links";
+import { t } from "../i18n";
 
 /** Ctrl+O: type a few letters, jump to any page, character or image. Enter on a new name creates a note. */
 export function QuickSwitcher() {
@@ -35,11 +36,11 @@ export function QuickSwitcher() {
 
   return (
     <div className="modal-backdrop top" onMouseDown={close}>
-      <div className="switcher" role="dialog" aria-label="Go to" onMouseDown={(e) => e.stopPropagation()}>
+      <div className="switcher" role="dialog" aria-label={t("Go to")} onMouseDown={(e) => e.stopPropagation()}>
         <input
           ref={input}
           value={query}
-          placeholder="Go to a page, character or image…"
+          placeholder={t("Go to a page, character or image…")}
           spellCheck={false}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
@@ -65,12 +66,12 @@ export function QuickSwitcher() {
           {canCreate && (
             <li>
               <button className={index === results.length ? "on" : ""} onMouseEnter={() => setIndex(results.length)} onClick={() => void choose(results.length)}>
-                <span>Create “{typed}”</span>
-                <small>New note</small>
+                <span>{t("Create “{name}”", { name: typed })}</span>
+                <small>{t("New note")}</small>
               </button>
             </li>
           )}
-          {count === 0 && <li className="switcher-empty">Nothing yet. Start typing.</li>}
+          {count === 0 && <li className="switcher-empty">{t("Nothing yet. Start typing.")}</li>}
         </ul>
       </div>
     </div>

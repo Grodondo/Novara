@@ -2,13 +2,14 @@ import type { Editor } from "@tiptap/core";
 import { pickImage, fsApi } from "../lib/api";
 import { useStore } from "../lib/store";
 import { extensionOf, sanitizeName } from "../lib/tree";
+import { t } from "../i18n";
 
 const ASSETS = ".assets";
 const KNOWN = ["png", "jpg", "jpeg", "gif", "webp", "svg"];
 
 /** A file name in the book's hidden .assets folder that nothing else uses yet. */
 async function freeName(root: string, base: string, ext: string): Promise<string> {
-  const clean = sanitizeName(base) || "Picture";
+  const clean = sanitizeName(base) || t("Picture");
   let name = `${clean}.${ext}`;
   for (let n = 2; await fsApi.exists(root, `${ASSETS}/${name}`); n++) name = `${clean} ${n}.${ext}`;
   return `${ASSETS}/${name}`;
@@ -30,7 +31,7 @@ export async function savePastedPicture(bytes: Uint8Array, mime: string): Promis
   const root = useStore.getState().root;
   if (!root) return null;
   const ext = mime === "image/jpeg" ? "jpg" : mime === "image/svg+xml" ? "svg" : (mime.split("/")[1] ?? "png");
-  const rel = await freeName(root, "Pasted picture", KNOWN.includes(ext) ? ext : "png");
+  const rel = await freeName(root, t("Pasted picture"), KNOWN.includes(ext) ? ext : "png");
   await fsApi.writeBinary(root, rel, bytes);
   return rel;
 }

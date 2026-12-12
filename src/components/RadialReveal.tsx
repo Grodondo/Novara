@@ -9,6 +9,7 @@ import type { Character } from "../lib/types";
 import { Avatar } from "./Avatar";
 import { ImageLightbox } from "./ImageLightbox";
 import { useImageUrl } from "./useImageUrl";
+import { t, nScenes, nMentions } from "../i18n";
 
 interface CardSpec {
   key: string;
@@ -51,8 +52,8 @@ function NameField({ character }: { character: Character }) {
       className="radial-name"
       value={draft}
       spellCheck={false}
-      aria-label="Character name"
-      title="Click to rename"
+      aria-label={t("Character name")}
+      title={t("Click to rename")}
       size={Math.max(8, draft.length + 1)}
       onFocus={(e) => {
         editing.current = true;
@@ -138,7 +139,7 @@ export function RadialReveal() {
         body: (
           <>
             {character.image ? (
-              <button className="radial-zoom" onClick={() => setLightbox(0)} title="Enlarge picture" aria-label="Enlarge portrait">
+              <button className="radial-zoom" onClick={() => setLightbox(0)} title={t("Enlarge picture")} aria-label={t("Enlarge portrait")}>
                 <Portrait character={character} />
               </button>
             ) : (
@@ -156,21 +157,21 @@ export function RadialReveal() {
         size: { w: 118, h: 118 },
         tone: "image",
         body: (
-          <button className="radial-zoom" onClick={() => setLightbox(galleryOffset + i)} title="Enlarge picture" aria-label="Enlarge picture">
+          <button className="radial-zoom" onClick={() => setLightbox(galleryOffset + i)} title={t("Enlarge picture")} aria-label={t("Enlarge picture")}>
             <GalleryPicture character={character} name={name} />
           </button>
         ),
       }),
     );
-    const facts = [character.role, character.age && `Age ${character.age}`].filter(Boolean).join(" · ");
-    if (facts) list.push({ key: "facts", size: { w: 190, h: 58 }, body: <><small>Role</small>{facts}</> });
+    const facts = [character.role, character.age && t("Age {age}", { age: character.age })].filter(Boolean).join(" · ");
+    if (facts) list.push({ key: "facts", size: { w: 190, h: 58 }, body: <><small>{t("Role")}</small>{facts}</> });
     if (character.aliases.length) {
       list.push({
         key: "aliases",
         size: { w: 200, h: 56 + Math.ceil(character.aliases.join(", ").length / 26) * 19 },
         body: (
           <>
-            <small>Also goes by</small>
+            <small>{t("Also goes by")}</small>
             <span className="radial-chips">
               {character.aliases.map((a) => (
                 <em key={a}>{a}</em>
@@ -181,10 +182,10 @@ export function RadialReveal() {
       });
     }
     const texts: [string, string, string][] = [
-      ["summary", "Summary", character.summary],
-      ["appearance", "Appearance", character.appearance],
-      ["personality", "Personality", character.personality],
-      ["backstory", "Backstory", character.backstory],
+      ["summary", t("Summary"), character.summary],
+      ["appearance", t("Appearance"), character.appearance],
+      ["personality", t("Personality"), character.personality],
+      ["backstory", t("Backstory"), character.backstory],
     ];
     for (const [key, label, text] of texts) {
       if (text.trim()) list.push({ key, size: { w: 232, h: textHeight(text) }, body: <><small>{label}</small><p>{text}</p></> });
@@ -197,16 +198,15 @@ export function RadialReveal() {
       size: { w: 190, h: 58 },
       body: appearances.scenes ? (
         <>
-          <small>In the book</small>
-          {appearances.scenes} scene{appearances.scenes === 1 ? "" : "s"} · {appearances.mentions} mentions
+          <small>{t("In the book")}</small>
+          {nScenes(appearances.scenes)} · {nMentions(appearances.mentions)}
         </>
       ) : (
         <>
-          <small>In the book</small>Not mentioned yet
-        </>
+          <small>{t("In the book")}</small>{t("Not mentioned yet")}</>
       ),
     });
-    list.push({ key: "open", size: { w: 168, h: 44 }, tone: "action", onClick: openCard, body: <>Open character card →</> });
+    list.push({ key: "open", size: { w: 168, h: 44 }, tone: "action", onClick: openCard, body: <>{t("Open character card →")}</> });
     return list.slice(0, 13);
   }, [character, appearances, open, showRadial]);
 
@@ -219,7 +219,7 @@ export function RadialReveal() {
 
   return createPortal(
     <>
-    <div className="radial" style={{ "--radial-color": character.color } as CSSProperties} onMouseDown={(e) => e.target === e.currentTarget && showRadial(null)} role="dialog" aria-label={`${character.name}, details`}>
+    <div className="radial" style={{ "--radial-color": character.color } as CSSProperties} onMouseDown={(e) => e.target === e.currentTarget && showRadial(null)} role="dialog" aria-label={t("{name}, details", { name: character.name })}>
       <svg className="radial-lines" width="100%" height="100%">
         {layout.map((p, i) => {
           const length = Math.hypot(p.x - radial.x, p.y - radial.y);

@@ -5868,6 +5868,7 @@ select {
   margin: 4px 0 18px;
   font: 600 clamp(38px, 5vw, 58px) / 1.05 var(--book);
   letter-spacing: -0.015em;
+  text-wrap: balance;
 }
 .intro .welcome-lede {
   max-width: 460px;
@@ -5964,4 +5965,20 @@ select {
     grid-template-columns: 1fr;
     gap: 14px;
   }
+}
+
+/* ---------- App language picker (welcome screen and library) ---------- */
+.language-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+.language-picker select {
+  width: auto;
+  font-size: 13px;
+  padding: 4px 6px;
+}
+.intro-language {
+  margin-top: 22px;
 }

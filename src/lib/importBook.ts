@@ -1,5 +1,6 @@
 /** Turns a Word, EPUB, Markdown, text or HTML file into pages for the book. */
 import { marked } from "marked";
+import { t } from "../i18n";
 
 export const IMPORT_EXTENSIONS = ["docx", "epub", "md", "markdown", "txt", "html", "htm"];
 
@@ -30,7 +31,7 @@ export async function epubToHtml(bytes: ArrayBuffer): Promise<string> {
   const container = await read("META-INF/container.xml");
   const opfPath = container ? parse(container, "application/xml").querySelector("rootfile")?.getAttribute("full-path") : null;
   const opfText = opfPath ? await read(opfPath) : null;
-  if (!opfPath || !opfText) throw new Error("This EPUB has no readable contents.");
+  if (!opfPath || !opfText) throw new Error(t("This EPUB has no readable contents."));
   const opf = parse(opfText, "application/xml");
   const base = opfPath.includes("/") ? opfPath.slice(0, opfPath.lastIndexOf("/") + 1) : "";
 
@@ -53,7 +54,7 @@ export async function epubToHtml(bytes: ArrayBuffer): Promise<string> {
     body?.querySelectorAll("section.cover, section.title-page, section.copyright, section.dedication, nav").forEach((n) => n.remove());
     if (body?.textContent?.trim()) chapters.push(body.innerHTML);
   }
-  if (!chapters.length) throw new Error("This EPUB has no text to import.");
+  if (!chapters.length) throw new Error(t("This EPUB has no text to import."));
   return cleanHtml(chapters.join("\n"));
 }
 

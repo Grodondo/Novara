@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 export type ExportFormat = "pdf" | "docx" | "epub" | "html" | "md" | "txt";
 export type PageSize = "a4" | "a5" | "letter" | "6x9" | "5.5x8.5" | "5x8";
 export type PresetId = "paperback" | "pocket" | "manuscript" | "a5" | "ebook";
@@ -54,12 +55,12 @@ export const FONTS: FontChoice[] = [
 export const fontOf = (id: string): FontChoice => FONTS.find((f) => f.id === id) ?? FONTS[0];
 
 export const PAGE_SIZES: Record<PageSize, { label: string; widthIn: number; heightIn: number }> = {
-  "6x9": { label: "Trade paperback · 6 × 9 in", widthIn: 6, heightIn: 9 },
-  "5.5x8.5": { label: "Digest · 5.5 × 8.5 in", widthIn: 5.5, heightIn: 8.5 },
-  "5x8": { label: "Pocket · 5 × 8 in", widthIn: 5, heightIn: 8 },
-  a5: { label: "A5 · 148 × 210 mm", widthIn: 5.83, heightIn: 8.27 },
-  a4: { label: "A4 · 210 × 297 mm", widthIn: 8.27, heightIn: 11.69 },
-  letter: { label: "US Letter · 8.5 × 11 in", widthIn: 8.5, heightIn: 11 },
+  "6x9": { label: t("Trade paperback · 6 × 9 in"), widthIn: 6, heightIn: 9 },
+  "5.5x8.5": { label: t("Digest · 5.5 × 8.5 in"), widthIn: 5.5, heightIn: 8.5 },
+  "5x8": { label: t("Pocket · 5 × 8 in"), widthIn: 5, heightIn: 8 },
+  a5: { label: t("A5 · 148 × 210 mm"), widthIn: 5.83, heightIn: 8.27 },
+  a4: { label: t("A4 · 210 × 297 mm"), widthIn: 8.27, heightIn: 11.69 },
+  letter: { label: t("US Letter · 8.5 × 11 in"), widthIn: 8.5, heightIn: 11 },
 };
 
 export const DEFAULT_EXPORT: ExportSettings = {
@@ -106,23 +107,23 @@ const BOOK_LAYOUT = {
 
 export const PRESETS: Record<PresetId, { label: string; note: string; settings: Partial<ExportSettings> }> = {
   paperback: {
-    label: "Paperback",
-    note: "Trade 6 × 9, justified, running headers",
+    label: t("Paperback"),
+    note: t("Trade 6 × 9, justified, running headers"),
     settings: { ...BOOK_LAYOUT, pageSize: "6x9", fontSize: 11, lineSpacing: 1.2 },
   },
   pocket: {
-    label: "Pocket",
-    note: "Compact 5 × 8 for small print runs",
+    label: t("Pocket"),
+    note: t("Compact 5 × 8 for small print runs"),
     settings: { ...BOOK_LAYOUT, pageSize: "5x8", fontSize: 10.5, lineSpacing: 1.15 },
   },
   a5: {
     label: "A5",
-    note: "European standard book size",
+    note: t("European standard book size"),
     settings: { ...BOOK_LAYOUT, pageSize: "a5", fontSize: 11, lineSpacing: 1.2 },
   },
   manuscript: {
-    label: "Manuscript",
-    note: "Standard submission format: Courier, double spaced",
+    label: t("Manuscript"),
+    note: t("Standard submission format: Courier, double spaced"),
     settings: {
       ...BOOK_LAYOUT,
       pageSize: "letter",
@@ -138,8 +139,8 @@ export const PRESETS: Record<PresetId, { label: string; note: string; settings: 
     },
   },
   ebook: {
-    label: "E-book / web",
-    note: "Reflowable text for EPUB and HTML",
+    label: t("E-book / web"),
+    note: t("Reflowable text for EPUB and HTML"),
     settings: { titlePage: true, copyrightPage: true, dedication: true, toc: true, chapterNewPage: true, smartQuotes: true, indent: true, justify: false },
   },
 };

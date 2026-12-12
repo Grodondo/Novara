@@ -3,6 +3,7 @@ import { dayKey, lastDays, streak, useStats, wordsPerDayNeeded, writtenOn, type 
 import { useStore } from "../lib/store";
 import { totalsByPath } from "../lib/tree";
 import { Modal } from "./Modal";
+import { t, nWords, plural } from "../i18n";
 
 function Bar({ value, max }: { value: number; max: number }) {
   const pct = max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0;
@@ -23,7 +24,7 @@ function NumberField({ label, value, onChange }: { label: string; value?: number
         min={0}
         step={50}
         defaultValue={value ?? ""}
-        placeholder="No goal"
+        placeholder={t("No goal")}
         onBlur={(e) => onChange(e.target.value ? Math.max(0, Math.round(Number(e.target.value))) || undefined : undefined)}
         onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
       />
@@ -48,47 +49,47 @@ export function GoalsDialog() {
   const run = goals.daily ? streak(stats, goals.daily, today) : 0;
 
   return (
-    <Modal title="Writing goals" onClose={() => openDialog(null)}>
+    <Modal title={t("Writing goals")} onClose={() => openDialog(null)}>
       <div className="goals">
-        <p className="muted">Everything here is optional. Words count only in the Manuscript; deleting words subtracts them.</p>
+        <p className="muted">{t("Everything here is optional. Words count only in the Manuscript; deleting words subtracts them.")}</p>
 
         <section className="goal-today">
           <div className="goal-line">
-            <strong>Today</strong>
+            <strong>{t("Today")}</strong>
             <span>
-              {done.toLocaleString()} words{goals.daily ? ` of ${goals.daily.toLocaleString()}` : ""}
+              {goals.daily ? t("{done} words of {goal}", { done: done.toLocaleString(), goal: goals.daily.toLocaleString() }) : nWords(done)}
             </span>
           </div>
           {goals.daily ? <Bar value={done} max={goals.daily} /> : null}
-          {run > 0 && <p className="muted">{run} day{run === 1 ? "" : "s"} in a row meeting the daily goal.</p>}
+          {run > 0 && <p className="muted">{plural(run, "{n} day in a row meeting the daily goal.", "{n} days in a row meeting the daily goal.")}</p>}
         </section>
 
         {goals.total ? (
           <section>
             <div className="goal-line">
-              <strong>Manuscript</strong>
+              <strong>{t("Manuscript")}</strong>
               <span>
-                {total.toLocaleString()} of {goals.total.toLocaleString()} words
+                {t("{done} of {goal} words", { done: total.toLocaleString(), goal: goals.total.toLocaleString() })}
               </span>
             </div>
             <Bar value={total} max={goals.total} />
-            {needed !== null && <p className="muted">{needed === 0 ? "You are on track." : `About ${needed.toLocaleString()} words a day to finish by ${goals.deadline}.`}</p>}
+            {needed !== null && <p className="muted">{needed === 0 ? t("You are on track.") : t("About {n} words a day to finish by {date}.", { n: needed.toLocaleString(), date: goals.deadline ?? "" })}</p>}
           </section>
         ) : null}
 
-        <section className="goal-chart" aria-label="Words written in the last 14 days">
+        <section className="goal-chart" aria-label={t("Words written in the last 14 days")}>
           {days.map((d) => (
-            <span key={d.day} className={`goal-col${d.day === today ? " today" : ""}`} title={`${d.day}: ${d.words.toLocaleString()} words`}>
+            <span key={d.day} className={`goal-col${d.day === today ? " today" : ""}`} title={`${d.day}: ${nWords(d.words)}`}>
               <i style={{ height: `${Math.max(2, (d.words / peak) * 100)}%` }} />
             </span>
           ))}
         </section>
 
         <div className="goal-fields">
-          <NumberField label="Words per day" value={goals.daily} onChange={(daily) => set({ daily })} />
-          <NumberField label="Manuscript length goal" value={goals.total} onChange={(total) => set({ total })} />
+          <NumberField label={t("Words per day")} value={goals.daily} onChange={(daily) => set({ daily })} />
+          <NumberField label={t("Manuscript length goal")} value={goals.total} onChange={(total) => set({ total })} />
           <label className="field">
-            <span>Finish by</span>
+            <span>{t("Finish by")}</span>
             <input type="date" value={goals.deadline ?? ""} onChange={(e) => set({ deadline: e.target.value || undefined })} />
           </label>
         </div>

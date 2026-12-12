@@ -7,7 +7,7 @@ npm run tauri build -- --bundles nsis   # src-tauri/target/release/bundle/nsis/N
 npm run tauri build                     # also builds the .msi (needs the WiX tools; Tauri downloads them)
 ```
 
-The NSIS setup installs for the current user (no administrator rights needed) or for everyone, lets the user pick a language (English, Spanish, German, French, Portuguese, Italian, Chinese, Japanese), adds Start-menu and desktop shortcuts, installs the WebView2 runtime if Windows lacks it, and uninstalls cleanly. Books are never touched by the uninstaller.
+The NSIS setup installs for the current user (no administrator rights needed) or for everyone, lets the user pick a language (English, Spanish, German, French, Portuguese, Italian, Chinese, Japanese), which the app then starts in (it reads the choice the installer saves under `HKCU\Software\Novara contributors\Novara`; keep `publisher` and `productName` in `tauri.conf.json` in step with `installer_language` in `src-tauri/src/lib.rs`), adds Start-menu and desktop shortcuts, installs the WebView2 runtime if Windows lacks it, and uninstalls cleanly. Books are never touched by the uninstaller.
 
 The plain `novara.exe` in `src-tauri/target/release` also runs on its own, with no installer.
 

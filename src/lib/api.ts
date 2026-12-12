@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { ask, open } from "@tauri-apps/plugin-dialog";
 import { forgetImage } from "./imageCache";
+import { t } from "../i18n";
 
 export interface ScanEntry {
   name: string;
@@ -36,7 +37,7 @@ export async function pickFolder(title: string): Promise<string | null> {
 export async function pickImage(): Promise<string | null> {
   const result = await open({
     multiple: false,
-    title: "Choose an image",
+    title: t("Choose an image"),
     filters: [{ name: "Images", extensions: ["png", "jpg", "jpeg", "webp", "gif", "svg"] }],
   });
   return typeof result === "string" ? result : null;
@@ -45,12 +46,12 @@ export async function pickImage(): Promise<string | null> {
 export async function pickImportFile(): Promise<string | null> {
   const result = await open({
     multiple: false,
-    title: "Choose a file to import",
+    title: t("Choose a file to import"),
     filters: [{ name: "Documents", extensions: ["docx", "epub", "md", "markdown", "txt", "html", "htm"] }],
   });
   return typeof result === "string" ? result : null;
 }
 
 export function confirmAction(message: string): Promise<boolean> {
-  return ask(message, { title: "Please confirm", kind: "warning" });
+  return ask(message, { title: t("Please confirm"), kind: "warning" });
 }

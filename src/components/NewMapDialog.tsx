@@ -5,6 +5,7 @@ import { MAP_SIZES, MAP_THEMES, type MapSizeId, type MapThemeId } from "../lib/m
 import { LAND_PRESETS, type LandPreset } from "../lib/mapGenerate";
 import { useStore } from "../lib/store";
 import { Modal } from "./Modal";
+import { t } from "../i18n";
 
 /** Starting a map: draw one here, or bring in a picture of one. */
 export function NewMapDialog({ folder }: { folder: string }) {
@@ -17,17 +18,17 @@ export function NewMapDialog({ folder }: { folder: string }) {
   const close = () => openDialog(null);
 
   return (
-    <Modal title="New map" onClose={close}>
+    <Modal title={t("New map")} onClose={close}>
       <div className="newmap-choice" role="tablist">
         <button role="tab" aria-selected={mode === "draw"} className={mode === "draw" ? "on" : ""} onClick={() => setMode("draw")}>
           <Pencil size={20} />
-          <strong>Draw a map</strong>
-          <span>Paint land and seas, add mountains, rivers, towns and names, right here.</span>
+          <strong>{t("Draw a map")}</strong>
+          <span>{t("Paint land and seas, add mountains, rivers, towns and names, right here.")}</span>
         </button>
         <button role="tab" aria-selected={mode === "image"} className={mode === "image" ? "on" : ""} onClick={() => setMode("image")}>
           <ImagePlus size={20} />
-          <strong>Use an image</strong>
-          <span>Bring a map you already have (from Wonderdraft, Inkarnate, a scan…) and pin places on it.</span>
+          <strong>{t("Use an image")}</strong>
+          <span>{t("Bring a map you already have (from Wonderdraft, Inkarnate, a scan…) and pin places on it.")}</span>
         </button>
       </div>
 
@@ -41,11 +42,11 @@ export function NewMapDialog({ folder }: { folder: string }) {
           }}
         >
           <label className="field">
-            <span>Name</span>
-            <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder="The Salt Coast" />
+            <span>{t("Name")}</span>
+            <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t("The Salt Coast")} />
           </label>
           <label className="field">
-            <span>Size</span>
+            <span>{t("Size")}</span>
             <select value={size} onChange={(e) => setSize(e.target.value as MapSizeId)}>
               {(Object.keys(MAP_SIZES) as MapSizeId[]).map((s) => (
                 <option key={s} value={s}>
@@ -55,11 +56,10 @@ export function NewMapDialog({ folder }: { folder: string }) {
             </select>
           </label>
           <div className="field">
-            <span>Start with</span>
+            <span>{t("Start with")}</span>
             <div className="md-chips wide">
               <button type="button" className={land === "blank" ? "on" : ""} onClick={() => setLand("blank")}>
-                Empty sea
-              </button>
+                {t("Empty sea")}</button>
               {LAND_PRESETS.map((p) => (
                 <button type="button" key={p.id} className={land === p.id ? "on" : ""} onClick={() => setLand(p.id)} title={p.hint}>
                   {p.label}
@@ -68,7 +68,7 @@ export function NewMapDialog({ folder }: { folder: string }) {
             </div>
           </div>
           <div className="field">
-            <span>Style (you can change it any time)</span>
+            <span>{t("Style (you can change it any time)")}</span>
             <div className="md-themes wide">
               {Object.values(MAP_THEMES).map((t) => (
                 <button type="button" key={t.id} className={theme === t.id ? "on" : ""} onClick={() => setTheme(t.id)}>
@@ -80,16 +80,14 @@ export function NewMapDialog({ folder }: { folder: string }) {
           </div>
           <div className="welcome-form-actions">
             <button type="submit" className="primary">
-              Start drawing
-            </button>
+              {t("Start drawing")}</button>
             <button type="button" onClick={close}>
-              Cancel
-            </button>
+              {t("Cancel")}</button>
           </div>
         </form>
       ) : (
         <div className="form-grid">
-          <p className="muted small">The picture is copied into the book, so the original can stay where it is. You can place pins on it and link them to your pages.</p>
+          <p className="muted small">{t("The picture is copied into the book, so the original can stay where it is. You can place pins on it and link them to your pages.")}</p>
           <div className="welcome-form-actions">
             <button
               className="primary"
@@ -100,9 +98,8 @@ export function NewMapDialog({ folder }: { folder: string }) {
                 await createMap(folder, source);
               }}
             >
-              Choose an image…
-            </button>
-            <button onClick={close}>Cancel</button>
+              {t("Choose an image…")}</button>
+            <button onClick={close}>{t("Cancel")}</button>
           </div>
         </div>
       )}
