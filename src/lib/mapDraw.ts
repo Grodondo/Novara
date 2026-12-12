@@ -93,7 +93,23 @@ export type SymbolKind =
   | "stones"
   | "windmill"
   | "ship"
-  | "compass";
+  | "compass"
+  | "hamlet"
+  | "farm"
+  | "fishing"
+  | "inn"
+  | "walledtown"
+  | "monastery"
+  | "keep"
+  | "fortress"
+  | "stockade"
+  | "watchtower"
+  | "gatehouse"
+  | "palace"
+  | "dungeon"
+  | "grotto"
+  | "graveyard"
+  | "battlefield";
 
 export type SymbolGroup = "nature" | "places" | "sites" | "sea";
 export const SYMBOL_GROUPS: { id: SymbolGroup; label: string }[] = [
@@ -131,6 +147,22 @@ export const SYMBOLS: { id: SymbolKind; label: string; group: SymbolGroup; scatt
   { id: "windmill", label: "Windmill", group: "sites", scatter: false, size: 54 },
   { id: "ship", label: "Ship", group: "sea", scatter: false, size: 66 },
   { id: "compass", label: "Compass rose", group: "sea", scatter: false, size: 170 },
+  { id: "hamlet", label: "Hamlet", group: "places", scatter: false, size: 46 },
+  { id: "farm", label: "Farm", group: "places", scatter: false, size: 56 },
+  { id: "inn", label: "Inn", group: "places", scatter: false, size: 52 },
+  { id: "walledtown", label: "Walled town", group: "places", scatter: false, size: 70 },
+  { id: "monastery", label: "Monastery", group: "places", scatter: false, size: 66 },
+  { id: "keep", label: "Keep", group: "places", scatter: false, size: 64 },
+  { id: "fortress", label: "Fortress", group: "places", scatter: false, size: 76 },
+  { id: "stockade", label: "Wooden fort", group: "places", scatter: false, size: 62 },
+  { id: "watchtower", label: "Watchtower", group: "places", scatter: false, size: 58 },
+  { id: "gatehouse", label: "Gatehouse", group: "places", scatter: false, size: 64 },
+  { id: "palace", label: "Palace", group: "places", scatter: false, size: 74 },
+  { id: "fishing", label: "Fishing village", group: "sites", scatter: false, size: 60 },
+  { id: "dungeon", label: "Dungeon", group: "sites", scatter: false, size: 54 },
+  { id: "grotto", label: "Grotto", group: "sites", scatter: false, size: 54 },
+  { id: "graveyard", label: "Graveyard", group: "sites", scatter: false, size: 54 },
+  { id: "battlefield", label: "Battlefield", group: "sites", scatter: false, size: 54 },
 ];
 
 export interface MapSymbol {

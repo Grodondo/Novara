@@ -206,6 +206,320 @@ function peak(p: Pen, ox: number, oy: number, k: number) {
   ctx.restore();
 }
 
+/** The newer symbols: more villages, forts, castles and caves. Same pen set as the originals; (0, 0) is the base, y is up as negative. */
+function paintMore(kind: SymbolKind, p: Pen) {
+  const { ctx, t } = p;
+  const door = (cx: number, base: number, w: number, h: number) => {
+    ctx.beginPath();
+    ctx.moveTo(cx - w, base);
+    ctx.lineTo(cx - w, base - h);
+    ctx.arc(cx, base - h, w, Math.PI, 0);
+    ctx.lineTo(cx + w, base);
+    ctx.fillStyle = alpha(t.ink, 0.85);
+    ctx.fill();
+  };
+  const cross = (x: number, base: number, h: number) => {
+    line(p, [x, base, x, base - h], 0.9);
+    line(p, [x - h * 0.3, base - h * 0.68, x + h * 0.3, base - h * 0.68], 0.9);
+  };
+  const hill = (half: number, height: number) => {
+    ctx.beginPath();
+    ctx.moveTo(-half, 0);
+    ctx.bezierCurveTo(-half * 0.8, -height, half * 0.5, -height * 1.05, half, 0);
+    ctx.closePath();
+    ctx.fillStyle = p.paper;
+    ctx.fill();
+    ctx.lineWidth = p.lw;
+    ctx.stroke();
+    const side = () => {
+      ctx.moveTo(half * 0.15, -height * 0.85);
+      ctx.bezierCurveTo(half * 0.6, -height * 0.7, half * 0.9, -height * 0.3, half, 0);
+      ctx.lineTo(half * 0.4, 0);
+      ctx.bezierCurveTo(half * 0.5, -height * 0.3, half * 0.4, -height * 0.6, half * 0.15, -height * 0.85);
+    };
+    ctx.fillStyle = p.shade;
+    ctx.beginPath();
+    side();
+    ctx.fill();
+    hatch(p, side, [0, -height, half, 0], -62, 0.045);
+  };
+  const water = (x0: number, x1: number, ys: number[]) => {
+    ctx.strokeStyle = alpha(t.river, 0.9);
+    ctx.lineWidth = p.lw * 1.2;
+    for (const y of ys) {
+      ctx.beginPath();
+      ctx.moveTo(x0, y);
+      ctx.bezierCurveTo(x0 + (x1 - x0) * 0.3, y - 0.04, x0 + (x1 - x0) * 0.6, y + 0.04, x1, y);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = t.ink;
+  };
+
+  switch (kind) {
+    case "hamlet":
+      groundShadow(p, 0.45, 0.55);
+      house(p, -0.3, -0.02, 0.26, 0.17, 0.15);
+      house(p, 0.3, 0.02, 0.28, 0.19, 0.15, true);
+      cone(p, 0.0, 0.1, 0.1, -0.16);
+      line(p, [0, 0.1, 0, -0.04], 0.7);
+      break;
+    case "farm": {
+      groundShadow(p, 0.5, 0.62);
+      house(p, -0.28, -0.04, 0.3, 0.2, 0.16, true);
+      poly(p, [0.08, -0.02, 0.08, -0.24, 0.5, -0.24, 0.5, -0.02], p.paper);
+      p.ctx.fillStyle = p.shade;
+      p.ctx.fillRect(0.34, -0.24, 0.16, 0.22);
+      poly(p, [0.04, -0.24, 0.29, -0.46, 0.54, -0.24], p.roof);
+      line(p, [0.2, -0.02, 0.2, -0.16, 0.38, -0.16, 0.38, -0.02], 0.7);
+      line(p, [0.2, -0.02, 0.38, -0.16], 0.5);
+      line(p, [0.38, -0.02, 0.2, -0.16], 0.5);
+      for (let x = -0.6; x <= 0.6; x += 0.12) line(p, [x, 0.12, x, 0.04], 0.8);
+      line(p, [-0.6, 0.07, 0.6, 0.07], 0.6);
+      break;
+    }
+    case "fishing": {
+      water(-0.62, 0.62, [0.08, 0.0]);
+      for (const [x, w] of [[-0.28, 0.26], [0.22, 0.24]] as const) {
+        house(p, x, -0.14, w, 0.16, 0.14);
+        for (const dx of [-w * 0.4, w * 0.4]) line(p, [x + dx, -0.14, x + dx, 0.1], 0.9);
+      }
+      line(p, [-0.14, -0.1, 0.08, -0.06], 0.7);
+      ctx.beginPath();
+      ctx.moveTo(0.36, 0.1);
+      ctx.lineTo(0.6, 0.1);
+      ctx.lineTo(0.55, 0.15);
+      ctx.lineTo(0.42, 0.15);
+      ctx.closePath();
+      ctx.fillStyle = p.wood;
+      ctx.fill();
+      ctx.lineWidth = p.lw;
+      ctx.stroke();
+      line(p, [-0.6, -0.3, -0.6, 0.1], 0.8);
+      line(p, [-0.5, -0.3, -0.5, 0.1], 0.8);
+      line(p, [-0.6, -0.26, -0.5, -0.26, -0.5, -0.1, -0.6, -0.1], 0.4);
+      break;
+    }
+    case "inn": {
+      groundShadow(p, 0.45, 0.56);
+      house(p, 0, 0.02, 0.5, 0.3, 0.22, true);
+      line(p, [0.25, -0.2, 0.46, -0.2], 0.8);
+      poly(p, [0.38, -0.2, 0.38, -0.1, 0.5, -0.1, 0.5, -0.2], p.wood, true, 0.004);
+      for (const x of [-0.5, -0.42]) {
+        poly(p, [x - 0.03, 0.06, x - 0.03, -0.06, x + 0.03, -0.06, x + 0.03, 0.06], p.wood, true, 0.004);
+      }
+      cone(p, 0.52, 0.06, 0.07, -0.2);
+      break;
+    }
+    case "walledtown": {
+      groundShadow(p, 0.55, 0.66);
+      house(p, -0.34, -0.26, 0.2, 0.18, 0.15);
+      house(p, 0.34, -0.26, 0.2, 0.18, 0.15, true);
+      poly(p, [-0.09, -0.26, -0.09, -0.66, 0.09, -0.66, 0.09, -0.26], p.stone);
+      poly(p, [-0.11, -0.66, 0, -0.98, 0.11, -0.66], p.roof);
+      line(p, [0, -0.98, 0, -1.08]);
+      const wall = [-0.5, 0.02, -0.5, -0.3, 0.5, -0.3, 0.5, 0.02];
+      shaded(p, wall, p.stone, [0.2, -0.3, 0.5, -0.3, 0.5, 0.02, 0.2, 0.02], 0.045);
+      crenels(p, -0.48, 0.48, -0.3, 0.085, 0.06);
+      for (const x of [-0.5, 0.5]) roundTower(p, x, 0.02, 0.14, 0.42, 0.14);
+      door(0, 0.02, 0.1, 0.14);
+      break;
+    }
+    case "monastery": {
+      groundShadow(p, 0.5, 0.64);
+      shaded(p, [-0.62, 0.02, -0.62, -0.2, -0.3, -0.2, -0.3, 0.02], p.paper, [-0.46, -0.2, -0.3, -0.2, -0.3, 0.02, -0.46, 0.02], 0.04);
+      poly(p, [-0.66, -0.2, -0.46, -0.34, -0.26, -0.2], p.roof);
+      shaded(p, [-0.2, 0.02, -0.2, -0.36, 0.2, -0.36, 0.2, 0.02], p.paper, [0.04, -0.36, 0.2, -0.36, 0.2, 0.02, 0.04, 0.02], 0.04);
+      poly(p, [-0.25, -0.36, 0, -0.62, 0.25, -0.36], p.roof);
+      door(0, 0.02, 0.07, 0.1);
+      shaded(p, [0.3, 0.02, 0.3, -0.7, 0.52, -0.7, 0.52, 0.02], p.stone, [0.41, -0.7, 0.52, -0.7, 0.52, 0.02, 0.41, 0.02], 0.04);
+      poly(p, [0.27, -0.7, 0.41, -1.0, 0.55, -0.7], p.roof);
+      poly(p, [0.37, -0.6, 0.37, -0.46, 0.45, -0.46, 0.45, -0.6], alpha(t.ink, 0.8), false);
+      cross(0.41, -1.0, 0.16);
+      break;
+    }
+    case "keep": {
+      groundShadow(p, 0.4, 0.5);
+      const body = [-0.3, 0.02, -0.3, -0.82, 0.3, -0.82, 0.3, 0.02];
+      shaded(p, body, p.stone, [0.04, -0.82, 0.3, -0.82, 0.3, 0.02, 0.04, 0.02], 0.04);
+      for (const y of [-0.2, -0.36, -0.52, -0.68]) line(p, [-0.28, y, 0.0, y], 0.35);
+      crenels(p, -0.3, 0.3, -0.82, 0.08, 0.07);
+      for (const x of [-0.3, 0.3]) {
+        poly(p, [x - 0.07, -0.82, x - 0.07, -0.98, x + 0.07, -0.98, x + 0.07, -0.82], p.stone, true, 0.004);
+        cone(p, x, -0.98, 0.09, -1.14);
+      }
+      flag(p, 0, -0.9, 0.24);
+      poly(p, [-0.05, -0.62, -0.05, -0.46, 0.05, -0.46, 0.05, -0.62], alpha(t.ink, 0.8), false);
+      door(0, 0.02, 0.09, 0.14);
+      break;
+    }
+    case "fortress": {
+      groundShadow(p, 0.55, 0.68);
+      const keepBody = [-0.2, -0.2, -0.2, -0.78, 0.2, -0.78, 0.2, -0.2];
+      shaded(p, keepBody, p.stone, [0.02, -0.78, 0.2, -0.78, 0.2, -0.2, 0.02, -0.2], 0.04);
+      crenels(p, -0.2, 0.2, -0.78, 0.07, 0.06);
+      flag(p, 0, -0.84, 0.28);
+      for (const x of [-0.3, 0.3]) roundTower(p, x, -0.2, 0.14, 0.4, 0.16);
+      const wall = [-0.52, 0.02, -0.52, -0.3, 0.52, -0.3, 0.52, 0.02];
+      shaded(p, wall, p.stone, [0.2, -0.3, 0.52, -0.3, 0.52, 0.02, 0.2, 0.02], 0.045);
+      crenels(p, -0.5, 0.5, -0.3, 0.08, 0.06);
+      for (const x of [-0.52, 0.52]) roundTower(p, x, 0.04, 0.2, 0.56, 0.2);
+      door(0, 0.02, 0.1, 0.14);
+      line(p, [-0.08, -0.06, 0.08, -0.06], 0.5);
+      break;
+    }
+    case "stockade": {
+      groundShadow(p, 0.5, 0.6);
+      for (const [x, s] of [[-0.14, 0.2], [0.1, 0.24], [0.3, 0.18]] as const) cone(p, x, -0.28, s, -0.28 - s * 1.5);
+      for (let x = -0.4; x <= 0.36; x += 0.072) poly(p, [x, 0.04, x, -0.32, x + 0.036, -0.38, x + 0.072, -0.32, x + 0.072, 0.04], p.wood, true, 0.004);
+      p.ctx.fillStyle = p.shade;
+      p.ctx.fillRect(0.2, -0.38, 0.32, 0.42);
+      for (const x of [-0.45, 0.4]) {
+        poly(p, [x - 0.06, 0.04, x - 0.05, -0.56, x + 0.11, -0.56, x + 0.12, 0.04], p.wood, true, 0.004);
+        poly(p, [x - 0.1, -0.56, x - 0.1, -0.62, x + 0.16, -0.62, x + 0.16, -0.56], p.wood, true, 0.004);
+        poly(p, [x - 0.08, -0.62, x + 0.03, -0.78, x + 0.14, -0.62], p.roof);
+      }
+      flag(p, 0.03, -0.38, 0.22);
+      door(-0.02, 0.04, 0.07, 0.12);
+      break;
+    }
+    case "watchtower": {
+      groundShadow(p, 0.2, 0.34);
+      for (const [x0, x1] of [[-0.22, -0.14], [0.22, 0.14]] as const) line(p, [x0, 0.02, x1, -0.62], 1.2);
+      line(p, [-0.2, -0.1, 0.17, -0.4], 0.6);
+      line(p, [0.2, -0.1, -0.17, -0.4], 0.6);
+      line(p, [-0.18, -0.32, 0.18, -0.32], 0.6);
+      poly(p, [-0.26, -0.62, -0.26, -0.68, 0.26, -0.68, 0.26, -0.62], p.wood, true, 0.004);
+      poly(p, [-0.18, -0.68, -0.18, -0.9, 0.18, -0.9, 0.18, -0.68], p.paper);
+      p.ctx.fillStyle = p.shade;
+      p.ctx.fillRect(0.02, -0.9, 0.16, 0.22);
+      poly(p, [-0.24, -0.9, 0, -1.12, 0.24, -0.9], p.roof);
+      poly(p, [-0.05, -0.84, -0.05, -0.74, 0.05, -0.74, 0.05, -0.84], alpha(t.ink, 0.8), false);
+      line(p, [-0.26, -0.62, -0.26, -0.7], 0.6);
+      line(p, [0.26, -0.62, 0.26, -0.7], 0.6);
+      break;
+    }
+    case "gatehouse": {
+      groundShadow(p, 0.5, 0.66);
+      for (const [a, b] of [[-0.56, -0.24], [0.24, 0.56]] as const) {
+        shaded(p, [a, 0.02, a, -0.3, b, -0.3, b, 0.02], p.stone, [(a + b) / 2, -0.3, b, -0.3, b, 0.02, (a + b) / 2, 0.02], 0.045);
+        crenels(p, a, b, -0.3, 0.08, 0.06);
+      }
+      shaded(p, [-0.22, 0.02, -0.22, -0.46, 0.22, -0.46, 0.22, 0.02], p.stone, [0.04, -0.46, 0.22, -0.46, 0.22, 0.02, 0.04, 0.02], 0.04);
+      for (const x of [-0.22, 0.22]) roundTower(p, x, 0.04, 0.18, 0.66, 0.2);
+      door(0, 0.02, 0.13, 0.2);
+      for (let x = -0.1; x <= 0.1; x += 0.05) line(p, [x, 0.02, x, -0.2], 0.4);
+      line(p, [-0.12, -0.08, 0.12, -0.08], 0.4);
+      line(p, [-0.12, -0.16, 0.12, -0.16], 0.4);
+      flag(p, 0, -0.46, 0.2);
+      break;
+    }
+    case "palace": {
+      groundShadow(p, 0.55, 0.68);
+      for (let i = 0; i < 2; i++) poly(p, [-0.6 - i * 0.03, 0.04 - i * 0.04, -0.6 - i * 0.03, 0.0 - i * 0.04, 0.6 + i * 0.03, 0.0 - i * 0.04, 0.6 + i * 0.03, 0.04 - i * 0.04], p.stone, true, 0.004);
+      shaded(p, [-0.6, -0.08, -0.6, -0.34, 0.6, -0.34, 0.6, -0.08], p.paper, [0.2, -0.34, 0.6, -0.34, 0.6, -0.08, 0.2, -0.08], 0.045);
+      shaded(p, [-0.26, -0.08, -0.26, -0.6, 0.26, -0.6, 0.26, -0.08], p.paper, [0.04, -0.6, 0.26, -0.6, 0.26, -0.08, 0.04, -0.08], 0.04);
+      for (const x of [-0.18, -0.06, 0.06, 0.18]) line(p, [x, -0.08, x, -0.34], 0.7);
+      door(0, -0.08, 0.06, 0.1);
+      for (const x of [-0.46, 0.46]) {
+        ctx.beginPath();
+        ctx.arc(x, -0.34, 0.1, Math.PI, 0);
+        ctx.closePath();
+        ctx.fillStyle = p.roof;
+        ctx.fill();
+        ctx.lineWidth = p.lw;
+        ctx.stroke();
+        line(p, [x, -0.44, x, -0.56], 0.7);
+      }
+      poly(p, [-0.2, -0.6, -0.2, -0.68, 0.2, -0.68, 0.2, -0.6], p.stone, true, 0.004);
+      ctx.beginPath();
+      ctx.arc(0, -0.68, 0.2, Math.PI, 0);
+      ctx.closePath();
+      ctx.fillStyle = p.roof;
+      ctx.fill();
+      ctx.lineWidth = p.lw;
+      ctx.stroke();
+      line(p, [0, -0.88, 0, -1.08], 0.8);
+      circle(p, 0, -0.9, 0.025, t.ink);
+      break;
+    }
+    case "dungeon": {
+      groundShadow(p, 0.4, 0.52);
+      hill(0.58, 0.64);
+      poly(p, [-0.24, 0.02, -0.24, -0.3, -0.12, -0.42, 0.12, -0.42, 0.24, -0.3, 0.24, 0.02], p.stone);
+      door(0, 0.02, 0.15, 0.22);
+      for (let x = -0.1; x <= 0.1; x += 0.05) line(p, [x, 0.02, x, -0.22], 0.4);
+      line(p, [-0.14, -0.1, 0.14, -0.1], 0.4);
+      line(p, [-0.14, -0.2, 0.14, -0.2], 0.4);
+      for (const x of [-0.34, 0.34]) {
+        line(p, [x, 0.02, x, -0.18], 1.2);
+        circle(p, x, -0.22, 0.035, mix(t.roof, "#ffcc66", 0.5));
+      }
+      circle(p, -0.46, 0.04, 0.03, p.stone);
+      circle(p, 0.5, 0.05, 0.025, p.stone);
+      break;
+    }
+    case "grotto": {
+      groundShadow(p, 0.4, 0.52);
+      hill(0.58, 0.66);
+      ctx.beginPath();
+      ctx.moveTo(-0.22, 0.0);
+      ctx.bezierCurveTo(-0.24, -0.38, 0.24, -0.38, 0.22, 0.0);
+      ctx.closePath();
+      ctx.fillStyle = alpha(t.ink, 0.9);
+      ctx.fill();
+      for (const x of [-0.12, -0.02, 0.1]) poly(p, [x - 0.03, -0.3, x, -0.2, x + 0.03, -0.3], p.paper, true, 0.004);
+      ctx.beginPath();
+      ctx.ellipse(0.0, 0.08, 0.34, 0.07, 0, 0, Math.PI * 2);
+      ctx.fillStyle = alpha(t.river, 0.75);
+      ctx.fill();
+      ctx.lineWidth = p.lw;
+      ctx.stroke();
+      line(p, [-0.14, 0.08, -0.04, 0.06], 0.4);
+      line(p, [0.04, 0.1, 0.16, 0.08], 0.4);
+      circle(p, -0.46, 0.04, 0.03, p.stone);
+      break;
+    }
+    case "graveyard": {
+      groundShadow(p, 0.45, 0.6);
+      for (let x = -0.6; x <= 0.6; x += 0.12) line(p, [x, 0.12, x, 0.04], 0.8);
+      line(p, [-0.6, 0.07, 0.6, 0.07], 0.6);
+      for (const [x, h] of [[-0.42, 0.2], [-0.16, 0.26], [0.1, 0.18], [0.36, 0.24]] as const) {
+        ctx.beginPath();
+        ctx.moveTo(x - 0.07, 0.0);
+        ctx.lineTo(x - 0.07, -h);
+        ctx.arc(x, -h, 0.07, Math.PI, 0);
+        ctx.lineTo(x + 0.07, 0.0);
+        ctx.closePath();
+        ctx.fillStyle = p.stone;
+        ctx.fill();
+        ctx.lineWidth = p.lw;
+        ctx.stroke();
+        line(p, [x - 0.03, -h * 0.7, x + 0.03, -h * 0.7], 0.4);
+      }
+      cross(0.54, 0.0, 0.34);
+      line(p, [-0.56, 0, -0.52, -0.3, -0.44, -0.42], 1);
+      line(p, [-0.52, -0.3, -0.62, -0.4], 0.7);
+      break;
+    }
+    case "battlefield": {
+      groundShadow(p, 0.45, 0.6);
+      for (const s of [-1, 1]) {
+        line(p, [s * 0.4, 0.04, -s * 0.34, -0.7], 1.6);
+        line(p, [s * 0.4 - 0.02, -0.04, s * 0.4 + 0.14, -0.12], 1.2);
+        line(p, [s * 0.3, -0.05, s * 0.18, -0.16], 1.0);
+      }
+      for (const x of [-0.5, 0.5]) {
+        line(p, [x, 0.04, x, -0.5]);
+        poly(p, [x, -0.5, x + (x < 0 ? 0.2 : -0.2), -0.42, x, -0.34], p.roof, true, 0.004);
+      }
+      for (const [x, y] of [[-0.12, 0.08], [0.16, 0.1], [0, 0.04]] as const) circle(p, x, y, 0.025, p.stone);
+      break;
+    }
+    default:
+      break;
+  }
+}
+
 function paintSymbol(kind: SymbolKind, p: Pen) {
   const { ctx, t } = p;
   switch (kind) {
@@ -800,6 +1114,8 @@ function paintSymbol(kind: SymbolKind, p: Pen) {
       ctx.restore();
       break;
     }
+    default:
+      paintMore(kind, p);
   }
 }
 

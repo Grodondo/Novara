@@ -1,4 +1,4 @@
-import { BookOpen, FileUp, FolderOpen, Plus, Settings, X } from "lucide-react";
+import { FileUp, FolderOpen, Plus, Settings, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { pickFolder, pickImportFile } from "../lib/api";
 import { systemLanguageCode } from "../lib/languages";
@@ -98,55 +98,82 @@ export function Welcome() {
   const missing = books.filter((b) => b.missing);
   if (books.length === missing.length) {
     return (
-      <div className="welcome">
-        <div className="welcome-inner">
-          <p className="eyebrow">Your book, on your computer</p>
-          <h1 className="welcome-title">Begin your first book</h1>
-          <p className="welcome-lede">Everything is stored in a plain folder you own. No accounts, no cloud.</p>
-          <button className="primary welcome-start" disabled={busy} onClick={() => setCreating(true)}>
-            <Plus size={16} /> Create your first book
-          </button>
-          <div className="welcome-sample">
-            <div>
-              <strong>New here?</strong>
-              <span>Explore a finished example book (and a short tour) before starting your own.</span>
-            </div>
-            <button disabled={busy} onClick={() => void run(openSampleBook)}>
-              <BookOpen size={15} /> Explore the sample book
-            </button>
-          </div>
-          <div className="welcome-open">
-            <h2>Already have one?</h2>
-            <div className="welcome-row">
-              <button disabled={busy} onClick={() => void importBook()}>
-                <FileUp size={15} /> Import a Word, EPUB or Markdown file…
+      <div className="welcome intro">
+        <div className="intro-grid">
+          <div className="intro-text">
+            <p className="eyebrow">Welcome to Novara</p>
+            <h1 className="intro-title">
+              Write your book.
+              <br />
+              Keep it yours.
+            </h1>
+            <p className="welcome-lede">A quiet, fast place to write, with your characters, maps and notes beside your pages. Everything stays in a folder on this computer: no account, no cloud.</p>
+            <div className="intro-actions">
+              <button className="primary welcome-start" disabled={busy} onClick={() => setCreating(true)}>
+                Create your first book
               </button>
-              <button disabled={busy} onClick={() => void openFolder()}>
-                <FolderOpen size={15} /> Open a book folder…
+              <button disabled={busy} onClick={() => void run(openSampleBook)} title="A finished example book, with a short tour">
+                Explore the sample book
               </button>
             </div>
+            <p className="intro-more">
+              Already writing somewhere else?{" "}
+              <button className="link-btn" disabled={busy} onClick={() => void openFolder()}>
+                Open a book folder
+              </button>{" "}
+              or{" "}
+              <button className="link-btn" disabled={busy} onClick={() => void importBook()}>
+                import a Word, EPUB or Markdown file
+              </button>
+              .
+            </p>
             {missing.length > 0 && (
               <ul className="recents">
-                {missing.map((b) => (
-                  <li key={b.path}>
+                {missing.map((book) => (
+                  <li key={book.path}>
                     <button
                       className="link-button"
                       onClick={() => {
-                        forgetBook(b.path);
+                        forgetBook(book.path);
                         refresh();
                       }}
                       title="Remove from the list"
                     >
-                      {b.title || folderTitle(b.path)}
-                      <span className="recent-path">{b.path}: not found. Click to remove it from the list.</span>
+                      {book.title || folderTitle(book.path)}
+                      <span className="recent-path">{book.path}: not found. Click to remove it from the list.</span>
                     </button>
                   </li>
                 ))}
               </ul>
             )}
+            {error && <p className="error">{error}</p>}
           </div>
-          {error && <p className="error">{error}</p>}
+          <div className="intro-art" aria-hidden>
+            <span className="intro-book one">
+              <BookCover title="Letters" author="Your name" color="#3e5a3a" />
+            </span>
+            <span className="intro-book two">
+              <BookCover title="The Salt Road" author="Your name" color="#2f4d6b" />
+            </span>
+            <span className="intro-book three">
+              <BookCover title="Your story" author="Your name" color="#7a2e2a" />
+            </span>
+          </div>
         </div>
+        <ul className="intro-points">
+          <li>
+            <strong>Private</strong>
+            <span>Works offline. Your book is a plain folder you own.</span>
+          </li>
+          <li>
+            <strong>Everything beside your pages</strong>
+            <span>Characters that light up in the text, maps you can draw, notes and canvases.</span>
+          </li>
+          <li>
+            <strong>Export anywhere</strong>
+            <span>PDF, Word, EPUB and more, with your cover and maps.</span>
+          </li>
+        </ul>
         {dialog}
       </div>
     );

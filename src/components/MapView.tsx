@@ -106,6 +106,29 @@ export function MapView({ path }: { path: string }) {
 
   // A drawn map keeps a picture of itself next to its file (for the gallery, exports and sharing), refreshed a moment after the last stroke.
   const root = useStore((s) => s.root);
+
+  // Opening a drawn map shows its saved picture at once. The map is only redrawn from its strokes (a slow job for a big map)
+  // when you start drawing, or if the picture is missing.
+  const picture = useImageUrl(data.drawing ? joinPath(folder, data.image) : undefined);
+  const [pictureMissing, setPictureMissing] = useState(false);
+  const [drew, setDrew] = useState(mode === "draw");
+  const [canvasOn, setCanvasOn] = useState(mode === "draw");
+  useEffect(() => {
+    if (data.drawing && root) void fsApi.exists(root, joinPath(folder, data.image)).then((ok) => !ok && setPictureMissing(true), () => setPictureMissing(true));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (mode === "draw") setDrew(true);
+  }, [mode]);
+  useEffect(() => {
+    if (!drew || canvasOn) return;
+    // Two frames, so "Preparing the map…" is on screen before the redraw starts holding things up.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => setCanvasOn(true));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [drew, canvasOn]);
+  const showCanvas = Boolean(data.drawing) && (pictureMissing || canvasOn);
   const pngTimer = useRef<number>();
   const pngPending = useRef<Drawing | null>(null);
   const writePng = async () => {
@@ -280,11 +303,17 @@ export function MapView({ path }: { path: string }) {
       onPointerDown={onBackground}
       onDoubleClick={(e) => mode === "pins" && !(e.target as HTMLElement).closest(OVER_MAP) && addPinAt(e.clientX, e.clientY)}
     >
-      {data.drawing && (
+      {showCanvas && (
         <div className="map-world" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.k})` }}>
           <DrawCanvas editor={editor} />
         </div>
       )}
+      {data.drawing && !showCanvas && picture && (
+        <div className="map-world" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.k})` }}>
+          <img src={picture} alt="" draggable={false} style={{ width: data.drawing.width, height: data.drawing.height }} />
+        </div>
+      )}
+      {data.drawing && drew && !canvasOn && !pictureMissing && <p className="map-preparing">Preparing the map…</p>}
       {imageUrl && (
         <div className="map-world" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.k})` }}>
           <img src={imageUrl} alt="" draggable={false} onLoad={(e) => setSize({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })} />
