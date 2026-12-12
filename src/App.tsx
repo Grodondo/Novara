@@ -21,7 +21,7 @@ import { QuickSwitcher } from "./components/QuickSwitcher";
 import { DocumentEditor } from "./editor/DocumentEditor";
 import { BookSettings } from "./components/BookSettings";
 import { ExportDialog } from "./components/ExportDialog";
-import { AboutDialog, ShortcutsDialog } from "./components/HelpDialogs";
+import { AboutDialog, LicensesDialog, ShortcutsDialog } from "./components/HelpDialogs";
 import { CharacterSheet } from "./components/CharacterSheet";
 import { FolderPage } from "./components/FolderPage";
 import { ManuscriptPage } from "./components/ManuscriptPage";
@@ -37,6 +37,7 @@ import { Welcome } from "./components/Welcome";
 import { useStore } from "./lib/store";
 import { htmlLang, languageOf } from "./lib/languages";
 import { t, takeReopen } from "./i18n";
+import { UpdateNotice } from "./components/UpdateNotice";
 import { OVERVIEW_PATH } from "./lib/types";
 
 /** Sections that open as a hub (search, tags) instead of a plain folder listing. */
@@ -160,6 +161,8 @@ export default function App() {
       {dialog?.kind === "wordcount" && <WordCount />}
       {dialog?.kind === "shortcuts" && <ShortcutsDialog />}
       {dialog?.kind === "about" && <AboutDialog />}
+      {dialog?.kind === "licenses" && <LicensesDialog />}
+      <UpdateNotice />
       {dialog?.kind === "switcher" && <QuickSwitcher />}
       {dialog?.kind === "newmap" && <NewMapDialog folder={dialog.folder} />}
       {dialog?.kind === "find" && <FindDialog />}

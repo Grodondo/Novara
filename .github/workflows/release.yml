@@ -46,20 +46,52 @@ jobs:
 
       - run: npm ci
 
-      - uses: tauri-apps/tauri-action@v0
+      - name: Tests
+        run: npm test
+
+      # Refresh the bundled list of third-party licenses so it always matches what this build includes.
+      - name: Third-party licenses
+        run: node scripts/licenses.mjs
+
+      # Optional macOS signing and notarization (see docs/RELEASING.md). The variables are only set when the secrets
+      # exist: an empty APPLE_CERTIFICATE would make the build try, and fail, to sign.
+      - name: Apple signing secrets, when set
+        if: matrix.platform == 'macos-latest'
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Optional code signing: add these secrets to sign the installers (see docs/RELEASING.md).
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
+            value="${!name}"
+            if [ -n "$value" ]; then
+              { echo "$name<<APPLE_SECRET_END"; echo "$value"; echo "APPLE_SECRET_END"; } >> "$GITHUB_ENV"
+            fi
+          done
+
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Required: signs the update files so installed copies can update themselves (see docs/RELEASING.md).
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tagName: ${{ github.ref_name }}
           releaseName: "Novara ${{ github.ref_name }}"
-          releaseBody: "Download the installer for your system below. Windows: the .exe setup. macOS: the .dmg. Linux: the .AppImage or .deb."
+          releaseBody: |
+            Download the installer for your system below:
+            - **Windows:** `Novara_<version>_x64-setup.exe` (or the standalone `novara.exe`, no installation needed). If SmartScreen says "Windows protected your PC", choose *More info* → *Run anyway*.
+            - **macOS:** the `.dmg` (`aarch64` for Apple Silicon, `x64` for Intel Macs). If macOS says the app is damaged or can't be opened, run `xattr -cr /Applications/Novara.app` in Terminal once.
+            - **Linux:** the `.AppImage` or `.deb`.
+
+            Already using Novara? It offers the new version by itself (Help → Check for updates).
           releaseDraft: true
           prerelease: false
           args: ${{ matrix.args }}
+          # The update manifest points Windows at the setup .exe, which installs per user without admin rights.
+          updaterJsonPreferNsis: true
+          # Also attach the plain Windows exe, for people who prefer not to install.
+          uploadPlainBinary: ${{ matrix.platform == 'windows-latest' }}

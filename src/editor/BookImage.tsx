@@ -22,7 +22,7 @@ const SIZES: [string, number][] = [
   ["S", 25],
   ["M", 50],
   ["L", 75],
-  ["Full", 100],
+  [t("Full"), 100],
 ];
 
 function PictureView({ node, selected, updateAttributes, deleteNode, editor }: NodeViewProps) {

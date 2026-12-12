@@ -38,7 +38,7 @@ export async function pickImage(): Promise<string | null> {
   const result = await open({
     multiple: false,
     title: t("Choose an image"),
-    filters: [{ name: "Images", extensions: ["png", "jpg", "jpeg", "webp", "gif", "svg"] }],
+    filters: [{ name: t("Images"), extensions: ["png", "jpg", "jpeg", "webp", "gif", "svg"] }],
   });
   return typeof result === "string" ? result : null;
 }
@@ -47,7 +47,7 @@ export async function pickImportFile(): Promise<string | null> {
   const result = await open({
     multiple: false,
     title: t("Choose a file to import"),
-    filters: [{ name: "Documents", extensions: ["docx", "epub", "md", "markdown", "txt", "html", "htm"] }],
+    filters: [{ name: t("Documents"), extensions: ["docx", "epub", "md", "markdown", "txt", "html", "htm"] }],
   });
   return typeof result === "string" ? result : null;
 }

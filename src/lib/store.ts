@@ -79,6 +79,7 @@ export type Dialog =
   | { kind: "wordcount" }
   | { kind: "shortcuts" }
   | { kind: "about" }
+  | { kind: "licenses" }
   | { kind: "switcher" }
   | { kind: "newmap"; folder: string }
   | { kind: "find" }

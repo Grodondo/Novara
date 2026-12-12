@@ -13,6 +13,7 @@ import { openSampleBook } from "../lib/sampleBook";
 import { startComment } from "../editor/comments";
 import { currentLanguage, t, UI_LANGUAGES } from "../i18n";
 import { changeLanguage } from "./LanguagePicker";
+import { checkForUpdates, setAutoCheck, useUpdates } from "../lib/updates";
 
 export interface MenuEntry {
   label: string;
@@ -213,7 +214,9 @@ function buildMenus(): { label: string; items: MenuEntry[] }[] {
         { label: t("Take the tour"), onSelect: () => useTour.getState().start() },
         { label: t("Open the sample book"), onSelect: () => void openSampleBook().catch((e) => s.notify(String(e?.message ?? e))) },
         { label: t("Keyboard shortcuts"), separatorBefore: true, onSelect: () => s.openDialog({ kind: "shortcuts" }) },
-        { label: t("About"), onSelect: () => s.openDialog({ kind: "about" }) },
+        { label: t("Check for updates…"), separatorBefore: true, onSelect: () => void checkForUpdates(true) },
+        { label: t("Check for updates automatically"), checked: useUpdates.getState().auto, onSelect: () => setAutoCheck(!useUpdates.getState().auto) },
+        { label: t("About"), separatorBefore: true, onSelect: () => s.openDialog({ kind: "about" }) },
       ],
     },
   ];

@@ -33,7 +33,13 @@
 
 ## Download
 
-Get the installer for your system from the [Releases page](https://github.com/Grodondo/Novara/releases): a Windows setup, a macOS disk image, or a Linux AppImage/.deb. Windows users can also run the standalone `novara.exe` with no installation.
+Get the installer for your system from the [Releases page](https://github.com/Grodondo/Novara/releases):
+
+- **Windows:** the `setup.exe`, or the standalone `novara.exe` if you prefer not to install anything. Windows may show "Windows protected your PC" because the installer is not signed yet: choose *More info* → *Run anyway*.
+- **macOS:** the `.dmg` (`aarch64` for Apple Silicon, `x64` for Intel). If macOS says the app is damaged or can't be opened, run `xattr -cr /Applications/Novara.app` in Terminal once.
+- **Linux:** the `.AppImage` or `.deb`.
+
+Novara updates itself: when a new version is out, it offers to install it (Help → Check for updates). That check is the only time it goes online, and it sends nothing about you or your books; turn it off under Help → Check for updates automatically.
 
 The first time you open Novara, a short tour and a ready-made sample book ("The Salt Road") show you around.
 
