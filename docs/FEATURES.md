@@ -54,6 +54,8 @@ Built with **Tauri 2 (Rust) + React + TypeScript + TipTap + Typst**. Licensed un
 
 **App language** (View → Language, or the picker on the welcome screen): English, Español, Français, Deutsch, Português, Italiano, 简体中文, 日本語. The first time it starts, Novara uses the language chosen in the installer, otherwise the system language. Switching restarts the interface and comes back to the open book and page. The language of each book (spelling, quotes) is a separate setting.
 
+**Updates** (Help → Check for updates): a few seconds after starting, Novara asks the latest GitHub release whether there is a newer version and offers *Install and restart*; your work is saved first. Nothing about you or your books is sent. Help → Check for updates automatically turns the start-up check off. Help → About shows the version and the third-party licenses.
+
 **Themes** (View → Theme): White, Warm yellow, Sage, Dark, Midnight, or match the system, plus accent colours.
 
 **Spelling and autocorrect** (Book settings → Writing aids)

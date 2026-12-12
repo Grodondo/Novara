@@ -49,7 +49,7 @@ fn natural_cmp(a: &str, b: &str) -> Ordering {
             (None, Some(_)) => return Ordering::Less,
             (Some(_), None) => return Ordering::Greater,
             (Some(x), Some(y)) if x.is_ascii_digit() && y.is_ascii_digit() => {
-                let mut take = |it: &mut std::iter::Peekable<std::str::Chars>| {
+                let take = |it: &mut std::iter::Peekable<std::str::Chars>| {
                     let mut digits = String::new();
                     while let Some(c) = it.peek().copied().filter(|c| c.is_ascii_digit()) {
                         digits.push(c);
@@ -243,8 +243,11 @@ fn parse_reg_value(output: &str) -> Option<u32> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
-        .plugin(tauri_plugin_dialog::init())
+    let builder = tauri::Builder::default().plugin(tauri_plugin_dialog::init());
+    // Updates come from the GitHub release (see plugins.updater in tauri.conf.json); the process plugin restarts into the new version.
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_updater::Builder::new().build()).plugin(tauri_plugin_process::init());
+    builder
         .manage(extensions::Mcp::default())
         .invoke_handler(tauri::generate_handler![
             scan_tree,

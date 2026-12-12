@@ -27,7 +27,7 @@ function ExtensionCard({ ext }: { ext: LoadedExtension }) {
             v{m.version}
             {m.author && ` · ${m.author}`}
           </span>
-          <span className={`ex-state${enabled ? " on" : ""}`}>{enabled ? "On" : "Off"}</span>
+          <span className={`ex-state${enabled ? " on" : ""}`}>{enabled ? t("On") : t("Off")}</span>
         </div>
         {m.description && <p className="ex-desc">{m.description}</p>}
         {m.commands.length > 0 && (
