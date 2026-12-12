@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { create } from "zustand";
+import { t } from "../i18n";
 
 const DONE_KEY = "novara.tour-done";
 
@@ -29,14 +30,14 @@ interface Step {
 }
 
 const STEPS: Step[] = [
-  { title: "Welcome to Novara", text: "A one-minute look around. Everything you write stays in a folder on this computer: no account, no cloud." },
-  { target: ".sidebar", title: "Your book, as folders", text: "Manuscript holds your chapters and scenes. Characters, Places, Notes and Research hold everything else. Click once to open, right-click for rename and delete, drag to reorder." },
-  { target: ".main", title: "Write like in a word processor", text: "The toolbar styles your text, and the page title too: click it and the same buttons style the title. Only reading? View → Formatting toolbar hides it." },
-  { target: '.sidebar [data-path="Characters"]', title: "Characters that know their names", text: "Each character has a card with a portrait, aliases and details. Wherever a name or alias appears in your text it is highlighted: hover for a peek, click to see their card." },
-  { target: '.sidebar [data-path="Places"]', title: "Places and maps", text: "Describe places, draw a map in Novara or upload one, and pin places onto it. Notes and Research work like linked notes: type [[ to link to anything." },
-  { target: '.sidebar [data-path^="Places/"][data-path$="Coast"], .sidebar [data-path="Places"]', title: "Draw your own maps", text: "Paint land and sea, raise mountains, set climates, and place cities, forts and labels, right inside Novara. Or upload a picture of a map instead. Places → New map… starts one." },
-  { target: '.sidebar [data-path$=".canvas.json"], .sidebar [data-path="Notes"]', title: "Canvases for planning", text: "A canvas is a free board of cards and arrows: plot the story, map who knows whom, or sketch a timeline. Notes → New canvas starts one, and cards can point at any page or character." },  { target: ".menubar", title: "The tools are in the menus", text: "Find and replace across the whole book, version history snapshots, import from Word or Markdown, export to PDF, Word and more, and Extensions for add-ons such as translation." },
-  { title: "That's it", text: "Right-click almost anything for options, and the Novara icon at the top left takes you back to your books. Help → Take the tour shows this again." },
+  { title: t("Welcome to Novara"), text: t("A one-minute look around. Everything you write stays in a folder on this computer: no account, no cloud.") },
+  { target: ".sidebar", title: t("Your book, as folders"), text: t("Manuscript holds your chapters and scenes. Characters, Places, Notes and Research hold everything else. Click once to open, right-click for rename and delete, drag to reorder.") },
+  { target: ".main", title: t("Write like in a word processor"), text: t("The toolbar styles your text, and the page title too: click it and the same buttons style the title. Only reading? View → Formatting toolbar hides it.") },
+  { target: '.sidebar [data-path="Characters"]', title: t("Characters that know their names"), text: t("Each character has a card with a portrait, aliases and details. Wherever a name or alias appears in your text it is highlighted: hover for a peek, click to see their card.") },
+  { target: '.sidebar [data-path="Places"]', title: t("Places and maps"), text: t("Describe places, draw a map in Novara or upload one, and pin places onto it. Notes and Research work like linked notes: type [[ to link to anything.") },
+  { target: '.sidebar [data-path^="Places/"][data-path$="Coast"], .sidebar [data-path="Places"]', title: t("Draw your own maps"), text: t("Paint land and sea, raise mountains, set climates, and place cities, forts and labels, right inside Novara. Or upload a picture of a map instead. Places → New map… starts one.") },
+  { target: '.sidebar [data-path$=".canvas.json"], .sidebar [data-path="Notes"]', title: t("Canvases for planning"), text: t("A canvas is a free board of cards and arrows: plot the story, map who knows whom, or sketch a timeline. Notes → New canvas starts one, and cards can point at any page or character.") },  { target: ".menubar", title: t("The tools are in the menus"), text: t("Find and replace across the whole book, version history snapshots, import from Word or Markdown, export to PDF, Word and more, and Extensions for add-ons such as translation.") },
+  { title: t("That's it"), text: t("Right-click almost anything for options, and the Novara icon at the top left takes you back to your books. Help → Take the tour shows this again.") },
 ];
 
 const PAD = 6;
@@ -89,22 +90,22 @@ export function Tour() {
   }
 
   return (
-    <div className="tour" role="dialog" aria-label="Tour">
+    <div className="tour" role="dialog" aria-label={t("Tour")}>
       {rect ? <div className="tour-spot" style={{ left: rect.left - PAD, top: rect.top - PAD, width: rect.width + PAD * 2, height: rect.height + PAD * 2 }} /> : <div className="tour-dim" />}
       <div className="tour-card" style={card}>
         <small>
-          {index + 1} of {STEPS.length}
+          {t("{n} of {total}", { n: index + 1, total: STEPS.length })}
         </small>
         <h3>{step.title}</h3>
         <p>{step.text}</p>
         <div className="tour-actions">
           <button className="plain" onClick={finish}>
-            {last ? "Close" : "Skip tour"}
+            {last ? t("Close") : t("Skip tour")}
           </button>
           <span>
-            {index > 0 && <button onClick={() => setIndex(index - 1)}>Back</button>}
+            {index > 0 && <button onClick={() => setIndex(index - 1)}>{t("Back")}</button>}
             <button className="primary" onClick={() => (last ? finish() : setIndex(index + 1))}>
-              {last ? "Start writing" : "Next"}
+              {last ? t("Start writing") : t("Next")}
             </button>
           </span>
         </div>

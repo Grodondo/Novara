@@ -5,6 +5,7 @@ import { getActiveEditor } from "../editor/editorRef";
 import { useStore } from "../lib/store";
 import { parseManifest, type Manifest } from "./manifest";
 import { authorize, WORKER_BOOT } from "./sandbox";
+import { t } from "../i18n";
 
 export interface McpServerConfig {
   name: string;
@@ -83,7 +84,7 @@ const textToHtml = (text: string) =>
 
 function documentEditor() {
   const editor = getActiveEditor();
-  if (!editor || useStore.getState().view.kind !== "document") throw new Error("Open a document first.");
+  if (!editor || useStore.getState().view.kind !== "document") throw new Error(t("Open a document first."));
   return editor;
 }
 
@@ -95,7 +96,7 @@ export const useExtensions = create<ExtensionState>((set, get) => {
 
   const mcpCall = async (name: string, method: string, params: unknown) => {
     const server = get().servers.find((s) => s.name === name);
-    if (!server) throw new Error(`The MCP server “${name}” is not set up. Add it under Extensions → Manage extensions → MCP servers.`);
+    if (!server) throw new Error(t("The MCP server “{name}” is not set up. Add it under Extensions → Manage extensions → MCP servers.", { name }));
     return invoke<Record<string, unknown>>("mcp_call", { key: name, config: { command: server.command, args: server.args, env: server.env }, method, params });
   };
 
@@ -198,7 +199,7 @@ export const useExtensions = create<ExtensionState>((set, get) => {
     },
 
     install: async () => {
-      const source = await open({ directory: true, multiple: false, title: "Choose the extension's folder" });
+      const source = await open({ directory: true, multiple: false, title: t("Choose the extension's folder") });
       if (typeof source !== "string") return null;
       const id = await invoke<string>("ext_install", { source });
       stop(id);

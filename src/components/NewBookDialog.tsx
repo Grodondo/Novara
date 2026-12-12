@@ -6,6 +6,7 @@ import { COVER_COLORS, coverColor } from "../lib/library";
 import { STRUCTURES, structureOf, type NewBookOptions, type Structure } from "../lib/newBook";
 import { BookCover } from "./BookCover";
 import { Modal } from "./Modal";
+import { t } from "../i18n";
 
 const PARENT_KEY = "last-book-parent";
 
@@ -28,7 +29,7 @@ export function NewBookDialog({ busy, onCreate, onClose }: { busy: boolean; onCr
   const number = (v: string) => (v.trim() && Number(v) > 0 ? Math.round(Number(v)) : undefined);
 
   const choose = async () => {
-    const picked = await pickFolder("Choose where to create the book");
+    const picked = await pickFolder(t("Choose where to create the book"));
     if (picked) setParent(picked);
     return picked ?? parent;
   };
@@ -51,22 +52,21 @@ export function NewBookDialog({ busy, onCreate, onClose }: { busy: boolean; onCr
 
   return (
     <Modal
-      title="New book"
+      title={t("New book")}
       onClose={onClose}
       wide
       footer={
         <>
           <span className="nb-where" title={parent ?? undefined}>
             <FolderOpen size={15} />
-            {parent ? <span>Saved in {parent}</span> : <span>You will choose where to save it</span>}
+            {parent ? <span>{t("Saved in {folder}", { folder: parent })}</span> : <span>{t("You will choose where to save it")}</span>}
             <button className="link-btn" onClick={() => void choose()}>
-              {parent ? "Change" : "Choose…"}
+              {parent ? t("Change") : t("Choose…")}
             </button>
           </span>
-          <button onClick={onClose}>Cancel</button>
+          <button onClick={onClose}>{t("Cancel")}</button>
           <button className="primary" disabled={busy || !title.trim()} onClick={() => void submit()}>
-            Create book
-          </button>
+            {t("Create book")}</button>
         </>
       }
     >
@@ -79,23 +79,23 @@ export function NewBookDialog({ busy, onCreate, onClose }: { busy: boolean; onCr
       >
         <div className="nb-main">
           <section>
-            <h3>About the book</h3>
+            <h3>{t("About the book")}</h3>
             <label className="field">
-              <span>Title</span>
-              <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Untitled" autoFocus />
+              <span>{t("Title")}</span>
+              <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t("Untitled")} autoFocus />
             </label>
             <label className="field">
-              <span>Subtitle (optional)</span>
+              <span>{t("Subtitle (optional)")}</span>
               <input value={subtitle} onChange={(e) => setSubtitle(e.target.value)} />
             </label>
             <div className="nb-row">
               <label className="field">
-                <span>Author</span>
-                <input value={author} onChange={(e) => setAuthor(e.target.value)} placeholder="Your name" />
+                <span>{t("Author")}</span>
+                <input value={author} onChange={(e) => setAuthor(e.target.value)} placeholder={t("Your name")} />
               </label>
               <label className="field">
-                <span>Language</span>
-                <select value={language} onChange={(e) => setLanguage(e.target.value)} title="Spelling, autocorrect and quotation marks follow this. You can change it later in Book settings.">
+                <span>{t("Language")}</span>
+                <select value={language} onChange={(e) => setLanguage(e.target.value)} title={t("Spelling, autocorrect and quotation marks follow this. You can change it later in Book settings.")}>
                   {LANGUAGES.map((l) => (
                     <option key={l.code} value={l.code}>
                       {l.label}
@@ -107,8 +107,8 @@ export function NewBookDialog({ busy, onCreate, onClose }: { busy: boolean; onCr
           </section>
 
           <section>
-            <h3>How it begins</h3>
-            <div className="nb-structures" role="radiogroup" aria-label="Starting structure">
+            <h3>{t("How it begins")}</h3>
+            <div className="nb-structures" role="radiogroup" aria-label={t("Starting structure")}>
               {STRUCTURES.map((s) => (
                 <button type="button" key={s.id} role="radio" aria-checked={structure === s.id} className={structure === s.id ? "on" : ""} onClick={() => setStructure(s.id)}>
                   <strong>{s.label}</strong>
@@ -116,40 +116,37 @@ export function NewBookDialog({ busy, onCreate, onClose }: { busy: boolean; onCr
                 </button>
               ))}
             </div>
-            <p className="muted small">You can add, rename and reorder everything later; this only saves you the first few clicks.</p>
+            <p className="muted small">{t("You can add, rename and reorder everything later; this only saves you the first few clicks.")}</p>
           </section>
 
           <section>
-            <h3>Goals and writing help</h3>
+            <h3>{t("Goals and writing help")}</h3>
             <div className="nb-row">
               <label className="field">
-                <span>Words per day (optional)</span>
-                <input type="number" min={0} step={50} value={daily} onChange={(e) => setDaily(e.target.value)} placeholder="No goal" />
+                <span>{t("Words per day (optional)")}</span>
+                <input type="number" min={0} step={50} value={daily} onChange={(e) => setDaily(e.target.value)} placeholder={t("No goal")} />
               </label>
               <label className="field">
-                <span>Book length goal (optional)</span>
-                <input type="number" min={0} step={1000} value={total} onChange={(e) => setTotal(e.target.value)} placeholder="No goal" />
+                <span>{t("Book length goal (optional)")}</span>
+                <input type="number" min={0} step={1000} value={total} onChange={(e) => setTotal(e.target.value)} placeholder={t("No goal")} />
               </label>
             </div>
             <label className="nb-check">
-              <input type="checkbox" checked={spellcheck} onChange={(e) => setSpellcheck(e.target.checked)} /> Check spelling as I write
-            </label>
+              <input type="checkbox" checked={spellcheck} onChange={(e) => setSpellcheck(e.target.checked)} /> {t("Check spelling as I write")}</label>
             <label className="nb-check">
-              <input type="checkbox" checked={autocorrect} onChange={(e) => setAutocorrect(e.target.checked)} /> Autocorrect quotes, dashes and typos
-            </label>
+              <input type="checkbox" checked={autocorrect} onChange={(e) => setAutocorrect(e.target.checked)} /> {t("Autocorrect quotes, dashes and typos")}</label>
           </section>
         </div>
 
-        <aside className="nb-side" aria-label="Preview">
+        <aside className="nb-side" aria-label={t("Preview")}>
           <BookCover title={shownTitle} author={author.trim() || undefined} color={cover} />
-          <div className="nb-colors" role="radiogroup" aria-label="Cover colour">
+          <div className="nb-colors" role="radiogroup" aria-label={t("Cover colour")}>
             {COVER_COLORS.map((c) => (
-              <button type="button" key={c} role="radio" aria-checked={cover === c} className={cover === c ? "on" : ""} style={{ background: c }} onClick={() => setColor(c)} title="Cover colour" aria-label={`Cover colour ${c}`} />
+              <button type="button" key={c} role="radio" aria-checked={cover === c} className={cover === c ? "on" : ""} style={{ background: c }} onClick={() => setColor(c)} title={t("Cover colour")} aria-label={t("Cover colour {c}", { c })} />
             ))}
           </div>
           <p className="muted small">
-            <ImageIcon size={13} /> Add a picture cover later in Book settings.
-          </p>
+            <ImageIcon size={13} /> {t("Add a picture cover later in Book settings.")}</p>
           <ul className="nb-outline">
             {structureOf(structure).pages.map((p) => (
               <li key={p}>{p.replace(/^Manuscript\//, "").replace(/\.html$/, "")}</li>

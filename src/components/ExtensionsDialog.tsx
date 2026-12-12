@@ -5,6 +5,7 @@ import { PERMISSIONS } from "../extensions/manifest";
 import { grantOf, useExtensions, type LoadedExtension, type McpServerConfig } from "../extensions/runtime";
 import { useStore } from "../lib/store";
 import { Modal } from "./Modal";
+import { t } from "../i18n";
 
 function ExtensionCard({ ext }: { ext: LoadedExtension }) {
   const m = ext.manifest;
@@ -31,7 +32,7 @@ function ExtensionCard({ ext }: { ext: LoadedExtension }) {
         {m.description && <p className="ex-desc">{m.description}</p>}
         {m.commands.length > 0 && (
           <div className="ex-section">
-            <span className="ex-label">Adds</span>
+            <span className="ex-label">{t("Adds")}</span>
             <span className="ex-chips">
               {m.commands.map((c) => (
                 <span key={c.id} className="ex-chip">
@@ -42,16 +43,16 @@ function ExtensionCard({ ext }: { ext: LoadedExtension }) {
           </div>
         )}
         <div className="ex-section">
-          <span className="ex-label">Can</span>
+          <span className="ex-label">{t("Can")}</span>
           {m.permissions.length === 0 ? (
-            <span className="ex-none">Nothing beyond its own commands</span>
+            <span className="ex-none">{t("Nothing beyond its own commands")}</span>
           ) : (
             <ul className="ex-perms">
               {m.permissions.map((p) => (
                 <li key={p} title={PERMISSIONS[p].detail}>
                   {PERMISSIONS[p].label}
                   {p === "network" && m.network.length > 0 && <em>{m.network.join(", ")}</em>}
-                  {p === "mcp" && m.mcp.length > 0 && <em>{m.mcp.map((n) => (servers.some((s) => s.name === n) ? n : `${n} (not set up yet)`)).join(", ")}</em>}
+                  {p === "mcp" && m.mcp.length > 0 && <em>{m.mcp.map((n) => (servers.some((s) => s.name === n) ? n : t("{name} (not set up yet)", { name: n }))).join(", ")}</em>}
                 </li>
               ))}
             </ul>
@@ -61,9 +62,9 @@ function ExtensionCard({ ext }: { ext: LoadedExtension }) {
       </div>
       <div className="ex-actions">
         <button className={enabled ? "" : "primary"} onClick={() => setEnabled(m.id, !enabled)}>
-          {enabled ? "Turn off" : changed ? "Allow new permissions" : "Allow and turn on"}
+          {enabled ? t("Turn off") : changed ? t("Allow new permissions") : t("Allow and turn on")}
         </button>
-        <button className="plain danger" aria-label={`Remove ${m.name}`} title="Remove" onClick={() => remove(m.id).catch((e) => setError(String(e)))}>
+        <button className="plain danger" aria-label={t("Remove {name}", { name: m.name })} title={t("Remove")} onClick={() => remove(m.id).catch((e) => setError(String(e)))}>
           <Trash2 size={15} />
         </button>
       </div>
@@ -97,27 +98,26 @@ function ServerForm({ onAdd }: { onAdd: (s: McpServerConfig) => void }) {
         setEnv("");
       }}
     >
-      <h3>Add an MCP server</h3>
+      <h3>{t("Add an MCP server")}</h3>
       <label className="field">
-        <span>Name (extensions refer to it by this)</span>
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="translator" />
+        <span>{t("Name (extensions refer to it by this)")}</span>
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t("translator")} />
       </label>
-      {taken && <p className="error">There is already a server with that name.</p>}
+      {taken && <p className="error">{t("There is already a server with that name.")}</p>}
       <label className="field">
-        <span>Program to run</span>
+        <span>{t("Program to run")}</span>
         <input value={command} onChange={(e) => setCommand(e.target.value)} placeholder="npx" />
       </label>
       <label className="field">
-        <span>Arguments (one per line)</span>
+        <span>{t("Arguments (one per line)")}</span>
         <textarea rows={3} value={args} onChange={(e) => setArgs(e.target.value)} placeholder={"-y\nsome-mcp-server"} />
       </label>
       <label className="field">
-        <span>Environment variables (NAME=value, one per line)</span>
+        <span>{t("Environment variables (NAME=value, one per line)")}</span>
         <textarea rows={2} value={env} onChange={(e) => setEnv(e.target.value)} placeholder="API_KEY=…" />
       </label>
       <button type="submit" className="primary" disabled={!valid}>
-        <Plug size={15} /> Add server
-      </button>
+        <Plug size={15} /> {t("Add server")}</button>
     </form>
   );
 }
@@ -128,21 +128,20 @@ function ServersTab() {
   const [report, setReport] = useState<Record<string, string>>({});
 
   const test = async (s: McpServerConfig) => {
-    setReport((r) => ({ ...r, [s.name]: "Starting…" }));
+    setReport((r) => ({ ...r, [s.name]: t("Starting…") }));
     try {
       const res = await invoke<{ tools?: { name: string }[] }>("mcp_call", { key: s.name, config: { command: s.command, args: s.args, env: s.env }, method: "tools/list", params: {} });
       const names = (res.tools ?? []).map((t) => t.name);
-      setReport((r) => ({ ...r, [s.name]: names.length ? `Works. Tools: ${names.join(", ")}` : "Works, but it offers no tools." }));
+      setReport((r) => ({ ...r, [s.name]: names.length ? t("Works. Tools: {tools}", { tools: names.join(", ") }) : t("Works, but it offers no tools.") }));
     } catch (e) {
-      setReport((r) => ({ ...r, [s.name]: `Could not start it: ${e instanceof Error ? e.message : String(e)}` }));
+      setReport((r) => ({ ...r, [s.name]: t("Could not start it: {error}", { error: e instanceof Error ? e.message : String(e) }) }));
     }
   };
 
   return (
     <div className="ex-pane">
       <p className="ex-intro">
-        MCP servers are programs on your computer that extensions can use as tools (translation, research and so on). Novara starts them only when an extension you allowed asks for one, and only the servers you add here can be used.
-      </p>
+        {t("MCP servers are programs on your computer that extensions can use as tools (translation, research and so on). Novara starts them only when an extension you allowed asks for one, and only the servers you add here can be used.")}</p>
       <ul className="ex-list">
         {servers.map((s) => (
           <li key={s.name} className="ex-card">
@@ -157,8 +156,8 @@ function ServersTab() {
               {report[s.name] && <p className="ex-note">{report[s.name]}</p>}
             </div>
               <div className="ex-actions">
-                <button onClick={() => void test(s)}>Test</button>
-                <button className="plain danger" aria-label={`Remove ${s.name}`} title="Remove" onClick={() => saveServers(servers.filter((x) => x.name !== s.name))}>
+                <button onClick={() => void test(s)}>{t("Test")}</button>
+                <button className="plain danger" aria-label={t("Remove {name}", { name: s.name })} title={t("Remove")} onClick={() => saveServers(servers.filter((x) => x.name !== s.name))}>
                   <Trash2 size={15} />
                 </button>
               </div>
@@ -183,25 +182,21 @@ export function ExtensionsDialog() {
   useEffect(() => void refresh().catch((e) => setError(String(e))), [refresh]);
 
   return (
-    <Modal title="Extensions" onClose={() => openDialog(null)} wide>
+    <Modal title={t("Extensions")} onClose={() => openDialog(null)} wide>
       <div className="ex-body">
       <div className="ex-top">
         <div className="seg" role="tablist">
           <button className={tab === "installed" ? "on" : ""} onClick={() => setTab("installed")}>
-            Installed
-          </button>
+            {t("Installed")}</button>
           <button className={tab === "servers" ? "on" : ""} onClick={() => setTab("servers")}>
-            MCP servers
-          </button>
+            {t("MCP servers")}</button>
         </div>
         {tab === "installed" && (
           <div className="ex-bar">
             <button onClick={() => void refresh()}>
-              <RefreshCw size={15} /> Reload
-            </button>
+              <RefreshCw size={15} /> {t("Reload")}</button>
             <button className="primary" onClick={() => void install().catch((e) => setError(e instanceof Error ? e.message : String(e)))}>
-              <FolderPlus size={15} /> Install from folder…
-            </button>
+              <FolderPlus size={15} /> {t("Install from folder…")}</button>
           </div>
         )}
       </div>
@@ -211,11 +206,10 @@ export function ExtensionsDialog() {
           {loaded.length === 0 ? (
             <div className="ex-empty">
               <Download size={28} />
-              <strong>No extensions yet</strong>
+              <strong>{t("No extensions yet")}</strong>
               <p>
-                An extension is a folder with an <code>extension.json</code> and a script. Install one with the button above.
-              </p>
-              {folder && <small>Installed extensions live in {folder}</small>}
+                {t("An extension is a folder with an {file} and a script. Install one with the button above.").split("{file}").flatMap((part, i) => (i ? [<code key={i}>extension.json</code>, part] : [part]))}</p>
+              {folder && <small>{t("Installed extensions live in {folder}", { folder })}</small>}
             </div>
           ) : (
             <ul className="ex-list">
@@ -260,15 +254,14 @@ export function ExtensionLayer() {
           onClose={closeOutput}
           footer={
             <>
-              <button onClick={() => void navigator.clipboard.writeText(output.text)}>Copy</button>
-              <button onClick={() => applyOutput("insert")}>Insert after selection</button>
+              <button onClick={() => void navigator.clipboard.writeText(output.text)}>{t("Copy")}</button>
+              <button onClick={() => applyOutput("insert")}>{t("Insert after selection")}</button>
               <button className="primary" onClick={() => applyOutput("replace")}>
-                Replace selection
-              </button>
+                {t("Replace selection")}</button>
             </>
           }
         >
-          <p className="muted">From {name ?? "an extension"}</p>
+          <p className="muted">{t("From {name}", { name: name ?? t("an extension") })}</p>
           <textarea className="ex-output" readOnly value={output.text} rows={12} />
         </Modal>
       )}

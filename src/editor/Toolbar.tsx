@@ -8,8 +8,9 @@ import { useStore } from "../lib/store";
 import { DEFAULT_TEXT_STYLE, type TitleStyle } from "../lib/types";
 import { changeIndent, clearFormatting, currentStyle, setFontSize, setLineHeight, setParagraphStyle, type ParagraphStyle } from "./commands";
 import { insertPickedPicture } from "./pictures";
+import { t } from "../i18n";
 
-const STYLE_LABELS: Record<ParagraphStyle, string> = { p: "Normal text", h1: "Heading 1", h2: "Heading 2", h3: "Heading 3", quote: "Quote" };
+const STYLE_LABELS: Record<ParagraphStyle, string> = { p: t("Normal text"), h1: t("Heading 1"), h2: t("Heading 2"), h3: t("Heading 3"), quote: t("Quote") };
 const LINE_SPACINGS = [1, 1.15, 1.5, 2];
 const ZOOMS = [50, 75, 90, 100, 110, 125, 150, 200];
 
@@ -81,21 +82,21 @@ export function Toolbar({ editor }: { editor: Editor }) {
   const chain = () => editor.chain().focus();
 
   return (
-    <div className="toolbar" role="toolbar" aria-label="Formatting">
-      {T && <span className="tb-chip" title="The buttons now style the page title. Click in the text to style the text again.">Title</span>}
+    <div className="toolbar" role="toolbar" aria-label={t("Formatting")}>
+      {T && <span className="tb-chip" title={t("The buttons now style the page title. Click in the text to style the text again.")}>{t("Title")}</span>}
       {!sidebarOpen && (
         <>
-          <Btn title="Show sidebar (Ctrl+Shift+\)" onClick={toggleSidebar}>
+          <Btn title={t("Show sidebar (Ctrl+Shift+\\)")} onClick={toggleSidebar}>
             <PanelLeftOpen size={17} strokeWidth={1.9} />
           </Btn>
           <Divider />
         </>
       )}
-      <Btn title="Undo (Ctrl+Z)" label="↶" disabled={T || !s.canUndo} onClick={() => chain().undo().run()} />
-      <Btn title="Redo (Ctrl+Y)" label="↷" disabled={T || !s.canRedo} onClick={() => chain().redo().run()} />
+      <Btn title={t("Undo (Ctrl+Z)")} label="↶" disabled={T || !s.canUndo} onClick={() => chain().undo().run()} />
+      <Btn title={t("Redo (Ctrl+Y)")} label="↷" disabled={T || !s.canRedo} onClick={() => chain().redo().run()} />
       <Divider />
 
-      <select className="tb-select zoom" title="Zoom" value={zoom} onChange={(e) => setZoom(Number(e.target.value))}>
+      <select className="tb-select zoom" title={t("Zoom")} value={zoom} onChange={(e) => setZoom(Number(e.target.value))}>
         {(ZOOMS.includes(zoom) ? ZOOMS : [...ZOOMS, zoom].sort((a, b) => a - b)).map((z) => (
           <option key={z} value={z}>
             {z}%
@@ -104,7 +105,7 @@ export function Toolbar({ editor }: { editor: Editor }) {
       </select>
       <Divider />
 
-      <select className="tb-select styles" title="Paragraph style" disabled={T} value={s.style} onChange={(e) => setParagraphStyle(editor, e.target.value as ParagraphStyle)}>
+      <select className="tb-select styles" title={t("Paragraph style")} disabled={T} value={s.style} onChange={(e) => setParagraphStyle(editor, e.target.value as ParagraphStyle)}>
         {(Object.keys(STYLE_LABELS) as ParagraphStyle[]).map((k) => (
           <option key={k} value={k}>
             {STYLE_LABELS[k]}
@@ -113,13 +114,13 @@ export function Toolbar({ editor }: { editor: Editor }) {
       </select>
       <select
         className="tb-select font"
-        title="Font"
+        title={t("Font")}
         value={familyId}
         onChange={(e) => (T ? patchT({ font: e.target.value || undefined }) : e.target.value ? chain().setFontFamily(editorFont(e.target.value).css).run() : chain().unsetFontFamily().run())}
       >
-        <option value="">{T ? "Default title font" : editorFont(base.font).label}</option>
+        <option value="">{T ? t("Default title font") : editorFont(base.font).label}</option>
         {FONT_GROUPS.map((group) => (
-          <optgroup key={group} label={group}>
+          <optgroup key={group} label={t(group)}>
             {EDITOR_FONTS.filter((f) => f.group === group && (T || f.id !== base.font)).map((f) => (
               <option key={f.id} value={f.id} style={{ fontFamily: f.css }}>
                 {f.label}
@@ -130,52 +131,48 @@ export function Toolbar({ editor }: { editor: Editor }) {
       </select>
       <Divider />
 
-      <Btn title="Smaller text" label="−" onClick={() => applySize(Math.max(6, Math.round(size) - 1))} />
-      <select className="tb-select size" title="Font size" value={Math.round(size)} onChange={(e) => applySize(Number(e.target.value))}>
+      <Btn title={t("Smaller text")} label="−" onClick={() => applySize(Math.max(6, Math.round(size) - 1))} />
+      <select className="tb-select size" title={t("Font size")} value={Math.round(size)} onChange={(e) => applySize(Number(e.target.value))}>
         {(FONT_SIZES.includes(Math.round(size)) ? FONT_SIZES : [...FONT_SIZES, Math.round(size)].sort((a, b) => a - b)).map((n) => (
           <option key={n} value={n}>
             {n}
           </option>
         ))}
       </select>
-      <Btn title="Larger text" label="+" onClick={() => applySize(Math.min(96, Math.round(size) + 1))} />
+      <Btn title={t("Larger text")} label="+" onClick={() => applySize(Math.min(96, Math.round(size) + 1))} />
       <Divider />
 
-      <Btn title="Bold (Ctrl+B)" active={bold} onClick={() => (T ? patchT({ bold: !bold }) : chain().toggleBold().run())} className="b">
-        B
-      </Btn>
-      <Btn title="Italic (Ctrl+I)" active={italic} onClick={() => (T ? patchT({ italic: !italic }) : chain().toggleItalic().run())} className="i">
-        I
-      </Btn>
-      <Btn title="Underline (Ctrl+U)" active={underline} onClick={() => (T ? patchT({ underline: !underline }) : chain().toggleUnderline().run())} className="u">
-        U
-      </Btn>
-      <Btn title="Strikethrough" disabled={T} active={s.strike} onClick={() => chain().toggleStrike().run()} className="s">
-        S
-      </Btn>
-      <label className="tb-btn color" title="Text colour" onMouseDown={keepFocus}>
+      <Btn title={t("Bold (Ctrl+B)")} active={bold} onClick={() => (T ? patchT({ bold: !bold }) : chain().toggleBold().run())} className="b">
+        B</Btn>
+      <Btn title={t("Italic (Ctrl+I)")} active={italic} onClick={() => (T ? patchT({ italic: !italic }) : chain().toggleItalic().run())} className="i">
+        I</Btn>
+      <Btn title={t("Underline (Ctrl+U)")} active={underline} onClick={() => (T ? patchT({ underline: !underline }) : chain().toggleUnderline().run())} className="u">
+        U</Btn>
+      <Btn title={t("Strikethrough")} disabled={T} active={s.strike} onClick={() => chain().toggleStrike().run()} className="s">
+        S</Btn>
+      <label className="tb-btn color" title={t("Text colour")} onMouseDown={keepFocus}>
         <span style={{ borderBottomColor: color || "var(--ink)" }}>A</span>
         <input type="color" value={color || "#000000"} onChange={(e) => (T ? patchT({ color: e.target.value }) : chain().setColor(e.target.value).run())} />
       </label>
-      <label className={`tb-btn color hl${T ? " off" : ""}`} title="Highlight colour" onMouseDown={keepFocus}>
+      <label className={`tb-btn color hl${T ? " off" : ""}`} title={t("Highlight colour")} onMouseDown={keepFocus}>
         <span style={{ background: s.background || "#fff176" }}>ab</span>
         <input type="color" disabled={T} value={s.background || "#fff176"} onChange={(e) => chain().setBackgroundColor(e.target.value).run()} />
       </label>
       <Divider />
 
-      <Btn title="Align left" active={T ? align === "left" : s.left || (!s.center && !s.right && !s.justify)} onClick={() => (T ? patchT({ align: "left" }) : chain().setTextAlign("left").run())}>
+      <Btn title={t("Align left")} active={T ? align === "left" : s.left || (!s.center && !s.right && !s.justify)} onClick={() => (T ? patchT({ align: "left" }) : chain().setTextAlign("left").run())}>
         <span className="glyph align-left" />
       </Btn>
-      <Btn title="Center" active={T ? align === "center" : s.center} onClick={() => (T ? patchT({ align: "center" }) : chain().setTextAlign("center").run())}>
+      <Btn title={t("Center")} active={T ? align === "center" : s.center} onClick={() => (T ? patchT({ align: "center" }) : chain().setTextAlign("center").run())}>
         <span className="glyph align-center" />
       </Btn>
-      <Btn title="Align right" active={T ? align === "right" : s.right} onClick={() => (T ? patchT({ align: "right" }) : chain().setTextAlign("right").run())}>
+      <Btn title={t("Align right")} active={T ? align === "right" : s.right} onClick={() => (T ? patchT({ align: "right" }) : chain().setTextAlign("right").run())}>
         <span className="glyph align-right" />
       </Btn>
-      <Btn title="Justify" disabled={T} active={s.justify} onClick={() => chain().setTextAlign("justify").run()}>
+      <Btn title={t("Justify")} disabled={T} active={s.justify} onClick={() => chain().setTextAlign("justify").run()}>
         <span className="glyph align-justify" />
       </Btn>
-      <select className="tb-select spacing" title="Line spacing" disabled={T} value={s.lineHeight} onChange={(e) => setLineHeight(editor, e.target.value ? Number(e.target.value) : null)}>
+      <select className="tb-select spacing" title={t("Line spacing")} disabled={T} value={s.lineHeight} onChange={(e) => setLineHeight(editor, e.target.value ? Number(e.target.value) : null)}>
         <option value="">{base.lineHeight}</option>
         {LINE_SPACINGS.map((n) => (
           <option key={n} value={n}>
@@ -185,30 +182,30 @@ export function Toolbar({ editor }: { editor: Editor }) {
       </select>
       <Divider />
 
-      <Btn title="Bulleted list" disabled={T} active={s.bullet} onClick={() => chain().toggleBulletList().run()}>
+      <Btn title={t("Bulleted list")} disabled={T} active={s.bullet} onClick={() => chain().toggleBulletList().run()}>
         <span className="glyph list-bullet" />
       </Btn>
-      <Btn title="Numbered list" disabled={T} active={s.ordered} onClick={() => chain().toggleOrderedList().run()}>
+      <Btn title={t("Numbered list")} disabled={T} active={s.ordered} onClick={() => chain().toggleOrderedList().run()}>
         <span className="glyph list-number" />
       </Btn>
-      <Btn title="Decrease indent" disabled={T} onClick={() => changeIndent(editor, -1)}>
+      <Btn title={t("Decrease indent")} disabled={T} onClick={() => changeIndent(editor, -1)}>
         <span className="glyph indent-out" />
       </Btn>
-      <Btn title="Increase indent" disabled={T} onClick={() => changeIndent(editor, 1)}>
+      <Btn title={t("Increase indent")} disabled={T} onClick={() => changeIndent(editor, 1)}>
         <span className="glyph indent-in" />
       </Btn>
-      <Btn title="Comment on the selection (Ctrl+Alt+M)" disabled={T} onClick={() => startComment(editor)}>
+      <Btn title={t("Comment on the selection (Ctrl+Alt+M)")} disabled={T} onClick={() => startComment(editor)}>
         <MessageSquarePlus size={17} strokeWidth={1.9} />
       </Btn>
-      <Btn title="Insert picture" disabled={T} onClick={() => void insertPickedPicture(editor)}>
+      <Btn title={t("Insert picture")} disabled={T} onClick={() => void insertPickedPicture(editor)}>
         <ImagePlus size={17} strokeWidth={1.9} />
       </Btn>
       <Divider />
-      <Btn title={T ? "Back to the default title look" : "Clear formatting: back to plain default text (Ctrl+\\)"} onClick={() => (T && titlePath ? setTitleStyle(titlePath, null) : clearFormatting(editor))}>
+      <Btn title={T ? t("Back to the default title look") : t("Clear formatting: back to plain default text (Ctrl+\\)")} onClick={() => (T && titlePath ? setTitleStyle(titlePath, null) : clearFormatting(editor))}>
         <RemoveFormatting size={17} strokeWidth={1.9} />
       </Btn>
       <Divider />
-      <Btn title={linksPanel ? "Hide connections" : "Show connections: backlinks, tags, outline"} active={linksPanel} onClick={toggleLinksPanel}>
+      <Btn title={linksPanel ? t("Hide connections") : t("Show connections: backlinks, tags, outline")} active={linksPanel} onClick={toggleLinksPanel}>
         <Link2 size={17} strokeWidth={1.9} />
       </Btn>
     </div>

@@ -7,6 +7,7 @@ import { collect, isRootFolder, joinPath, parentOf } from "../lib/tree";
 import type { Character } from "../lib/types";
 import { Crumbs } from "./Crumbs";
 import { useImageUrl } from "./useImageUrl";
+import { t, nMentions } from "../i18n";
 
 type TextKey = "role" | "age" | "summary" | "appearance" | "personality" | "backstory" | "notes";
 
@@ -25,8 +26,8 @@ function GalleryImage({ path, isMain, onMain, onRemove }: { path: string; isMain
     <div className={`gallery-item${isMain ? " main" : ""}`}>
       {url ? <img src={url} alt="" /> : <div className="gallery-loading" />}
       <div className="gallery-actions">
-        {!isMain && <button onClick={onMain}>Set as portrait</button>}
-        <button onClick={onRemove}>Remove from card</button>
+        {!isMain && <button onClick={onMain}>{t("Set as portrait")}</button>}
+        <button onClick={onRemove}>{t("Remove from card")}</button>
       </div>
     </div>
   );
@@ -46,9 +47,9 @@ function Appearances({ character }: { character: Character }) {
 
   return (
     <section className="sheet-section">
-      <h3>Appears in</h3>
+      <h3>{t("Appears in")}</h3>
       {rows.length === 0 ? (
-        <p className="empty-hint">Not mentioned in any document yet.</p>
+        <p className="empty-hint">{t("Not mentioned in any document yet.")}</p>
       ) : (
         <ul className="appearances">
           {rows.map(({ node, count }) => (
@@ -57,7 +58,7 @@ function Appearances({ character }: { character: Character }) {
                 {node.path.split("/").slice(0, -1).concat(node.title).join(" / ")}
               </button>
               <span className="muted">
-                {count} mention{count === 1 ? "" : "s"}
+                {nMentions(count)}
               </span>
             </li>
           ))}
@@ -74,7 +75,7 @@ function NameField({ character }: { character: Character }) {
 
   return (
     <label className="field">
-      <span>Name</span>
+      <span>{t("Name")}</span>
       <input
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
@@ -94,7 +95,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   const resolve = (name: string | undefined) => (name ? joinPath(folder, name) : undefined);
   const mainUrl = useImageUrl(resolve(character?.image));
 
-  if (!character) return <div className="empty-state">Character not found.</div>;
+  if (!character) return <div className="empty-state">{t("Character not found.")}</div>;
 
   const set = (patch: Partial<Character>) => updateCharacter({ ...character, ...patch });
   const text = (key: TextKey) => ({ value: character[key], onChange: (value: string) => set({ [key]: value } as Partial<Character>) });
@@ -124,13 +125,13 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       <Crumbs />
       <div className="sheet-top">
         <div className="sheet-image" style={{ borderColor: character.color }}>
-          {mainUrl ? <img src={mainUrl} alt={character.name} /> : <div className="sheet-image-empty">No portrait yet</div>}
-          <button onClick={() => void pickInto(true)}>{character.image ? "Change portrait" : "Add a portrait"}</button>
+          {mainUrl ? <img src={mainUrl} alt={character.name} /> : <div className="sheet-image-empty">{t("No portrait yet")}</div>}
+          <button onClick={() => void pickInto(true)}>{character.image ? t("Change portrait") : t("Add a portrait")}</button>
         </div>
         <div className="sheet-main">
           <NameField character={character} />
           <div className="field">
-            <span>Also goes by (aliases, nicknames, titles)</span>
+            <span>{t("Also goes by (aliases, nicknames, titles)")}</span>
             <div className="chips">
               {character.aliases.map((alias) => (
                 <span className="chip" key={alias}>
@@ -140,7 +141,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
               ))}
               <input
                 value={aliasDraft}
-                placeholder="Add a name and press Enter"
+                placeholder={t("Add a name and press Enter")}
                 onChange={(e) => setAliasDraft(e.target.value)}
                 onBlur={addAlias}
                 onKeyDown={(e) => {
@@ -153,55 +154,54 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
             </div>
           </div>
           <div className="field-row">
-            <Field label="Role" {...text("role")} />
-            <Field label="Age" {...text("age")} />
+            <Field label={t("Role")} {...text("role")} />
+            <Field label={t("Age")} {...text("age")} />
             <label className="field color-field">
-              <span>Colour</span>
+              <span>{t("Colour")}</span>
               <input type="color" value={character.color} onChange={(e) => set({ color: e.target.value })} />
             </label>
           </div>
           <label className="check">
             <input type="checkbox" checked={character.highlight} onChange={(e) => set({ highlight: e.target.checked })} />
-            Highlight this character's names in the text
-          </label>
+            {t("Highlight this character's names in the text")}</label>
         </div>
       </div>
 
-      <Field label="Summary (shown when you click their name in the text)" {...text("summary")} multiline />
-      <Field label="Appearance" {...text("appearance")} multiline />
-      <Field label="Personality" {...text("personality")} multiline />
-      <Field label="Backstory" {...text("backstory")} multiline />
+      <Field label={t("Summary (shown when you click their name in the text)")} {...text("summary")} multiline />
+      <Field label={t("Appearance")} {...text("appearance")} multiline />
+      <Field label={t("Personality")} {...text("personality")} multiline />
+      <Field label={t("Backstory")} {...text("backstory")} multiline />
 
       <section className="sheet-section">
-        <h3>Custom facts</h3>
+        <h3>{t("Custom facts")}</h3>
         {character.fields.map((field, i) => (
           <div className="field-row custom-field" key={i}>
-            <input placeholder="Fact (e.g. Eye colour)" value={field.key} onChange={(e) => set({ fields: character.fields.map((f, j) => (j === i ? { ...f, key: e.target.value } : f)) })} />
-            <input placeholder="Value" value={field.value} onChange={(e) => set({ fields: character.fields.map((f, j) => (j === i ? { ...f, value: e.target.value } : f)) })} />
+            <input placeholder={t("Fact (e.g. Eye colour)")} value={field.key} onChange={(e) => set({ fields: character.fields.map((f, j) => (j === i ? { ...f, key: e.target.value } : f)) })} />
+            <input placeholder={t("Value")} value={field.value} onChange={(e) => set({ fields: character.fields.map((f, j) => (j === i ? { ...f, value: e.target.value } : f)) })} />
             <button onClick={() => set({ fields: character.fields.filter((_, j) => j !== i) })}>×</button>
           </div>
         ))}
-        <button onClick={() => set({ fields: [...character.fields, { key: "", value: "" }] })}>+ Add fact</button>
+        <button onClick={() => set({ fields: [...character.fields, { key: "", value: "" }] })}>{t("+ Add fact")}</button>
       </section>
 
       <section className="sheet-section">
-        <h3>Design gallery</h3>
+        <h3>{t("Design gallery")}</h3>
         <div className="gallery">
           {character.image && <GalleryImage path={resolve(character.image)!} isMain onMain={() => undefined} onRemove={() => unlink(character.image!)} />}
           {character.gallery.map((name) => (
             <GalleryImage key={name} path={resolve(name)!} isMain={false} onMain={() => makePortrait(name)} onRemove={() => unlink(name)} />
           ))}
         </div>
-        <button onClick={() => void pickInto(false)}>+ Add image</button>
-        <p className="muted small">Images are saved in this character's folder, next to their documents.</p>
+        <button onClick={() => void pickInto(false)}>{t("+ Add image")}</button>
+        <p className="muted small">{t("Images are saved in this character's folder, next to their documents.")}</p>
       </section>
 
-      <Field label="Notes" {...text("notes")} multiline />
+      <Field label={t("Notes")} {...text("notes")} multiline />
       <Appearances character={character} />
 
       <div className="danger-zone">
         <button className="danger" onClick={() => void remove(isRootFolder(folder) ? characterId : folder)}>
-          {isRootFolder(folder) ? "Delete this card" : "Delete character and folder"}
+          {isRootFolder(folder) ? t("Delete this card") : t("Delete character and folder")}
         </button>
       </div>
     </div>

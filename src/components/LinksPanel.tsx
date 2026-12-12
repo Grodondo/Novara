@@ -7,16 +7,17 @@ import { useStore } from "../lib/store";
 import { Avatar } from "./Avatar";
 import { htmlToText } from "../lib/text";
 import { useAppearances, useLinkIndex } from "../lib/useLinks";
+import { t } from "../i18n";
 
 type Tab = "backlinks" | "outgoing" | "tags" | "outline" | "cast" | "comments";
 
 const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
-  { id: "backlinks", label: "Backlinks", icon: <Link2 size={16} /> },
-  { id: "outgoing", label: "Outgoing links", icon: <ArrowUpRight size={16} /> },
-  { id: "tags", label: "Tags", icon: <Tag size={16} /> },
-  { id: "outline", label: "Outline", icon: <ListTree size={16} /> },
-  { id: "cast", label: "Characters in scenes", icon: <Users size={16} /> },
-  { id: "comments", label: "Comments", icon: <MessageSquare size={16} /> },
+  { id: "backlinks", label: t("Backlinks"), icon: <Link2 size={16} /> },
+  { id: "outgoing", label: t("Outgoing links"), icon: <ArrowUpRight size={16} /> },
+  { id: "tags", label: t("Tags"), icon: <Tag size={16} /> },
+  { id: "outline", label: t("Outline"), icon: <ListTree size={16} /> },
+  { id: "cast", label: t("Characters in scenes"), icon: <Users size={16} /> },
+  { id: "comments", label: t("Comments"), icon: <MessageSquare size={16} /> },
 ];
 
 const TAB_KEY = "links-tab";
@@ -117,7 +118,7 @@ export function LinksPanel({ path }: { path: string }) {
   };
 
   return (
-    <aside className="links-panel" aria-label="Links and connections">
+    <aside className="links-panel" aria-label={t("Links and connections")}>
       <div className="lp-tabs" role="tablist">
         {TABS.map((t) => (
           <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? "on" : ""} title={t.label} aria-label={t.label} onClick={() => setTab(t.id)}>
@@ -129,36 +130,35 @@ export function LinksPanel({ path }: { path: string }) {
 
       <div className="lp-scroll">
         {tab === "comments" && (
-          <Fold title="In this page" count={comments.length}>
+          <Fold title={t("In this page")} count={comments.length}>
             {comments.length ? (
               <ul>
                 {comments.map((c) => (
                   <li key={c.id} className="lp-item">
-                    <button className="lp-row" onClick={() => jumpToComment(c.id)} title="Go to these words">
+                    <button className="lp-row" onClick={() => jumpToComment(c.id)} title={t("Go to these words")}>
                       <span className="lp-dot" style={{ background: "#e0a800" }} />
                       <span className="lp-name">“{c.quote.length > 40 ? `${c.quote.slice(0, 40)}…` : c.quote}”</span>
                     </button>
                     <p className="lp-excerpt">
                       {c.text}{" "}
                       <button className="lp-link-it" onClick={() => getActiveEditor() && editComment(getActiveEditor()!, c.id)}>
-                        Edit
-                      </button>
+                        {t("Edit")}</button>
                     </p>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="lp-empty">No comments here. Select some words and use Insert → Comment.</p>
+              <p className="lp-empty">{t("No comments here. Select some words and use Insert → Comment.")}</p>
             )}
           </Fold>
         )}
 
         {tab === "backlinks" && (
           <>
-            <Fold title="Linked mentions" count={backlinks.length}>
-              {backlinks.length ? <ul>{backlinks.map((p) => row(p, entry?.title))}</ul> : <p className="lp-empty">No backlinks found. Type [[ in another page to link here.</p>}
+            <Fold title={t("Linked mentions")} count={backlinks.length}>
+              {backlinks.length ? <ul>{backlinks.map((p) => row(p, entry?.title))}</ul> : <p className="lp-empty">{t("No backlinks found. Type [[ in another page to link here.")}</p>}
             </Fold>
-            <Fold title="Unlinked mentions" count={unlinked.length} open={false}>
+            <Fold title={t("Unlinked mentions")} count={unlinked.length} open={false}>
               {unlinked.length ? (
                 <ul>
                   {unlinked.map((p) =>
@@ -166,13 +166,12 @@ export function LinksPanel({ path }: { path: string }) {
                       p,
                       entry?.title,
                       <button className="lp-link-it" onClick={() => linkIt(p)}>
-                        Link
-                      </button>,
+                        {t("Link")}</button>,
                     ),
                   )}
                 </ul>
               ) : (
-                <p className="lp-empty">No unlinked mentions found.</p>
+                <p className="lp-empty">{t("No unlinked mentions found.")}</p>
               )}
             </Fold>
           </>
@@ -180,25 +179,25 @@ export function LinksPanel({ path }: { path: string }) {
 
         {tab === "outgoing" && (
           <>
-            <Fold title="Links" count={outgoing.length}>
-              {outgoing.length ? <ul>{outgoing.map((p) => row(p))}</ul> : <p className="lp-empty">No outgoing links.</p>}
+            <Fold title={t("Links")} count={outgoing.length}>
+              {outgoing.length ? <ul>{outgoing.map((p) => row(p))}</ul> : <p className="lp-empty">{t("No outgoing links.")}</p>}
             </Fold>
             {broken.length > 0 && (
-              <Fold title="Not created yet" count={broken.length}>
+              <Fold title={t("Not created yet")} count={broken.length}>
                 <ul>
-                  {broken.map((t) => (
-                    <li key={t} className="lp-item">
+                  {broken.map((missing) => (
+                    <li key={missing} className="lp-item">
                       <button
                         className="lp-row missing"
-                        title="Create this page"
+                        title={t("Create this page")}
                         onClick={async () => {
-                          const created = await createNote(t);
+                          const created = await createNote(missing);
                           if (created) open(created);
                         }}
                       >
                         <span className="lp-dot hollow" />
-                        <span className="lp-name">{t}</span>
-                        <small>Create</small>
+                        <span className="lp-name">{missing}</span>
+                        <small>{t("Create")}</small>
                       </button>
                     </li>
                   ))}
@@ -206,7 +205,7 @@ export function LinksPanel({ path }: { path: string }) {
               </Fold>
             )}
             {appears.length > 0 && (
-              <Fold title="Characters named here" count={appears.length}>
+              <Fold title={t("Characters named here")} count={appears.length}>
                 <ul>{appears.map((p) => row(p))}</ul>
               </Fold>
             )}
@@ -215,7 +214,7 @@ export function LinksPanel({ path }: { path: string }) {
 
         {tab === "tags" && (
           <>
-            <Fold title="In this page" count={tags.length}>
+            <Fold title={t("In this page")} count={tags.length}>
               {tags.length ? (
                 <div className="tag-chips">
                   {tags.map((t) => (
@@ -225,10 +224,10 @@ export function LinksPanel({ path }: { path: string }) {
                   ))}
                 </div>
               ) : (
-                <p className="lp-empty">No tags. Write #tag anywhere in the text.</p>
+                <p className="lp-empty">{t("No tags. Write #tag anywhere in the text.")}</p>
               )}
             </Fold>
-            <Fold title="All tags" count={allTags.length}>
+            <Fold title={t("All tags")} count={allTags.length}>
               {allTags.length ? (
                 <div className="tag-chips">
                   {allTags.map((t) => (
@@ -238,7 +237,7 @@ export function LinksPanel({ path }: { path: string }) {
                   ))}
                 </div>
               ) : (
-                <p className="lp-empty">No tags in the book yet.</p>
+                <p className="lp-empty">{t("No tags in the book yet.")}</p>
               )}
             </Fold>
           </>
@@ -246,7 +245,7 @@ export function LinksPanel({ path }: { path: string }) {
 
         {tab === "cast" && (
           <>
-            <Fold title="In this page" count={here.length}>
+            <Fold title={t("In this page")} count={here.length}>
               {here.length ? (
                 <ul>
                   {here.map(({ character: c }) => (
@@ -259,10 +258,10 @@ export function LinksPanel({ path }: { path: string }) {
                   ))}
                 </ul>
               ) : (
-                <p className="lp-empty">No character is named on this page.</p>
+                <p className="lp-empty">{t("No character is named on this page.")}</p>
               )}
             </Fold>
-            <Fold title="Across the manuscript" count={cast.length}>
+            <Fold title={t("Across the manuscript")} count={cast.length}>
               {cast.map(({ character: c, scenes }) => (
                 <details key={c.id} className="cast-row">
                   <summary>
@@ -278,7 +277,7 @@ export function LinksPanel({ path }: { path: string }) {
                         </button>
                       </li>
                     ))}
-                    {!scenes.length && <li className="lp-empty">Not named in any scene yet.</li>}
+                    {!scenes.length && <li className="lp-empty">{t("Not named in any scene yet.")}</li>}
                   </ul>
                 </details>
               ))}
@@ -296,7 +295,7 @@ export function LinksPanel({ path }: { path: string }) {
               ))}
             </ul>
           ) : (
-            <p className="lp-empty">No headings. Start a line with # to make one.</p>
+            <p className="lp-empty">{t("No headings. Start a line with # to make one.")}</p>
           ))}
       </div>
     </aside>

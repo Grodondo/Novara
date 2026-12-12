@@ -9,12 +9,13 @@ import { htmlToText } from "../lib/text";
 import { totalsByPath } from "../lib/tree";
 import { useAppearances, useLinkIndex } from "../lib/useLinks";
 import { Avatar } from "./Avatar";
+import { t, nWords, nScenes } from "../i18n";
 
 const FILE = ".overview.json";
 type Positions = Record<string, { x: number; y: number }>;
 
-const SECTION_NAME: Record<string, string> = { characters: "Characters", manuscript: "Manuscript", places: "Places and maps", notes: "Notes", research: "Research" };
-const KIND_NAME: Record<string, string> = { character: "Character", chapter: "Chapter", scene: "Scene", place: "Place", map: "Map", note: "Note", canvas: "Canvas", research: "Research" };
+const SECTION_NAME: Record<string, string> = { characters: t("Characters"), manuscript: t("Manuscript"), places: t("Places and maps"), notes: t("Notes"), research: t("Research") };
+const KIND_NAME: Record<string, string> = { character: t("Character"), chapter: t("Chapter"), scene: t("Scene"), place: t("Place"), map: t("Map"), note: t("Note"), canvas: t("Canvas"), research: t("Research") };
 
 /**
  * The whole book on one canvas, built automatically: every character, chapter, scene, place, map, note and
@@ -99,14 +100,14 @@ export function OverviewView() {
       .map((c) => ({ color: c.color, name: c.name }));
     switch (n.kind) {
       case "scene":
-        return { sub: `${(words[n.id] ?? 0).toLocaleString()} words`, dots, text: "" };
+        return { sub: nWords(words[n.id] ?? 0), dots, text: "" };
       case "chapter": {
         const scenes = allNodes.filter((x) => x.group === n.id).length;
-        return { sub: `${scenes} ${scenes === 1 ? "scene" : "scenes"} · ${(totals.get(n.id) ?? 0).toLocaleString()} words`, dots, text: "" };
+        return { sub: `${nScenes(scenes)} · ${nWords(totals.get(n.id) ?? 0)}`, dots, text: "" };
       }
       case "character": {
         const c = characters.find((x) => x.id === n.id);
-        return { sub: [c?.role, c?.age && `Age ${c.age}`].filter(Boolean).join(" · "), dots, text: "" };
+        return { sub: [c?.role, c?.age && t("Age {age}", { age: c.age })].filter(Boolean).join(" · "), dots, text: "" };
       }
       case "map": {
         const pins = parseMap(boards[n.id]).pins.length;
@@ -259,7 +260,7 @@ export function OverviewView() {
               role="button"
               tabIndex={0}
               onKeyDown={(e) => e.key === "Enter" && open(n.id)}
-              title={`${KIND_NAME[n.kind]}: ${n.title}. Click to open, drag to move.`}
+              title={t("{kind}: {title}. Click to open, drag to move.", { kind: KIND_NAME[n.kind], title: n.title })}
             >
               <div className="ov-card-head">
                 {character && <Avatar character={character} size={22} />}
@@ -280,46 +281,44 @@ export function OverviewView() {
       </div>
 
       <div className="ov-top">
-        <button className="crumbs-back" onClick={goBack} disabled={!canGoBack} title="Back" aria-label="Back">
+        <button className="crumbs-back" onClick={goBack} disabled={!canGoBack} title={t("Back")} aria-label={t("Back")}>
           <ArrowLeft size={16} strokeWidth={2} />
         </button>
-        <strong>Book overview</strong>
+        <strong>{t("Book overview")}</strong>
       </div>
 
       <div className="ov-tools">
         <div className="ov-search">
           <Search size={14} />
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find a card…" aria-label="Find a card" />
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("Find a card…")} aria-label={t("Find a card")} />
         </div>
         {layout.bands.map((b) => (
-          <button key={b.section} className={`ov-pill${hidden.has(b.section) ? "" : " on"}`} aria-pressed={!hidden.has(b.section)} onClick={() => toggleSection(b.section)} title={hidden.has(b.section) ? "Show" : "Hide"}>
+          <button key={b.section} className={`ov-pill${hidden.has(b.section) ? "" : " on"}`} aria-pressed={!hidden.has(b.section)} onClick={() => toggleSection(b.section)} title={hidden.has(b.section) ? t("Show") : t("Hide")}>
             <i style={{ background: SECTION_COLOR[b.section] }} />
             {SECTION_NAME[b.section] ?? b.label}
             <span>{sectionCount(b.section)}</span>
           </button>
         ))}
-        <button className={`ov-pill${showLinks ? " on" : ""}`} aria-pressed={showLinks} onClick={() => setShowLinks(!showLinks)} title="Draw the [[links]] between cards all the time (hovering a card always shows its connections)">
-          Links
-        </button>
-        <button className="ov-pill" onClick={tidy} title="Forget your arrangement and lay everything out again">
-          <RotateCcw size={13} /> Tidy up
-        </button>
+        <button className={`ov-pill${showLinks ? " on" : ""}`} aria-pressed={showLinks} onClick={() => setShowLinks(!showLinks)} title={t("Draw the [[links]] between cards all the time (hovering a card always shows its connections)")}>
+          {t("Links")}</button>
+        <button className="ov-pill" onClick={tidy} title={t("Forget your arrangement and lay everything out again")}>
+          <RotateCcw size={13} /> {t("Tidy up")}</button>
       </div>
 
       <div className="ov-zoom cv-group">
-        <button className="cv-tool" onClick={() => zoomAt(1.25)} aria-label="Zoom in" title="Zoom in">
+        <button className="cv-tool" onClick={() => zoomAt(1.25)} aria-label={t("Zoom in")} title={t("Zoom in")}>
           <Plus size={17} />
         </button>
-        <button className="cv-tool" onClick={fit} aria-label="Show everything" title="Show everything">
+        <button className="cv-tool" onClick={fit} aria-label={t("Show everything")} title={t("Show everything")}>
           <Maximize size={17} />
         </button>
-        <button className="cv-tool" onClick={() => zoomAt(0.8)} aria-label="Zoom out" title="Zoom out">
+        <button className="cv-tool" onClick={() => zoomAt(0.8)} aria-label={t("Zoom out")} title={t("Zoom out")}>
           <Minus size={17} />
         </button>
       </div>
 
       <p className="ov-hint">
-        {nodes.length === 0 ? "Nothing to show yet. Write a scene or create a character and it will appear here." : "Hover a card to see what it connects to. Click to open it, drag to arrange. New pages appear by themselves."}
+        {nodes.length === 0 ? t("Nothing to show yet. Write a scene or create a character and it will appear here.") : t("Hover a card to see what it connects to. Click to open it, drag to arrange. New pages appear by themselves.")}
       </p>
     </div>
   );

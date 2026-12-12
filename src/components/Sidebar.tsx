@@ -7,6 +7,7 @@ import { cardOf, displayTitle, findNode, inManuscript, isRootFolder, parentOf, p
 import type { NodeKind, TreeNode } from "../lib/types";
 import { Avatar } from "./Avatar";
 import { ContextMenu, type MenuItem } from "./ContextMenu";
+import { t } from "../i18n";
 
 interface Drop {
   path: string;
@@ -101,7 +102,7 @@ const Row = memo(function Row({
         {node.kind === "folder" ? (
           <button
             className={`chevron${expanded ? " open" : ""}`}
-            aria-label={expanded ? "Collapse" : "Expand"}
+            aria-label={expanded ? t("Collapse") : t("Expand")}
             tabIndex={-1}
             onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => {
@@ -242,20 +243,20 @@ export function Sidebar() {
     if (!node) return [];
     const items: MenuItem[] = [];
     if (node.kind === "folder" && inManuscript(path)) {
-      items.push({ label: "New document", onSelect: () => void createItem(path, "document") }, { label: "New folder", onSelect: () => void createItem(path, "folder") });
+      items.push({ label: t("New document"), onSelect: () => void createItem(path, "document") }, { label: t("New folder"), onSelect: () => void createItem(path, "folder") });
     } else if (node.kind === "folder") {
       items.push(
-        { label: "New document", onSelect: () => void createItem(path, "document") },
-        { label: "New character", onSelect: () => void createCharacter(path) },
-        { label: "New folder", onSelect: () => void createItem(path, "folder") },
-        { label: "New canvas", onSelect: () => void createCanvas(path) },
+        { label: t("New document"), onSelect: () => void createItem(path, "document") },
+        { label: t("New character"), onSelect: () => void createCharacter(path) },
+        { label: t("New folder"), onSelect: () => void createItem(path, "folder") },
+        { label: t("New canvas"), onSelect: () => void createCanvas(path) },
         {
-          label: "New map…",
+          label: t("New map…"),
           onSelect: () => openDialog({ kind: "newmap", folder: path }),
         },
-        { label: "New character card", onSelect: () => void createItem(path, "character"), separatorBefore: true },
+        { label: t("New character card"), onSelect: () => void createItem(path, "character"), separatorBefore: true },
         {
-          label: "Add image…",
+          label: t("Add image…"),
           onSelect: () =>
             void pickImage().then((source) => {
               if (source) void addImage(path, source);
@@ -265,12 +266,12 @@ export function Sidebar() {
     }
     if (!isRootFolder(path)) {
       const parent = parentOf(path);
-      items.push({ label: "Rename", onSelect: () => setRenaming(path), separatorBefore: items.length > 0 });
+      items.push({ label: t("Rename"), onSelect: () => setRenaming(path), separatorBefore: items.length > 0 });
       // Lifts the item (with everything inside it) out of its folder, to sit right after that folder.
-      if (!isRootFolder(parent)) items.push({ label: "Move out of folder", onSelect: () => void move(path, parent, "after") });
-      items.push({ label: "Delete", onSelect: () => void remove(path), danger: true });
+      if (!isRootFolder(parent)) items.push({ label: t("Move out of folder"), onSelect: () => void move(path, parent, "after") });
+      items.push({ label: t("Delete"), onSelect: () => void remove(path), danger: true });
     }
-    items.push({ label: "Copy name", onSelect: () => void navigator.clipboard?.writeText(node.title), separatorBefore: true });
+    items.push({ label: t("Copy name"), onSelect: () => void navigator.clipboard?.writeText(node.title), separatorBefore: true });
     return items;
   };
 
@@ -306,14 +307,14 @@ export function Sidebar() {
       }}
     >
       <div className="sidebar-header">
-        <button className="sidebar-title" onClick={openRoot} title="The whole book: all its sections">
-          {bookTitle || "Book"}
+        <button className="sidebar-title" onClick={openRoot} title={t("The whole book: all its sections")}>
+          {bookTitle || t("Book")}
         </button>
         <span className="sidebar-header-tools">
-          <button className="icon-btn small" onClick={openOverview} title="Book overview: everything on one canvas (Ctrl+Shift+O)" aria-label="Book overview">
+          <button className="icon-btn small" onClick={openOverview} title={t("Book overview: everything on one canvas (Ctrl+Shift+O)")} aria-label={t("Book overview")}>
             <Network size={16} strokeWidth={1.9} />
           </button>
-          <button className="icon-btn small" onClick={toggleSidebar} title="Hide the sidebar (Ctrl+Shift+\)" aria-label="Hide sidebar">
+          <button className="icon-btn small" onClick={toggleSidebar} title={t("Hide the sidebar (Ctrl+Shift+\\)")} aria-label={t("Hide sidebar")}>
             <PanelLeftClose size={17} strokeWidth={1.9} />
           </button>
         </span>
@@ -334,4 +335,4 @@ export function Sidebar() {
   );
 }
 
-export const KIND_LABEL: Record<NodeKind, string> = { folder: "Folder", document: "Document", character: "Character card", image: "Image", canvas: "Canvas", map: "Map" };
+export const KIND_LABEL: Record<NodeKind, string> = { folder: t("Folder"), document: t("Document"), character: t("Character card"), image: t("Image"), canvas: t("Canvas"), map: t("Map") };

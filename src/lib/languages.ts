@@ -1,4 +1,5 @@
 import type { QuoteStyle } from "./autocorrect";
+import { currentLanguage } from "../i18n";
 
 export interface Language {
   code: string;
@@ -92,6 +93,9 @@ export const htmlLang = (language: Language) => (language.region ? `${language.l
 
 /** Best guess from the system language, for new books. */
 export function systemLanguageCode(): string {
+  // Someone using the app in Spanish most likely writes in Spanish too, whatever language Windows is in.
+  const app = currentLanguage();
+  if (app !== "en" && LANGUAGES.some((l) => l.code === app)) return app;
   const tag = (navigator.language || "en").toLowerCase();
   if (tag === "en-gb") return "en-gb";
   return LANGUAGES.find((l) => tag.startsWith(l.code))?.code ?? "en";

@@ -6,6 +6,7 @@ import { htmlToText } from "./text";
 import { structureOf, type NewBookOptions } from "./newBook";
 import { childrenOf, collect, fileNameFor, findNode, joinPath, kindOf, parentOf, sanitizeName, titleOf, uniqueFileName, ROOT_FOLDERS } from "./tree";
 import type { Character, ProjectMeta, TreeNode } from "./types";
+import { t } from "../i18n";
 
 export const newId = () => crypto.randomUUID();
 
@@ -14,6 +15,7 @@ const ORDER_FILE = ".order.json";
 const DICTIONARY_FILE = ".dictionary.json";
 
 /** File name of the card created inside every new character folder. */
+/** File name of a character's card. Kept in English on disk so books open the same in any language; shown translated. */
 export const CARD_NAME = "Character card";
 
 export interface LoadedProject {
@@ -68,9 +70,9 @@ export function buildTree(entries: ScanEntry[], parent = ""): TreeNode[] {
 }
 
 export async function createProject(parent: string, title: string, author: string, language?: string, options: NewBookOptions = {}): Promise<string> {
-  const folder = `${sanitizeName(title) || "Untitled Book"}.book`;
+  const folder = `${sanitizeName(title) || t("Untitled Book")}.book`;
   const root = `${parent.replace(/[\\/]+$/, "")}/${folder}`;
-  if (await fsApi.exists(root, META_FILE)) throw new Error("A book already exists in that folder.");
+  if (await fsApi.exists(root, META_FILE)) throw new Error(t("A book already exists in that folder."));
 
   const meta: ProjectMeta = { version: 1, title, author, createdAt: new Date().toISOString(), language: language ?? systemLanguageCode() };
   if (options.subtitle) meta.subtitle = options.subtitle;
@@ -128,7 +130,7 @@ function parseCharacter(path: string, text: string | null): Character | null {
 
 export async function loadProject(root: string): Promise<LoadedProject> {
   const metaText = await fsApi.readText(root, META_FILE);
-  if (!metaText) throw new Error("This folder is not a book (book.json is missing).");
+  if (!metaText) throw new Error(t("This folder is not a book (book.json is missing)."));
   const meta = JSON.parse(metaText) as ProjectMeta;
 
   let entries = await fsApi.scanTree(root);

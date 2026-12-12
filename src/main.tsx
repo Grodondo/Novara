@@ -19,11 +19,15 @@ import "@fontsource/courier-prime/700.css";
 import "@fontsource/special-elite/400.css";
 import "@fontsource/caveat/400.css";
 import "@fontsource/caveat/700.css";
-import App from "./App";
 import "./styles.css";
+import { initLanguage } from "./i18n";
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+// The language is picked before the app is loaded, so labels defined at the top of a module come out translated too.
+void initLanguage().then(async () => {
+  const { default: App } = await import("./App");
+  createRoot(document.getElementById("root")!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+});

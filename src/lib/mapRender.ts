@@ -4,6 +4,7 @@ import { hashId, labelHalfSize, MAP_THEMES, SYMBOL_BOX, type Drawing, type LandS
 import { seededRandom } from "./mapGenerate";
 import { drawSymbol } from "./mapSymbols";
 import { TerrainShaper } from "./mapTerrain";
+import { t } from "../i18n";
 
 export { drawSymbol, mix };
 
@@ -687,6 +688,6 @@ export async function drawingToImage(d: Drawing): Promise<Uint8Array> {
   const painter = new MapPainter();
   painter.draw(d);
   const blob = await new Promise<Blob | null>((resolve) => painter.canvas.toBlob(resolve, "image/jpeg", 0.92));
-  if (!blob) throw new Error("The map could not be turned into a picture.");
+  if (!blob) throw new Error(t("The map could not be turned into a picture."));
   return new Uint8Array(await blob.arrayBuffer());
 }

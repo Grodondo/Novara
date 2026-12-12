@@ -7,11 +7,12 @@ import type { Character, TreeNode } from "../lib/types";
 import { Avatar } from "./Avatar";
 import { useItemMenu } from "./ItemMenu";
 import { useImageUrl } from "./useImageUrl";
+import { plural, t } from "../i18n";
 
 /** One character as a card: their portrait (or a colour panel with their icon), name, role and a few lines about them. */
 function CharacterTile({ character, scenes, onOpen, onMenu }: { character: Character; scenes: number; onOpen: () => void; onMenu: (e: React.MouseEvent) => void }) {
   const url = useImageUrl(character.image ? joinPath(parentOf(character.id), character.image) : undefined);
-  const facts = [character.role, character.age && `Age ${character.age}`].filter(Boolean).join(" · ");
+  const facts = [character.role, character.age && t("Age {age}", { age: character.age })].filter(Boolean).join(" · ");
   return (
     <li>
       <button className="char-tile" style={{ ["--tile-color" as string]: character.color }} onClick={onOpen} onContextMenu={onMenu}>
@@ -28,7 +29,7 @@ function CharacterTile({ character, scenes, onOpen, onMenu }: { character: Chara
               {character.aliases.length > 3 && <em>+{character.aliases.length - 3}</em>}
             </span>
           )}
-          <span className="char-tile-foot">{scenes > 0 ? `In ${scenes} ${scenes === 1 ? "scene" : "scenes"}` : "Not in the text yet"}</span>
+          <span className="char-tile-foot">{scenes > 0 ? plural(scenes, "In {n} scene", "In {n} scenes") : t("Not in the text yet")}</span>
         </span>
       </button>
     </li>
@@ -72,7 +73,7 @@ export function CharacterTiles({ nodes }: { nodes: TreeNode[] }) {
       {menu.element}
       {groups.length > 0 && (
         <>
-          <h2 className="folder-subhead">Groups</h2>
+          <h2 className="folder-subhead">{t("Groups")}</h2>
           <ul className="char-groups">
             {groups.map((g) => {
               const count = (g.children ?? []).filter((c) => c.kind === "character" || cardOf(c)).length;

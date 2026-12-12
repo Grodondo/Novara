@@ -1,5 +1,6 @@
 import type { Entry } from "./links";
 import { SECTION_LABEL } from "./links";
+import { t } from "../i18n";
 
 /** Higher is a better match; 0 means no match. Substring matches beat scattered letters. */
 export function fuzzyScore(query: string, text: string): number {
@@ -28,7 +29,7 @@ export interface Suggestion {
 }
 
 const hintFor = (e: Entry) =>
-  e.kind === "character" ? "Character" : e.kind === "image" ? "Image" : e.kind === "map" ? "Map" : e.kind === "canvas" ? "Canvas" : SECTION_LABEL[e.section];
+  e.kind === "character" ? t("Character") : e.kind === "image" ? t("Image") : e.kind === "map" ? t("Map") : e.kind === "canvas" ? t("Canvas") : SECTION_LABEL[e.section];
 
 /** Items offered after `[[` or in the quick switcher: best matches first. */
 export function searchEntries(entries: Iterable<Entry>, query: string, limit = 8): Suggestion[] {

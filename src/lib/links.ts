@@ -2,16 +2,17 @@ import { boardLinks } from "./boards";
 import { decodeEntities, htmlToText } from "./text";
 import { collect, extensionOf, parentOf } from "./tree";
 import type { Character, NodeKind, TreeNode } from "./types";
+import { t } from "../i18n";
 
 export type Section = "manuscript" | "characters" | "places" | "notes" | "research" | "other";
 
 export const SECTION_LABEL: Record<Section, string> = {
-  manuscript: "Manuscript",
-  characters: "Characters",
-  places: "Places and maps",
-  notes: "Notes",
-  research: "Research",
-  other: "Other",
+  manuscript: t("Manuscript"),
+  characters: t("Characters"),
+  places: t("Places and maps"),
+  notes: t("Notes"),
+  research: t("Research"),
+  other: t("Other"),
 };
 
 export function sectionOf(path: string): Section {

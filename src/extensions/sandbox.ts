@@ -1,4 +1,5 @@
 import type { Manifest, Permission } from "./manifest";
+import { t } from "../i18n";
 
 /** Which permission each host call needs; calls not listed here need none. */
 const NEEDS: Record<string, Permission> = {
@@ -33,7 +34,7 @@ export function authorize(manifest: Manifest, method: string, args: unknown[]): 
   const need = NEEDS[method];
   if (!need) return OPEN.has(method) ? null : `Unknown call “${method}”.`;
   if (!manifest.permissions.includes(need)) return `${manifest.name} did not ask for the “${need}” permission.`;
-  if (method === "http.fetch" && !hostAllowed(args[0], manifest.network)) return "That address is not in the extension's list of allowed websites.";
+  if (method === "http.fetch" && !hostAllowed(args[0], manifest.network)) return t("That address is not in the extension's list of allowed websites.");
   if ((method === "mcp.listTools" || method === "mcp.callTool") && !manifest.mcp.includes(String(args[0]))) return `${manifest.name} did not list the MCP server “${String(args[0])}”.`;
   return null;
 }

@@ -1,8 +1,9 @@
+import { t } from "../i18n";
 export type PaperSize = "letter" | "a4";
 
 /** Sheet sizes in CSS pixels at 96 dpi, as in Google Docs. */
 export const PAPERS: Record<PaperSize, { label: string; width: number; height: number }> = {
-  letter: { label: "US Letter", width: 816, height: 1056 },
+  letter: { label: t("US Letter"), width: 816, height: 1056 },
   a4: { label: "A4", width: 794, height: 1123 },
 };
 

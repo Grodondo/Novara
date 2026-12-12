@@ -37,6 +37,7 @@ import { drawingToImage } from "./mapRender";
 import { AUTO_EVERY_MS, listSnapshots, takeSnapshot } from "./history";
 import { fileToHtml, splitByHeading } from "./importBook";
 import { OVERVIEW_PATH, type Character, type NodeKind, type ProjectMeta, type ThemeMode, type TitleStyle, type TreeNode, type View } from "./types";
+import { t } from "../i18n";
 
 const CLICK_KEY = "click-names-opens-character";
 const SIDEBAR_KEY = "sidebar-width";
@@ -276,7 +277,7 @@ export const useStore = create<State>((set, get) => {
     // A safety copy of the writing, at most twice a day, so there is always something to go back to.
     void (async () => {
       const snapshots = await listSnapshots(root);
-      if (loaded.meta.history?.auto && Object.keys(loaded.docs).length && (!snapshots.length || Date.now() - snapshots[0].createdAt > AUTO_EVERY_MS)) await takeSnapshot(root, loaded.docs, "Automatic copy", true);
+      if (loaded.meta.history?.auto && Object.keys(loaded.docs).length && (!snapshots.length || Date.now() - snapshots[0].createdAt > AUTO_EVERY_MS)) await takeSnapshot(root, loaded.docs, t("Automatic copy"), true);
     })().catch(() => undefined);
   };
 
@@ -464,12 +465,12 @@ export const useStore = create<State>((set, get) => {
       const parent = findNode(tree, parentPath);
       if (!root || !parent || parent.kind !== "folder") return;
       const siblings = parent.children ?? [];
-      const base = kind === "folder" ? "New folder" : kind === "character" ? project.CARD_NAME : "New document";
+      const base = kind === "folder" ? t("New folder") : kind === "character" ? project.CARD_NAME : t("New document");
       const title = uniqueTitle(siblings, base, kind);
       const name = fileNameFor(title, kind);
       const path = joinPath(parentPath, name);
       // A card inside a character's folder is that character's card.
-      const characterName = isRootFolder(parentPath) ? "New character" : parent.title;
+      const characterName = isRootFolder(parentPath) ? t("New character") : parent.title;
       let createdCharacter: Character | undefined;
       try {
         await get().flush();
@@ -501,7 +502,7 @@ export const useStore = create<State>((set, get) => {
       if (!root || !parent || parent.kind !== "folder") return;
       parentPath = parent.path;
       const siblings = parent.children ?? [];
-      const title = uniqueTitle(siblings, "New character", "folder");
+      const title = uniqueTitle(siblings, t("New character"), "folder");
       const folderPath = joinPath(parentPath, title);
       let card: Character;
       try {
@@ -771,7 +772,7 @@ export const useStore = create<State>((set, get) => {
       if (newName !== node.name) {
         const siblings = childrenOf(tree, parent);
         if (siblings.some((n) => n.path !== path && n.name.toLowerCase() === newName.toLowerCase())) {
-          notify(`"${clean}" already exists in this folder.`);
+          notify(t("“{name}” already exists in this folder.", { name: clean }));
           return;
         }
         try {
@@ -812,7 +813,7 @@ export const useStore = create<State>((set, get) => {
       if (!root || !node) return;
       if (!plan) {
         if (!isRootFolder(path) && !targetPath.startsWith(`${path}/`) && targetPath !== path) {
-          notify("An item with that name already exists in the destination.");
+          notify(t("An item with that name already exists in the destination."));
         }
         return;
       }
@@ -838,9 +839,10 @@ export const useStore = create<State>((set, get) => {
       const { root, tree } = get();
       const node = findNode(tree, path);
       if (!root || !node || isRootFolder(path)) return;
-      const detail = node.kind === "folder" ? " and everything inside it" : "";
+      
       const inside = (p: string) => p === path || p.startsWith(`${path}/`);
-      if (!(await confirmAction(`Delete "${node.title}"${detail}? This can't be undone.`))) return;
+      const question = node.kind === "folder" ? t("Delete “{name}” and everything inside it? This can't be undone.", { name: node.title }) : t("Delete “{name}”? This can't be undone.", { name: node.title });
+      if (!(await confirmAction(question))) return;
       try {
         await get().flush();
         await fsApi.remove(root, path);
@@ -915,7 +917,7 @@ export const useStore = create<State>((set, get) => {
       const base = sanitizeName(fileName.replace(/\.[^.]+$/, "")) || "Imported";
       const html = await fileToHtml(fileName, bytes);
       const parts = split ? splitByHeading(html, base) : html.trim() ? [{ title: base, html }] : [];
-      if (!parts.length) throw new Error("There was no text to import in that file.");
+      if (!parts.length) throw new Error(t("There was no text to import in that file."));
 
       const manuscript = childrenOf(get().tree, "Manuscript");
       let folderPath = "Manuscript";

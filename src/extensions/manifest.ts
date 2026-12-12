@@ -1,11 +1,12 @@
+import { t } from "../i18n";
 export type Permission = "editor.read" | "editor.write" | "book.read" | "network" | "mcp";
 
 export const PERMISSIONS: Record<Permission, { label: string; detail: string }> = {
-  "editor.read": { label: "Read the text you select or have open", detail: "It can see the selected passage and the open document." },
-  "editor.write": { label: "Change the text", detail: "It can replace your selection or insert text, only when you run one of its commands." },
-  "book.read": { label: "Read the book's characters", detail: "It can see character names, aliases and roles." },
-  network: { label: "Use the internet", detail: "It can send data to the websites listed below, and only those." },
-  mcp: { label: "Use MCP servers", detail: "It can call the tools of the MCP servers listed below. Those programs run on your computer." },
+  "editor.read": { label: t("Read the text you select or have open"), detail: t("It can see the selected passage and the open document.") },
+  "editor.write": { label: t("Change the text"), detail: t("It can replace your selection or insert text, only when you run one of its commands.") },
+  "book.read": { label: t("Read the book's characters"), detail: t("It can see character names, aliases and roles.") },
+  network: { label: t("Use the internet"), detail: t("It can send data to the websites listed below, and only those.") },
+  mcp: { label: t("Use MCP servers"), detail: t("It can call the tools of the MCP servers listed below. Those programs run on your computer.") },
 };
 
 export interface ExtensionCommand {
@@ -42,8 +43,8 @@ export function parseManifest(text: string): Manifest | string {
   }
   if (!raw || typeof raw !== "object") return "extension.json must be an object.";
   const m = raw as Record<string, unknown>;
-  if (!isString(m.id) || !ID.test(m.id)) return "The id must use lowercase letters, digits, dots, dashes or underscores.";
-  if (!isString(m.name)) return "The extension needs a name.";
+  if (!isString(m.id) || !ID.test(m.id)) return t("The id must use lowercase letters, digits, dots, dashes or underscores.");
+  if (!isString(m.name)) return t("The extension needs a name.");
 
   const permissions = strings(m.permissions);
   const unknown = permissions.find((p) => !(p in PERMISSIONS));
@@ -52,16 +53,16 @@ export function parseManifest(text: string): Manifest | string {
   const commands: ExtensionCommand[] = [];
   for (const c of Array.isArray(m.commands) ? m.commands : []) {
     const cmd = c as Record<string, unknown>;
-    if (!isString(cmd?.id) || !isString(cmd?.title)) return "Every command needs an id and a title.";
+    if (!isString(cmd?.id) || !isString(cmd?.title)) return t("Every command needs an id and a title.");
     if (commands.some((x) => x.id === cmd.id)) return `The command “${cmd.id}” appears twice.`;
     commands.push({ id: cmd.id, title: cmd.title, description: isString(cmd.description) ? cmd.description : undefined });
   }
 
   const network = strings(m.network).map((h) => h.toLowerCase());
-  if (network.some((h) => h.includes("*") || h.includes("/"))) return "Network hosts are plain names like api.example.com, with no wildcards or paths.";
-  if (network.length && !permissions.includes("network")) return "Listing network hosts needs the “network” permission.";
+  if (network.some((h) => h.includes("*") || h.includes("/"))) return t("Network hosts are plain names like api.example.com, with no wildcards or paths.");
+  if (network.length && !permissions.includes("network")) return t("Listing network hosts needs the “network” permission.");
   const mcp = strings(m.mcp);
-  if (mcp.length && !permissions.includes("mcp")) return "Listing MCP servers needs the “mcp” permission.";
+  if (mcp.length && !permissions.includes("mcp")) return t("Listing MCP servers needs the “mcp” permission.");
 
   return {
     id: m.id,

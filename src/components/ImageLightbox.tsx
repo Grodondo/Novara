@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight, Maximize, Minus, Plus, X } from "lucide-reac
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useImageUrl } from "./useImageUrl";
+import { t } from "../i18n";
 
 interface Props {
   /** Project-relative paths of the pictures that can be flipped through. */
@@ -61,27 +62,27 @@ export function ImageLightbox({ paths, index, title, onIndex, onClose }: Props) 
   const drag = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
 
   return createPortal(
-    <div className="lightbox" role="dialog" aria-label={title ?? "Picture"} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="lightbox" role="dialog" aria-label={title ?? t("Picture")} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="lightbox-bar">
         <span className="lightbox-title">
           {title}
           {paths.length > 1 && <small> {index + 1} / {paths.length}</small>}
         </span>
         <span className="lightbox-tools">
-          <button onClick={() => step(0.8)} title="Zoom out (-)" aria-label="Zoom out">
+          <button onClick={() => step(0.8)} title={t("Zoom out (-)")} aria-label={t("Zoom out")}>
             <Minus size={16} />
           </button>
           <span className="lightbox-zoom">{Math.round(scale * 100)}%</span>
-          <button onClick={() => step(1.25)} title="Zoom in (+)" aria-label="Zoom in">
+          <button onClick={() => step(1.25)} title={t("Zoom in (+)")} aria-label={t("Zoom in")}>
             <Plus size={16} />
           </button>
-          <button onClick={() => setZoom(null)} title="Fit to window (0)" aria-label="Fit to window">
+          <button onClick={() => setZoom(null)} title={t("Fit to window (0)")} aria-label={t("Fit to window")}>
             <Maximize size={16} />
           </button>
-          <button onClick={() => setZoom(1)} title="Actual size">
+          <button onClick={() => setZoom(1)} title={t("Actual size")}>
             1:1
           </button>
-          <button onClick={onClose} title="Close (Esc)" aria-label="Close">
+          <button onClick={onClose} title={t("Close (Esc)")} aria-label={t("Close")}>
             <X size={17} />
           </button>
         </span>
@@ -115,16 +116,16 @@ export function ImageLightbox({ paths, index, title, onIndex, onClose }: Props) 
             onLoad={(e) => setNatural({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
           />
         ) : (
-          <span className="lightbox-loading">Loading…</span>
+          <span className="lightbox-loading">{t("Loading…")}</span>
         )}
       </div>
 
       {paths.length > 1 && (
         <>
-          <button className="lightbox-nav prev" onClick={() => go(-1)} aria-label="Previous picture">
+          <button className="lightbox-nav prev" onClick={() => go(-1)} aria-label={t("Previous picture")}>
             <ChevronLeft size={26} />
           </button>
-          <button className="lightbox-nav next" onClick={() => go(1)} aria-label="Next picture">
+          <button className="lightbox-nav next" onClick={() => go(1)} aria-label={t("Next picture")}>
             <ChevronRight size={26} />
           </button>
         </>

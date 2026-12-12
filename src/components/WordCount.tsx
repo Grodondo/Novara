@@ -5,6 +5,7 @@ import { htmlToText, readingMinutes } from "../lib/text";
 import { dayKey, useStats, writtenOn } from "../lib/stats";
 import { totalsByPath } from "../lib/tree";
 import { Modal } from "./Modal";
+import { t, nWords } from "../i18n";
 
 export function WordCount() {
   const tree = useStore((s) => s.tree);
@@ -22,25 +23,24 @@ export function WordCount() {
   }, [view, docs]);
 
   return (
-    <Modal title="Word count" onClose={() => openDialog(null)}>
+    <Modal title={t("Word count")} onClose={() => openDialog(null)}>
       <dl className="stats">
-        <dt>Manuscript</dt>
+        <dt>{t("Manuscript")}</dt>
         <dd>
-          {manuscript.toLocaleString()} words <span className="muted">· about {readingMinutes(manuscript)} min to read</span>
+          {nWords(manuscript)} <span className="muted">· {t("about {n} min to read", { n: readingMinutes(manuscript) })}</span>
         </dd>
-        <dt>Today</dt>
+        <dt>{t("Today")}</dt>
         <dd>
-          {today.toLocaleString()} words written{" "}
+          {t("{n} words written", { n: today.toLocaleString() })}{" "}
           <button className="link-btn" onClick={() => openDialog({ kind: "goals" })}>
-            Set goals…
-          </button>
+            {t("Set goals…")}</button>
         </dd>
         {current && (
           <>
-            <dt>This document</dt>
+            <dt>{t("This document")}</dt>
             <dd>
-              {current.words.toLocaleString()} words
-              <span className="muted"> · {current.withSpaces.toLocaleString()} characters ({current.characters.toLocaleString()} without spaces)</span>
+              {nWords(current.words)}
+              <span className="muted"> · {t("{n} characters ({m} without spaces)", { n: current.withSpaces.toLocaleString(), m: current.characters.toLocaleString() })}</span>
             </dd>
           </>
         )}

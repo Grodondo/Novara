@@ -212,6 +212,35 @@ fn path_exists(root: String, rel: String) -> Result<bool, String> {
     Ok(resolve(&root, &rel)?.exists())
 }
 
+/// The Windows language id picked in the installer's language screen, if any. The NSIS installer
+/// remembers it under HKCU\Software\<publisher>\<product name>, so these must match tauri.conf.json.
+#[tauri::command]
+fn installer_language() -> Option<u32> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let output = std::process::Command::new("reg")
+            .args(["query", r"HKCU\Software\Novara contributors\Novara", "/v", "Installer Language"])
+            .creation_flags(0x0800_0000)
+            .output()
+            .ok()?;
+        if !output.status.success() {
+            return None;
+        }
+        parse_reg_value(&String::from_utf8_lossy(&output.stdout))
+    }
+    #[cfg(not(windows))]
+    {
+        None
+    }
+}
+
+/// Reads the number out of `reg query` output such as "    Installer Language    REG_SZ    1034".
+#[cfg_attr(not(windows), allow(dead_code))]
+fn parse_reg_value(output: &str) -> Option<u32> {
+    output.lines().find(|line| line.contains("REG_")).and_then(|line| line.split_whitespace().last()).and_then(|value| value.parse().ok())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -237,7 +266,8 @@ pub fn run() {
             extensions::mcp_call,
             extensions::mcp_stop,
             extensions::http_request,
-            sample::install_sample
+            sample::install_sample,
+            installer_language
         ])
         .run(tauri::generate_context!())
         .expect("error while running the application");
@@ -246,6 +276,13 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reads_installer_language_from_reg_output() {
+        let out = "\r\nHKEY_CURRENT_USER\\Software\\Novara contributors\\Novara\r\n    Installer Language    REG_SZ    1034\r\n\r\n";
+        assert_eq!(parse_reg_value(out), Some(1034));
+        assert_eq!(parse_reg_value("nothing here"), None);
+    }
 
     fn temp_root(name: &str) -> String {
         let dir = std::env::temp_dir().join(format!("bwa-test-{name}-{}", std::process::id()));

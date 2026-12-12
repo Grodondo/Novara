@@ -11,6 +11,8 @@ import { useExtensions } from "../extensions/runtime";
 import { useTour } from "./Tour";
 import { openSampleBook } from "../lib/sampleBook";
 import { startComment } from "../editor/comments";
+import { currentLanguage, t, UI_LANGUAGES } from "../i18n";
+import { changeLanguage } from "./LanguagePicker";
 
 export interface MenuEntry {
   label: string;
@@ -40,7 +42,7 @@ function extensionItems(openDialog: (d: { kind: "extensions" }) => void): MenuEn
     label: l.manifest.name,
     children: l.manifest.commands.map((c) => ({ label: c.title, onSelect: () => void ext.runCommand(l.manifest.id, c.id) })),
   }));
-  items.push({ label: "Manage extensions…", separatorBefore: items.length > 0, onSelect: () => openDialog({ kind: "extensions" }) });
+  items.push({ label: t("Manage extensions…"), separatorBefore: items.length > 0, onSelect: () => openDialog({ kind: "extensions" }) });
   return items;
 }
 
@@ -59,155 +61,159 @@ function buildMenus(): { label: string; items: MenuEntry[] }[] {
 
   return [
     {
-      label: "File",
+      label: t("File"),
       items: [
-        { label: "New document", onSelect: () => void s.createItem(targetFolder(), "document") },
-        { label: "New chapter folder", onSelect: () => void s.createItem(targetFolder(), "folder") },
-        { label: "New character", onSelect: () => void s.createCharacter("Characters") },
+        { label: t("New document"), onSelect: () => void s.createItem(targetFolder(), "document") },
+        { label: t("New chapter folder"), onSelect: () => void s.createItem(targetFolder(), "folder") },
+        { label: t("New character"), onSelect: () => void s.createCharacter("Characters") },
         {
-          label: "New note",
+          label: t("New note"),
           onSelect: async () => {
-            const created = await s.createNote("Untitled note");
+            const created = await s.createNote(t("Untitled note"));
             if (created) s.open(created);
           },
         },
-        { label: "Today’s note", onSelect: () => void s.openDailyNote() },
-        { label: "New canvas", onSelect: () => void s.createCanvas(targetFolder() === "Manuscript" ? "Notes" : targetFolder()) },
+        { label: t("Today’s note"), onSelect: () => void s.openDailyNote() },
+        { label: t("New canvas"), onSelect: () => void s.createCanvas(targetFolder() === "Manuscript" ? "Notes" : targetFolder()) },
         {
-          label: "New map…",
+          label: t("New map…"),
           onSelect: () => s.openDialog({ kind: "newmap", folder: "Places" }),
         },
-        { label: "Add image to this folder…", disabled: inManuscript(targetFolder()), onSelect: () => void addImage() },
-        { label: "Import a Word, EPUB or Markdown file…", separatorBefore: true, onSelect: () => s.openDialog({ kind: "import" }) },
-        { label: "Version history…", onSelect: () => s.openDialog({ kind: "history" }) },
-        { label: "Export…", onSelect: () => s.openDialog({ kind: "export" }) },
-        { label: "Book settings…", onSelect: () => s.openDialog({ kind: "settings", tab: "details" }) },
-        { label: "Close book", separatorBefore: true, onSelect: () => void s.closeBook() },
+        { label: t("Add image to this folder…"), disabled: inManuscript(targetFolder()), onSelect: () => void addImage() },
+        { label: t("Import a Word, EPUB or Markdown file…"), separatorBefore: true, onSelect: () => s.openDialog({ kind: "import" }) },
+        { label: t("Version history…"), onSelect: () => s.openDialog({ kind: "history" }) },
+        { label: t("Export…"), onSelect: () => s.openDialog({ kind: "export" }) },
+        { label: t("Book settings…"), onSelect: () => s.openDialog({ kind: "settings", tab: "details" }) },
+        { label: t("Close book"), separatorBefore: true, onSelect: () => void s.closeBook() },
       ],
     },
     {
-      label: "Edit",
+      label: t("Edit"),
       items: [
-        { label: "Undo", shortcut: "Ctrl+Z", disabled: !has, onSelect: run(() => chain().undo().run()) },
-        { label: "Redo", shortcut: "Ctrl+Y", disabled: !has, onSelect: run(() => chain().redo().run()) },
-        { label: "Find and replace…", shortcut: "Ctrl+Shift+F", separatorBefore: true, onSelect: () => s.openDialog({ kind: "find" }) },
-        { label: "Select all", shortcut: "Ctrl+A", separatorBefore: true, disabled: !has, onSelect: run(() => chain().selectAll().run()) },
-        { label: "Clear formatting", shortcut: "Ctrl+\\", disabled: !has, onSelect: run(() => clearFormatting(editor!)) },
+        { label: t("Undo"), shortcut: "Ctrl+Z", disabled: !has, onSelect: run(() => chain().undo().run()) },
+        { label: t("Redo"), shortcut: "Ctrl+Y", disabled: !has, onSelect: run(() => chain().redo().run()) },
+        { label: t("Find and replace…"), shortcut: "Ctrl+Shift+F", separatorBefore: true, onSelect: () => s.openDialog({ kind: "find" }) },
+        { label: t("Select all"), shortcut: "Ctrl+A", separatorBefore: true, disabled: !has, onSelect: run(() => chain().selectAll().run()) },
+        { label: t("Clear formatting"), shortcut: "Ctrl+\\", disabled: !has, onSelect: run(() => clearFormatting(editor!)) },
       ],
     },
     {
-      label: "View",
+      label: t("View"),
       items: [
-        { label: "Focus mode", shortcut: "Esc to leave", onSelect: () => s.setFocus(true) },
-        { label: "Comments in the text", checked: s.showComments, onSelect: () => s.toggleComments() },
+        { label: t("Focus mode"), shortcut: t("Esc to leave"), onSelect: () => s.setFocus(true) },
+        { label: t("Comments in the text"), checked: s.showComments, onSelect: () => s.toggleComments() },
         {
-          label: "Formatting toolbar",
+          label: t("Formatting toolbar"),
           checked: onNotePage ? s.formattingBar.note : s.formattingBar.doc,
           onSelect: () => s.toggleFormattingBar(onNotePage ? "note" : "doc"),
         },
         {
-          label: "Theme",
+          label: t("Theme"),
           children: [
-            { label: "Match system", checked: s.theme === "auto", onSelect: () => s.setTheme("auto") },
-            ...THEMES.map((t, i) => ({ label: t.label, checked: s.theme === t.id, separatorBefore: i === 0, onSelect: () => s.setTheme(t.id) })),
+            { label: t("Match system"), checked: s.theme === "auto", onSelect: () => s.setTheme("auto") },
+            ...THEMES.map((theme, i) => ({ label: theme.label, checked: s.theme === theme.id, separatorBefore: i === 0, onSelect: () => s.setTheme(theme.id) })),
           ],
         },
         {
-          label: "Accent colour",
+          label: t("Accent colour"),
           children: ACCENTS.map((a) => ({ label: a.label, checked: s.accent === a.id, onSelect: () => s.setAccent(a.id) })),
         },
-        { label: "Zoom", children: ZOOMS.map((z) => ({ label: `${z}%`, checked: s.zoom === z, onSelect: () => s.setZoom(z) })) },
         {
-          label: "Show page layout",
+          label: t("App language"),
+          children: UI_LANGUAGES.map((l) => ({ label: l.label, checked: currentLanguage() === l.code, onSelect: () => void changeLanguage(l.code) })),
+        },
+        { label: t("Zoom"), children: ZOOMS.map((z) => ({ label: `${z}%`, checked: s.zoom === z, onSelect: () => s.setZoom(z) })) },
+        {
+          label: t("Show page layout"),
           separatorBefore: true,
           checked: s.meta?.view?.pages ?? DEFAULT_VIEW.pages,
           onSelect: () => s.updateMeta({ view: { ...s.meta?.view, pages: !(s.meta?.view?.pages ?? DEFAULT_VIEW.pages) } }),
         },
-        { label: "Show sidebar", checked: s.sidebarOpen, shortcut: "Ctrl+Shift+\\", onSelect: s.toggleSidebar },
-        { label: "Show connections panel", checked: s.linksPanel, onSelect: s.toggleLinksPanel },
-        { label: "Book overview", shortcut: "Ctrl+Shift+O", separatorBefore: true, checked: s.view.kind === "overview", onSelect: s.openOverview },
-        { label: "Go to…", shortcut: "Ctrl+O", onSelect: () => s.openDialog({ kind: "switcher" }) },
+        { label: t("Show sidebar"), checked: s.sidebarOpen, shortcut: "Ctrl+Shift+\\", onSelect: s.toggleSidebar },
+        { label: t("Show connections panel"), checked: s.linksPanel, onSelect: s.toggleLinksPanel },
+        { label: t("Book overview"), shortcut: "Ctrl+Shift+O", separatorBefore: true, checked: s.view.kind === "overview", onSelect: s.openOverview },
+        { label: t("Go to…"), shortcut: "Ctrl+O", onSelect: () => s.openDialog({ kind: "switcher" }) },
       ],
     },
     {
-      label: "Insert",
+      label: t("Insert"),
       items: [
-        { label: "Picture in the text…", disabled: !has, onSelect: () => editor && void insertPickedPicture(editor) },
-        { label: "Comment on the selection…", shortcut: "Ctrl+Alt+M", disabled: !has, onSelect: () => editor && startComment(editor) },
-        { label: "Link to a page or character", shortcut: "[[", disabled: !has, onSelect: run(() => chain().insertContent("[[").run()) },
-        { label: "Scene break", disabled: !has, onSelect: run(() => chain().setHorizontalRule().run()) },
-        { label: "Image file into the sidebar folder…", disabled: inManuscript(targetFolder()), onSelect: () => void addImage() },
+        { label: t("Picture in the text…"), disabled: !has, onSelect: () => editor && void insertPickedPicture(editor) },
+        { label: t("Comment on the selection…"), shortcut: "Ctrl+Alt+M", disabled: !has, onSelect: () => editor && startComment(editor) },
+        { label: t("Link to a page or character"), shortcut: "[[", disabled: !has, onSelect: run(() => chain().insertContent("[[").run()) },
+        { label: t("Scene break"), disabled: !has, onSelect: run(() => chain().setHorizontalRule().run()) },
+        { label: t("Image file into the sidebar folder…"), disabled: inManuscript(targetFolder()), onSelect: () => void addImage() },
       ],
     },
     {
-      label: "Format",
+      label: t("Format"),
       items: [
         {
-          label: "Text",
+          label: t("Text"),
           disabled: !has,
           children: [
-            { label: "Bold", shortcut: "Ctrl+B", onSelect: run(() => chain().toggleBold().run()) },
-            { label: "Italic", shortcut: "Ctrl+I", onSelect: run(() => chain().toggleItalic().run()) },
-            { label: "Underline", shortcut: "Ctrl+U", onSelect: run(() => chain().toggleUnderline().run()) },
-            { label: "Strikethrough", onSelect: run(() => chain().toggleStrike().run()) },
+            { label: t("Bold"), shortcut: "Ctrl+B", onSelect: run(() => chain().toggleBold().run()) },
+            { label: t("Italic"), shortcut: "Ctrl+I", onSelect: run(() => chain().toggleItalic().run()) },
+            { label: t("Underline"), shortcut: "Ctrl+U", onSelect: run(() => chain().toggleUnderline().run()) },
+            { label: t("Strikethrough"), onSelect: run(() => chain().toggleStrike().run()) },
           ],
         },
         {
-          label: "Paragraph style",
+          label: t("Paragraph style"),
           disabled: !has,
           children: [
-            { label: "Normal text", onSelect: run(() => setParagraphStyle(editor!, "p")) },
-            { label: "Heading 1", onSelect: run(() => setParagraphStyle(editor!, "h1")) },
-            { label: "Heading 2", onSelect: run(() => setParagraphStyle(editor!, "h2")) },
-            { label: "Heading 3", onSelect: run(() => setParagraphStyle(editor!, "h3")) },
-            { label: "Quote", onSelect: run(() => setParagraphStyle(editor!, "quote")) },
+            { label: t("Normal text"), onSelect: run(() => setParagraphStyle(editor!, "p")) },
+            { label: t("Heading 1"), onSelect: run(() => setParagraphStyle(editor!, "h1")) },
+            { label: t("Heading 2"), onSelect: run(() => setParagraphStyle(editor!, "h2")) },
+            { label: t("Heading 3"), onSelect: run(() => setParagraphStyle(editor!, "h3")) },
+            { label: t("Quote"), onSelect: run(() => setParagraphStyle(editor!, "quote")) },
           ],
         },
         {
-          label: "Align",
+          label: t("Align"),
           disabled: !has,
           children: (["left", "center", "right", "justify"] as const).map((a) => ({
-            label: a === "justify" ? "Justified" : a[0].toUpperCase() + a.slice(1),
+            label: a === "justify" ? t("Justified") : a === "left" ? t("Left") : a === "center" ? t("Center") : t("Right"),
             onSelect: run(() => chain().setTextAlign(a).run()),
           })),
         },
         {
-          label: "Line spacing",
+          label: t("Line spacing"),
           disabled: !has,
-          children: [1, 1.15, 1.5, 2].map((n) => ({ label: n === 1 ? "Single" : n === 2 ? "Double" : String(n), onSelect: run(() => setLineHeight(editor!, n)) })),
+          children: [1, 1.15, 1.5, 2].map((n) => ({ label: n === 1 ? t("Single") : n === 2 ? t("Double") : String(n), onSelect: run(() => setLineHeight(editor!, n)) })),
         },
         {
-          label: "Lists and indent",
+          label: t("Lists and indent"),
           disabled: !has,
           children: [
-            { label: "Bulleted list", onSelect: run(() => chain().toggleBulletList().run()) },
-            { label: "Numbered list", onSelect: run(() => chain().toggleOrderedList().run()) },
-            { label: "Increase indent", separatorBefore: true, onSelect: run(() => changeIndent(editor!, 1)) },
-            { label: "Decrease indent", onSelect: run(() => changeIndent(editor!, -1)) },
+            { label: t("Bulleted list"), onSelect: run(() => chain().toggleBulletList().run()) },
+            { label: t("Numbered list"), onSelect: run(() => chain().toggleOrderedList().run()) },
+            { label: t("Increase indent"), separatorBefore: true, onSelect: run(() => changeIndent(editor!, 1)) },
+            { label: t("Decrease indent"), onSelect: run(() => changeIndent(editor!, -1)) },
           ],
         },
       ],
     },
     {
-      label: "Tools",
+      label: t("Tools"),
       items: [
-        { label: "Word count…", onSelect: () => s.openDialog({ kind: "wordcount" }) },
-        { label: "Writing goals…", onSelect: () => s.openDialog({ kind: "goals" }) },
-        { label: "Spelling and autocorrect…", onSelect: () => s.openDialog({ kind: "settings", tab: "writing" }) },
-        { label: "Text style of this book…", onSelect: () => s.openDialog({ kind: "settings", tab: "style" }) },
+        { label: t("Word count…"), onSelect: () => s.openDialog({ kind: "wordcount" }) },
+        { label: t("Writing goals…"), onSelect: () => s.openDialog({ kind: "goals" }) },
+        { label: t("Spelling and autocorrect…"), onSelect: () => s.openDialog({ kind: "settings", tab: "writing" }) },
+        { label: t("Text style of this book…"), onSelect: () => s.openDialog({ kind: "settings", tab: "style" }) },
       ],
     },
     {
-      label: "Extensions",
+      label: t("Extensions"),
       items: extensionItems(s.openDialog),
     },
     {
-      label: "Help",
+      label: t("Help"),
       items: [
-        { label: "Take the tour", onSelect: () => useTour.getState().start() },
-        { label: "Open the sample book", onSelect: () => void openSampleBook().catch((e) => s.notify(String(e?.message ?? e))) },
-        { label: "Keyboard shortcuts", separatorBefore: true, onSelect: () => s.openDialog({ kind: "shortcuts" }) },
-        { label: "About", onSelect: () => s.openDialog({ kind: "about" }) },
+        { label: t("Take the tour"), onSelect: () => useTour.getState().start() },
+        { label: t("Open the sample book"), onSelect: () => void openSampleBook().catch((e) => s.notify(String(e?.message ?? e))) },
+        { label: t("Keyboard shortcuts"), separatorBefore: true, onSelect: () => s.openDialog({ kind: "shortcuts" }) },
+        { label: t("About"), onSelect: () => s.openDialog({ kind: "about" }) },
       ],
     },
   ];
@@ -276,7 +282,7 @@ export function MenuBar() {
 
   const menus = buildMenus();
   return (
-    <nav className="menubar" ref={ref} aria-label="Menu">
+    <nav className="menubar" ref={ref} aria-label={t("Menu")}>
       {menus.map((menu) => (
         <div key={menu.label} className="menubar-item">
           <button

@@ -1,6 +1,7 @@
 import type { Editor } from "@tiptap/core";
 import { getActiveEditor } from "./editorRef";
 import { useStore } from "../lib/store";
+import { t } from "../i18n";
 
 export interface CommentInfo {
   id: string;
@@ -42,7 +43,7 @@ export function listComments(editor: Editor): CommentInfo[] {
 export function startComment(editor: Editor): boolean {
   const { from, to } = editor.state.selection;
   if (from === to) {
-    useStore.getState().notify("Select the words you want to comment on first.");
+    useStore.getState().notify(t("Select the words you want to comment on first."));
     return false;
   }
   pending = { from, to, text: "", quote: editor.state.doc.textBetween(from, to, " ") };

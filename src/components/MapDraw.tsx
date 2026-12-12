@@ -1,5 +1,6 @@
 import { Castle, Eraser, Eye, EyeOff, Landmark, Mountain, MountainSnow, MousePointer2, Paintbrush, Palette, Redo2, Route, Settings, Ship, Sparkles, Spline, Sun, TreePine, Type, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { t } from "../i18n";
 import {
   CLIMATES,
   DEFAULT_ROUGH,
@@ -36,19 +37,19 @@ export type Tool = "select" | "land" | "path" | "symbol" | "label";
 export type LandTool = LandMode | "zone" | "climate" | "altitude";
 
 const TOOLS: { id: Tool; label: string; key: string; icon: ReactNode }[] = [
-  { id: "select", label: "Select and move", key: "V", icon: <MousePointer2 size={18} /> },
-  { id: "land", label: "Land", key: "B", icon: <Paintbrush size={18} /> },
-  { id: "path", label: "Rivers, roads and borders", key: "P", icon: <Route size={18} /> },
-  { id: "symbol", label: "Symbols", key: "Y", icon: <Mountain size={18} /> },
-  { id: "label", label: "Names", key: "T", icon: <Type size={18} /> },
+  { id: "select", label: t("Select and move"), key: "V", icon: <MousePointer2 size={18} /> },
+  { id: "land", label: t("Land"), key: "B", icon: <Paintbrush size={18} /> },
+  { id: "path", label: t("Rivers, roads and borders"), key: "P", icon: <Route size={18} /> },
+  { id: "symbol", label: t("Symbols"), key: "Y", icon: <Mountain size={18} /> },
+  { id: "label", label: t("Names"), key: "T", icon: <Type size={18} /> },
 ];
 
 const LAYERS: { id: string; label: string }[] = [
-  { id: "relief", label: "Altitude" },
-  { id: "regions", label: "Zones" },
-  { id: "paths", label: "Paths" },
-  { id: "symbols", label: "Symbols" },
-  { id: "labels", label: "Labels" },
+  { id: "relief", label: t("Altitude") },
+  { id: "regions", label: t("Zones") },
+  { id: "paths", label: t("Paths") },
+  { id: "symbols", label: t("Symbols") },
+  { id: "labels", label: t("Labels") },
 ];
 
 const HISTORY_LIMIT = 80;
@@ -388,7 +389,7 @@ export function useDrawEditor(drawing: Drawing | undefined, commit: (d: Drawing)
     }
 
     if (tool === "label") {
-      const text = labelStyle === "place" ? "Place name" : labelStyle === "region" ? "Region" : "Sea";
+      const text = labelStyle === "place" ? t("Place name") : labelStyle === "region" ? t("Region") : t("Sea");
       const label: MapLabel = { id: newItemId(), text, x: start.x, y: start.y, size: labelSize, style: labelStyle, rotation: 0, curve: 0 };
       apply({ ...d, labels: [...d.labels, label] });
       setSelection({ type: "label", id: label.id });
@@ -526,7 +527,7 @@ function Segmented<T extends string>({ value, options, onChange }: { value: T; o
 /** The column of tools on the left: icons only, the name shows when you hover. */
 export function DrawRail({ editor }: { editor: DrawEditor }) {
   return (
-    <nav className="md-rail" aria-label="Map tools">
+    <nav className="md-rail" aria-label={t("Map tools")}>
       {TOOLS.map((t) => (
         <button key={t.id} className={editor.tool === t.id ? "on" : ""} onClick={() => editor.setTool(t.id)} title={`${t.label} (${t.key})`} aria-label={t.label} aria-pressed={editor.tool === t.id}>
           {t.icon}
@@ -537,12 +538,12 @@ export function DrawRail({ editor }: { editor: DrawEditor }) {
 }
 
 const LAND_TOOLS: { id: LandTool; label: string; icon: ReactNode }[] = [
-  { id: "raise", label: "Create land (B)", icon: <Paintbrush size={17} /> },
-  { id: "lower", label: "Delete land (E)", icon: <Eraser size={17} /> },
-  { id: "smooth", label: "Smooth the coast (M)", icon: <Spline size={17} /> },
-  { id: "zone", label: "Colour zones (R)", icon: <Palette size={17} /> },
-  { id: "climate", label: "Climate: arid, green, cold (C)", icon: <Sun size={17} /> },
-  { id: "altitude", label: "Altitude: raise mountains (A)", icon: <MountainSnow size={17} /> },
+  { id: "raise", label: t("Create land (B)"), icon: <Paintbrush size={17} /> },
+  { id: "lower", label: t("Delete land (E)"), icon: <Eraser size={17} /> },
+  { id: "smooth", label: t("Smooth the coast (M)"), icon: <Spline size={17} /> },
+  { id: "zone", label: t("Colour zones (R)"), icon: <Palette size={17} /> },
+  { id: "climate", label: t("Climate: arid, green, cold (C)"), icon: <Sun size={17} /> },
+  { id: "altitude", label: t("Altitude: raise mountains (A)"), icon: <MountainSnow size={17} /> },
 ];
 
 const PATH_SAMPLES: Record<PathKind, { dash?: string; width: number; color?: string }> = {
@@ -598,14 +599,14 @@ export function DrawPanel({ editor }: { editor: DrawEditor }) {
     <aside className="md-panel" onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
       <header className="md-head">
         <span>
-          <button className="md-icon" onClick={editor.undo} disabled={!editor.canUndo} title="Undo (Ctrl+Z)" aria-label="Undo">
+          <button className="md-icon" onClick={editor.undo} disabled={!editor.canUndo} title={t("Undo (Ctrl+Z)")} aria-label={t("Undo")}>
             <Undo2 size={16} />
           </button>
-          <button className="md-icon" onClick={editor.redo} disabled={!editor.canRedo} title="Redo (Ctrl+Shift+Z)" aria-label="Redo">
+          <button className="md-icon" onClick={editor.redo} disabled={!editor.canRedo} title={t("Redo (Ctrl+Shift+Z)")} aria-label={t("Redo")}>
             <Redo2 size={16} />
           </button>
         </span>
-        <button className={`md-icon${settings ? " on" : ""}`} onClick={() => setSettings(!settings)} title="Map settings" aria-label="Map settings" aria-pressed={settings}>
+        <button className={`md-icon${settings ? " on" : ""}`} onClick={() => setSettings(!settings)} title={t("Map settings")} aria-label={t("Map settings")} aria-pressed={settings}>
           <Settings size={16} />
         </button>
       </header>
@@ -613,7 +614,7 @@ export function DrawPanel({ editor }: { editor: DrawEditor }) {
       {settings ? (
         <>
           <section>
-            <h4>Style</h4>
+            <h4>{t("Style")}</h4>
             <div className="md-themes">
               {Object.values(MAP_THEMES).map((t) => (
                 <button key={t.id} className={d.theme === t.id ? "on" : ""} onClick={() => editor.apply({ ...d, theme: t.id })} title={t.label} aria-label={t.label}>
@@ -622,27 +623,24 @@ export function DrawPanel({ editor }: { editor: DrawEditor }) {
                 </button>
               ))}
             </div>
-            <Slider label="Shallows" value={d.style.shallows} min={0} max={2} step={0.05} onChange={(shallows) => patchStyle({ shallows }, "shallows")} />
-            <Slider label="Coast ink" value={d.style.outline} min={0} max={2} step={0.05} onChange={(outline) => patchStyle({ outline }, "outline")} />
-            <Slider label="Paper grain" value={d.style.grain} min={0} max={1.5} step={0.05} onChange={(grain) => patchStyle({ grain }, "grain")} />
-            <Slider label="Vignette" value={d.style.vignette} min={0} max={1.5} step={0.05} onChange={(vignette) => patchStyle({ vignette }, "vignette")} />
+            <Slider label={t("Shallows")} value={d.style.shallows} min={0} max={2} step={0.05} onChange={(shallows) => patchStyle({ shallows }, "shallows")} />
+            <Slider label={t("Coast ink")} value={d.style.outline} min={0} max={2} step={0.05} onChange={(outline) => patchStyle({ outline }, "outline")} />
+            <Slider label={t("Paper grain")} value={d.style.grain} min={0} max={1.5} step={0.05} onChange={(grain) => patchStyle({ grain }, "grain")} />
+            <Slider label={t("Vignette")} value={d.style.vignette} min={0} max={1.5} step={0.05} onChange={(vignette) => patchStyle({ vignette }, "vignette")} />
             <label className="md-check">
-              <input type="checkbox" checked={d.style.ripples} onChange={(e) => patchStyle({ ripples: e.target.checked }, "ripples")} /> Wave lines
-            </label>
+              <input type="checkbox" checked={d.style.ripples} onChange={(e) => patchStyle({ ripples: e.target.checked }, "ripples")} /> {t("Wave lines")}</label>
             <label className="md-check">
-              <input type="checkbox" checked={d.style.regionsOnLand} onChange={(e) => patchStyle({ regionsOnLand: e.target.checked }, "onland")} /> Zones only on land
-            </label>
+              <input type="checkbox" checked={d.style.regionsOnLand} onChange={(e) => patchStyle({ regionsOnLand: e.target.checked }, "onland")} /> {t("Zones only on land")}</label>
             <label className="md-check">
-              <input type="checkbox" checked={d.style.frame} onChange={(e) => patchStyle({ frame: e.target.checked }, "frame")} /> Frame
-            </label>
+              <input type="checkbox" checked={d.style.frame} onChange={(e) => patchStyle({ frame: e.target.checked }, "frame")} /> {t("Frame")}</label>
           </section>
           <section>
-            <h4>Grid</h4>
-            <Segmented value={d.style.grid} options={[{ id: "none", label: "None" }, { id: "square", label: "Square" }, { id: "hex", label: "Hex" }]} onChange={(grid) => patchStyle({ grid }, "grid")} />
-            {d.style.grid !== "none" && <Slider label="Cell size" value={d.style.gridSize} min={40} max={400} onChange={(gridSize) => patchStyle({ gridSize }, "gridsize")} />}
+            <h4>{t("Grid")}</h4>
+            <Segmented value={d.style.grid} options={[{ id: "none", label: t("None") }, { id: "square", label: t("Square") }, { id: "hex", label: t("Hex") }]} onChange={(grid) => patchStyle({ grid }, "grid")} />
+            {d.style.grid !== "none" && <Slider label={t("Cell size")} value={d.style.gridSize} min={40} max={400} onChange={(gridSize) => patchStyle({ gridSize }, "gridsize")} />}
           </section>
           <section>
-            <h4>Layers</h4>
+            <h4>{t("Layers")}</h4>
             <div className="md-layers">
               {LAYERS.map((l) => (
                 <button key={l.id} className={editor.hidden.has(l.id) ? "off" : ""} onClick={() => editor.toggleLayer(l.id)} aria-pressed={!editor.hidden.has(l.id)}>
@@ -657,14 +655,14 @@ export function DrawPanel({ editor }: { editor: DrawEditor }) {
           {editor.tool === "land" && (
             <section>
               <IconRow value={editor.landTool} options={LAND_TOOLS} onChange={editor.setLandTool} />
-              <Slider label="Size" value={editor.size} min={8} max={240} onChange={editor.setSize} />
-              {(editor.landTool === "raise" || editor.landTool === "lower") && <Slider label="Roughness" value={editor.rough} min={0} max={2} step={0.05} onChange={editor.setRough} />}
+              <Slider label={t("Size")} value={editor.size} min={8} max={240} onChange={editor.setSize} />
+              {(editor.landTool === "raise" || editor.landTool === "lower") && <Slider label={t("Roughness")} value={editor.rough} min={0} max={2} step={0.05} onChange={editor.setRough} />}
               {editor.landTool === "zone" && (
                 <div className="md-swatches">
                   {REGION_COLORS.map((c) => (
-                    <button key={c} className={`cv-swatch${editor.regionColor === c ? " on" : ""}`} style={{ background: c }} onClick={() => editor.setRegionColor(c)} aria-label={`Colour ${c}`} title="Zone colour" />
+                    <button key={c} className={`cv-swatch${editor.regionColor === c ? " on" : ""}`} style={{ background: c }} onClick={() => editor.setRegionColor(c)} aria-label={t("Colour {c}", { c })} title={t("Zone colour")} />
                   ))}
-                  <input type="color" className="md-color" value={editor.regionColor} onChange={(e) => editor.setRegionColor(e.target.value)} title="Any colour" aria-label="Any colour" />
+                  <input type="color" className="md-color" value={editor.regionColor} onChange={(e) => editor.setRegionColor(e.target.value)} title={t("Any colour")} aria-label={t("Any colour")} />
                 </div>
               )}
               {editor.landTool === "climate" && (
@@ -672,16 +670,16 @@ export function DrawPanel({ editor }: { editor: DrawEditor }) {
                   {CLIMATES.map((c) => (
                     <button key={c.id} className={`cv-swatch${editor.climateColor === c.color ? " on" : ""}`} style={{ background: c.color }} onClick={() => editor.setClimateColor(c.color)} aria-label={c.label} title={c.label} />
                   ))}
-                  <input type="color" className="md-color" value={editor.climateColor} onChange={(e) => editor.setClimateColor(e.target.value)} title="Any colour" aria-label="Any colour" />
+                  <input type="color" className="md-color" value={editor.climateColor} onChange={(e) => editor.setClimateColor(e.target.value)} title={t("Any colour")} aria-label={t("Any colour")} />
                 </div>
               )}
               {colorTool && (
-                <button className={`md-toggle${editor.erase ? " on" : ""}`} onClick={() => editor.setErase(!editor.erase)} title={editor.landTool === "altitude" ? "Lower ground again" : "Wipe colour away"} aria-pressed={editor.erase}>
+                <button className={`md-toggle${editor.erase ? " on" : ""}`} onClick={() => editor.setErase(!editor.erase)} title={editor.landTool === "altitude" ? t("Lower ground again") : t("Wipe colour away")} aria-pressed={editor.erase}>
                   <Eraser size={15} />
                 </button>
               )}
               {editor.landTool === "raise" && (
-                <button className="md-toggle" onClick={() => editor.apply({ ...d, land: [...d.land, ...generateLand(d.width, d.height, "continent", Math.floor(Math.random() * 1e6))] })} title="Generate a continent" aria-label="Generate a continent">
+                <button className="md-toggle" onClick={() => editor.apply({ ...d, land: [...d.land, ...generateLand(d.width, d.height, "continent", Math.floor(Math.random() * 1e6))] })} title={t("Generate a continent")} aria-label={t("Generate a continent")}>
                   <Sparkles size={15} />
                 </button>
               )}
@@ -709,7 +707,7 @@ export function DrawPanel({ editor }: { editor: DrawEditor }) {
                   </button>
                 ))}
               </div>
-              <Slider label="Width" value={editor.pathWidth} min={1} max={20} onChange={editor.setPathWidth} />
+              <Slider label={t("Width")} value={editor.pathWidth} min={1} max={20} onChange={editor.setPathWidth} />
             </section>
           )}
 
@@ -733,18 +731,18 @@ export function DrawPanel({ editor }: { editor: DrawEditor }) {
                   </button>
                 ))}
               </div>
-              <Slider label="Size" value={editor.symbolSize} min={12} max={220} onChange={editor.setSymbolSize} />
-              <button className={`md-toggle${editor.erase ? " on" : ""}`} onClick={() => editor.setErase(!editor.erase)} title="Erase symbols" aria-label="Erase symbols" aria-pressed={editor.erase}>
+              <Slider label={t("Size")} value={editor.symbolSize} min={12} max={220} onChange={editor.setSymbolSize} />
+              <button className={`md-toggle${editor.erase ? " on" : ""}`} onClick={() => editor.setErase(!editor.erase)} title={t("Erase symbols")} aria-label={t("Erase symbols")} aria-pressed={editor.erase}>
                 <Eraser size={15} />
               </button>
-              {editor.erase && <Slider label="Eraser" value={editor.size} min={8} max={200} onChange={editor.setSize} />}
+              {editor.erase && <Slider label={t("Eraser")} value={editor.size} min={8} max={200} onChange={editor.setSize} />}
             </section>
           )}
 
           {editor.tool === "label" && (
             <section>
               <Segmented value={editor.labelStyle} options={LABEL_STYLES.map((s) => ({ id: s.id, label: s.label }))} onChange={(s) => { editor.setLabelStyle(s); editor.setLabelSize(LABEL_STYLES.find((x) => x.id === s)!.size * scale); }} />
-              <Slider label="Size" value={editor.labelSize} min={12} max={120} onChange={editor.setLabelSize} />
+              <Slider label={t("Size")} value={editor.labelSize} min={12} max={120} onChange={editor.setLabelSize} />
             </section>
           )}
 
@@ -752,18 +750,17 @@ export function DrawPanel({ editor }: { editor: DrawEditor }) {
             <section className="md-inspector">
               {selectedLabel && (
                 <>
-                  <input ref={labelInput} className="md-text" value={selectedLabel.text} onChange={(e) => patchLabel({ text: e.target.value }, `text:${selectedLabel.id}`)} aria-label="Label text" />
+                  <input ref={labelInput} className="md-text" value={selectedLabel.text} onChange={(e) => patchLabel({ text: e.target.value }, `text:${selectedLabel.id}`)} aria-label={t("Label text")} />
                   <Segmented value={selectedLabel.style} options={LABEL_STYLES.map((s) => ({ id: s.id, label: s.label }))} onChange={(style) => patchLabel({ style }, `style:${selectedLabel.id}`)} />
-                  <Slider label="Size" value={selectedLabel.size} min={12} max={140} onChange={(size) => patchLabel({ size }, `size:${selectedLabel.id}`)} />
-                  <Slider label="Rotation" value={selectedLabel.rotation} min={-90} max={90} onChange={(rotation) => patchLabel({ rotation }, `rot:${selectedLabel.id}`)} />
-                  <Slider label="Curve" value={selectedLabel.curve} min={-1} max={1} step={0.05} onChange={(curve) => patchLabel({ curve }, `curve:${selectedLabel.id}`)} />
+                  <Slider label={t("Size")} value={selectedLabel.size} min={12} max={140} onChange={(size) => patchLabel({ size }, `size:${selectedLabel.id}`)} />
+                  <Slider label={t("Rotation")} value={selectedLabel.rotation} min={-90} max={90} onChange={(rotation) => patchLabel({ rotation }, `rot:${selectedLabel.id}`)} />
+                  <Slider label={t("Curve")} value={selectedLabel.curve} min={-1} max={1} step={0.05} onChange={(curve) => patchLabel({ curve }, `curve:${selectedLabel.id}`)} />
                 </>
               )}
-              {selectedSymbol && <Slider label="Size" value={selectedSymbol.size} min={12} max={260} onChange={(size) => patchSymbol({ size }, `size:${selectedSymbol.id}`)} />}
-              {selectedPath && <Slider label="Width" value={selectedPath.width} min={1} max={24} onChange={(width) => patchPath({ width }, `w:${selectedPath.id}`)} />}
+              {selectedSymbol && <Slider label={t("Size")} value={selectedSymbol.size} min={12} max={260} onChange={(size) => patchSymbol({ size }, `size:${selectedSymbol.id}`)} />}
+              {selectedPath && <Slider label={t("Width")} value={selectedPath.width} min={1} max={24} onChange={(width) => patchPath({ width }, `w:${selectedPath.id}`)} />}
               <button className="md-delete" onClick={() => editor.remove()}>
-                Delete
-              </button>
+                {t("Delete")}</button>
             </section>
           )}
         </>

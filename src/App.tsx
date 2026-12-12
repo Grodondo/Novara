@@ -36,6 +36,8 @@ import { WordCount } from "./components/WordCount";
 import { Welcome } from "./components/Welcome";
 import { useStore } from "./lib/store";
 import { htmlLang, languageOf } from "./lib/languages";
+import { t, takeReopen } from "./i18n";
+import { OVERVIEW_PATH } from "./lib/types";
 
 /** Sections that open as a hub (search, tags) instead of a plain folder listing. */
 const HUBS = ["Notes", "Research", "Places"];
@@ -80,7 +82,7 @@ function Workspace() {
           {view.kind === "canvas" && <CanvasView key={view.path} path={view.path} />}
           {view.kind === "map" && <MapView key={view.path} path={view.path} />}
           {view.kind === "overview" && <OverviewView />}
-          {view.kind === "none" && <div className="empty-state">Select something in the sidebar to begin.</div>}
+          {view.kind === "none" && <div className="empty-state">{t("Select something in the sidebar to begin.")}</div>}
         </main>
         {view.kind === "document" && linksPanel && <LinksPanel key={view.path} path={view.path} />}
       </div>
@@ -105,6 +107,19 @@ export default function App() {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && useStore.getState().focus && !useStore.getState().dialog && useStore.getState().setFocus(false);
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  // After switching the app's language the interface restarts: come back to the book and page that were open.
+  useEffect(() => {
+    const reopen = takeReopen();
+    if (!reopen) return;
+    const s = useStore.getState();
+    s.openBook(reopen.book)
+      .then(() => {
+        if (reopen.path === OVERVIEW_PATH) useStore.getState().openOverview();
+        else if (reopen.path !== undefined) useStore.getState().open(reopen.path);
+      })
+      .catch((e) => s.notify(String(e?.message ?? e)));
   }, []);
 
   // Keep today's word count for the writing goals.
@@ -136,9 +151,8 @@ export default function App() {
     <div className={`app${focus ? " focus" : ""}`}>
       <TitleBar />
       {focus && (
-        <button className="focus-exit" onClick={() => useStore.getState().setFocus(false)} title="Leave focus mode (Esc)">
-          Leave focus mode
-        </button>
+        <button className="focus-exit" onClick={() => useStore.getState().setFocus(false)} title={t("Leave focus mode (Esc)")}>
+          {t("Leave focus mode")}</button>
       )}
       {root ? <Workspace /> : <Welcome />}
       {dialog?.kind === "settings" && <BookSettings tab={dialog.tab} />}

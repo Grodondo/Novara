@@ -12,6 +12,7 @@ import { Crumbs } from "./Crumbs";
 import { useBackgroundMenu, useItemMenu } from "./ItemMenu";
 import { FolderTiles } from "./Tiles";
 import { useImageUrl } from "./useImageUrl";
+import { t, nWords } from "../i18n";
 
 type Tab = "list" | "tags";
 
@@ -32,9 +33,9 @@ function MapCard({ path, title, pins, onOpen, onMenu }: { path: string; title: s
 }
 
 const INTRO: Partial<Record<Section, string>> = {
-  notes: "Ideas, plans and loose threads. Link anything with [[double brackets]]: characters, places, other notes.",
-  places: "Every location in your story, with its maps and pictures. Link a place from a scene with [[double brackets]] and it will show up here.",
-  research: "References, sources and pictures you gather while writing. Link them from your notes and scenes.",
+  notes: t("Ideas, plans and loose threads. Link anything with [[double brackets]]: characters, places, other notes."),
+  places: t("Every location in your story, with its maps and pictures. Link a place from a scene with [[double brackets]] and it will show up here."),
+  research: t("References, sources and pictures you gather while writing. Link them from your notes and scenes."),
 };
 
 /** The home of the Notes, Places and Research sections: search, tags and a list of pages. */
@@ -98,7 +99,7 @@ export function NotesHub({ path }: { path: string }) {
   );
 
   const newNote = async () => {
-    const created = await createNote(query.trim() || "Untitled note", path);
+    const created = await createNote(query.trim() || t("Untitled note"), path);
     if (created) open(created);
   };
   const addPicture = async () => {
@@ -118,11 +119,11 @@ export function NotesHub({ path }: { path: string }) {
   );
 
   const bg = useBackgroundMenu(() => {
-    const note = { label: section === "places" ? "New place" : "New note", onSelect: () => void newNote() };
-    const picture = { label: "Add image…", onSelect: () => void addPicture() };
-    const folder = { label: "New folder", onSelect: () => void useStore.getState().createItem(path, "folder") };
-    if (section === "notes") return [{ label: "New canvas", onSelect: () => void createCanvas(path) }, note, { label: "Today’s note", onSelect: () => void openDailyNote() }, folder];
-    if (section === "places") return [{ label: "New map…", onSelect: () => void addMap() }, note, folder, { ...picture, separatorBefore: true }];
+    const note = { label: section === "places" ? t("New place") : t("New note"), onSelect: () => void newNote() };
+    const picture = { label: t("Add image…"), onSelect: () => void addPicture() };
+    const folder = { label: t("New folder"), onSelect: () => void useStore.getState().createItem(path, "folder") };
+    if (section === "notes") return [{ label: t("New canvas"), onSelect: () => void createCanvas(path) }, note, { label: t("Today’s note"), onSelect: () => void openDailyNote() }, folder];
+    if (section === "places") return [{ label: t("New map…"), onSelect: () => void addMap() }, note, folder, { ...picture, separatorBefore: true }];
     return [note, folder, { ...picture, separatorBefore: true }];
   });
 
@@ -137,30 +138,26 @@ export function NotesHub({ path }: { path: string }) {
         <div className="folder-actions">
           {section === "notes" && (
             <button className="primary" onClick={() => void createCanvas(path)}>
-              <LayoutDashboard size={15} /> New canvas
-            </button>
+              <LayoutDashboard size={15} /> {t("New canvas")}</button>
           )}
           {section === "places" && (
             <button className="primary" onClick={() => void addMap()}>
-              <MapIcon size={15} /> New map…
-            </button>
+              <MapIcon size={15} /> {t("New map…")}</button>
           )}
           <button className={section === "research" ? "primary" : ""} onClick={() => void newNote()}>
-            <Plus size={15} /> {section === "places" ? "New place" : "New note"}
+            <Plus size={15} /> {section === "places" ? t("New place") : t("New note")}
           </button>
           {section === "notes" && (
             <button onClick={() => void openDailyNote()}>
-              <CalendarDays size={15} /> Today’s note
-            </button>
+              <CalendarDays size={15} /> {t("Today’s note")}</button>
           )}
           {section !== "notes" && (
             <button onClick={() => void addPicture()}>
-              <ImagePlus size={15} /> Add image…
-            </button>
+              <ImagePlus size={15} /> {t("Add image…")}</button>
           )}
         </div>
         {section === "places" && maps.length > 0 && tab === "list" && !query && !tag && (
-          <section className="map-gallery" aria-label="Maps">
+          <section className="map-gallery" aria-label={t("Maps")}>
             {maps.map((m) => (
               <MapCard key={m.path} path={m.path} title={m.title} pins={m.pins} onOpen={() => open(m.path)} onMenu={(e) => menu.show(e, findNode(tree, m.path))} />
             ))}
@@ -169,42 +166,40 @@ export function NotesHub({ path }: { path: string }) {
 
         <div className="hub-bar">
           <div className="seg" role="tablist">
-            {(["list", "tags"] as Tab[]).map((t) => (
-              <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>
-                {t === "list" ? "Pages" : "Tags"}
+            {(["list", "tags"] as Tab[]).map((name) => (
+              <button key={name} role="tab" aria-selected={tab === name} className={tab === name ? "on" : ""} onClick={() => setTab(name)}>
+                {name === "list" ? t("Pages") : t("Tags")}
               </button>
             ))}
           </div>
           <input
             className="hub-search"
             type="search"
-            placeholder={tab === "list" ? "Search titles and text…" : "Search…"}
+            placeholder={tab === "list" ? t("Search titles and text…") : t("Search…")}
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
               if (tab !== "list") setTab("list");
             }}
           />
-          <span className="ms-view" role="group" aria-label="View">
-            <button className={layout === "tiles" ? "on" : ""} onClick={() => setLayout("tiles")} title="Large tiles" aria-label="Large tiles">
+          <span className="ms-view" role="group" aria-label={t("View")}>
+            <button className={layout === "tiles" ? "on" : ""} onClick={() => setLayout("tiles")} title={t("Large tiles")} aria-label={t("Large tiles")}>
               <LayoutGrid size={16} />
             </button>
-            <button className={layout === "list" ? "on" : ""} onClick={() => setLayout("list")} title="List" aria-label="List">
+            <button className={layout === "list" ? "on" : ""} onClick={() => setLayout("list")} title={t("List")} aria-label={t("List")}>
               <ListIcon size={16} />
             </button>
           </span>
           <label className="check">
             <input type="checkbox" checked={everything} onChange={(e) => setEverything(e.target.checked)} />
-            Whole book
-          </label>
+            {t("Whole book")}</label>
         </div>
 
         {tag && (
           <p className="hub-filter">
-            Showing pages tagged <strong>#{tag}</strong>{" "}
+            {t("Showing pages tagged")} <strong>#{tag}</strong>{" "}
             <button className="link-btn" onClick={() => setTag(null)}>
-              Clear
-            </button>
+              {t("Clear")}</button>
           </p>
         )}
 
@@ -216,20 +211,20 @@ export function NotesHub({ path }: { path: string }) {
             return node && node.kind !== "map" ? [node] : [];
           });
           const nodes = [...folders, ...pages];
-          return nodes.length ? <FolderTiles nodes={nodes} /> : <p className="empty-hint">{query || tag ? "No pages match." : "Nothing here yet. Create a note, or press Ctrl+O to jump anywhere."}</p>;
+          return nodes.length ? <FolderTiles nodes={nodes} /> : <p className="empty-hint">{query || tag ? t("No pages match.") : t("Nothing here yet. Create a note, or press Ctrl+O to jump anywhere.")}</p>;
         })()}
 
         {tab === "list" && layout === "list" &&
           (items.length === 0 ? (
-            <p className="empty-hint">{query || tag ? "No pages match." : "Nothing here yet. Create a note, or press Ctrl+O to jump anywhere."}</p>
+            <p className="empty-hint">{query || tag ? t("No pages match.") : t("Nothing here yet. Create a note, or press Ctrl+O to jump anywhere.")}</p>
           ) : (
             <ul className="ms-list rich">
               <li className="ms-list-head">
                 <span />
-                <span>Name</span>
-                <span>Preview</span>
-                <span>Tags</span>
-                <span>Words</span>
+                <span>{t("Name")}</span>
+                <span>{t("Preview")}</span>
+                <span>{t("Tags")}</span>
+                <span>{t("Words")}</span>
               </li>
               {items.map(({ e, text, inText }) => {
                 const tags = index.docTags.get(e.path) ?? [];
@@ -250,7 +245,7 @@ export function NotesHub({ path }: { path: string }) {
                           </span>
                         ))}
                       </span>
-                      <span className="ms-list-words">{e.kind === "document" ? `${(words[e.path] ?? 0).toLocaleString()} words` : ""}</span>
+                      <span className="ms-list-words">{e.kind === "document" ? nWords(words[e.path] ?? 0) : ""}</span>
                     </button>
                   </li>
                 );
@@ -262,7 +257,7 @@ export function NotesHub({ path }: { path: string }) {
 
         {tab === "tags" &&
           (tagList.length === 0 ? (
-            <p className="empty-hint">Write #tags inside a note and they will collect here.</p>
+            <p className="empty-hint">{t("Write #tags inside a note and they will collect here.")}</p>
           ) : (
             <div className="tag-chips big">
               {tagList.map((t) => (

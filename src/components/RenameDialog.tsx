@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useStore } from "../lib/store";
 import { cardOf, findNode } from "../lib/tree";
 import { Modal } from "./Modal";
+import { t } from "../i18n";
 
 /** A small box to type a new name, for the right-click "Rename…". */
 export function RenameDialog({ path }: { path: string }) {
@@ -16,7 +17,7 @@ export function RenameDialog({ path }: { path: string }) {
   const close = () => openDialog(null);
 
   return (
-    <Modal title="Rename" onClose={close}>
+    <Modal title={t("Rename")} onClose={close}>
       <form
         className="form-grid"
         onSubmit={(e) => {
@@ -28,14 +29,12 @@ export function RenameDialog({ path }: { path: string }) {
           else void rename(path, name);
         }}
       >
-        <input autoFocus value={value} onChange={(e) => setValue(e.target.value)} onFocus={(e) => e.currentTarget.select()} aria-label="New name" />
+        <input autoFocus value={value} onChange={(e) => setValue(e.target.value)} onFocus={(e) => e.currentTarget.select()} aria-label={t("New name")} />
         <div className="welcome-form-actions">
           <button type="submit" className="primary" disabled={!value.trim()}>
-            Rename
-          </button>
+            {t("Rename")}</button>
           <button type="button" onClick={close}>
-            Cancel
-          </button>
+            {t("Cancel")}</button>
         </div>
       </form>
     </Modal>

@@ -4,6 +4,7 @@ import { useStore } from "../lib/store";
 import { displayTitle, findNode } from "../lib/tree";
 import type { TreeNode } from "../lib/types";
 import { ContextMenu, type MenuItem } from "./ContextMenu";
+import { t } from "../i18n";
 
 const SEP = /Win/i.test(navigator.platform || navigator.userAgent) ? "\\" : "/";
 const isFolder = (n: TreeNode) => n.kind === "folder";
@@ -12,7 +13,7 @@ const isFolder = (n: TreeNode) => n.kind === "folder";
 export function Crumbs({ reopen = true }: { reopen?: boolean }) {
   const tree = useStore((s) => s.tree);
   const view = useStore((s) => s.view);
-  const title = useStore((s) => s.meta?.title ?? "Book");
+  const title = useStore((s) => s.meta?.title ?? t("Book"));
   const sidebarOpen = useStore((s) => s.sidebarOpen);
   const toggleSidebar = useStore((s) => s.toggleSidebar);
   const canGoBack = useStore((s) => s.history.length > 0);
@@ -55,16 +56,16 @@ export function Crumbs({ reopen = true }: { reopen?: boolean }) {
   const up = () => (parts.length <= 1 ? openRoot() : open(parts.slice(0, -1).join("/")));
 
   return (
-    <nav className="crumbs" aria-label="Location">
+    <nav className="crumbs" aria-label={t("Location")}>
       {!sidebarOpen && reopen && (
-        <button className="crumbs-back" onClick={toggleSidebar} title="Show sidebar (Ctrl+Shift+\)" aria-label="Show sidebar">
+        <button className="crumbs-back" onClick={toggleSidebar} title={t("Show sidebar (Ctrl+Shift+\\)")} aria-label={t("Show sidebar")}>
           <PanelLeftOpen size={16} strokeWidth={2} />
         </button>
       )}
-      <button className="crumbs-back" onClick={goBack} disabled={!canGoBack} title="Back" aria-label="Back">
+      <button className="crumbs-back" onClick={goBack} disabled={!canGoBack} title={t("Back")} aria-label={t("Back")}>
         <ArrowLeft size={16} strokeWidth={2} />
       </button>
-      <button className="crumbs-back" onClick={up} disabled={atRoot} title="Up one level" aria-label="Up one level">
+      <button className="crumbs-back" onClick={up} disabled={atRoot} title={t("Up one level")} aria-label={t("Up one level")}>
         <ArrowUp size={16} strokeWidth={2} />
       </button>
       <div
@@ -80,7 +81,7 @@ export function Crumbs({ reopen = true }: { reopen?: boolean }) {
             className="address-input"
             value={text}
             spellCheck={false}
-            aria-label="Location"
+            aria-label={t("Location")}
             onChange={(e) => setText(e.target.value)}
             onBlur={() => setEditing(false)}
             onKeyDown={(e) => {
@@ -95,11 +96,11 @@ export function Crumbs({ reopen = true }: { reopen?: boolean }) {
             <BookOpen size={14} /> {title}
           </span>
         ) : (
-          <button className="crumb" onClick={openRoot} title="The whole book">
+          <button className="crumb" onClick={openRoot} title={t("The whole book")}>
             <BookOpen size={14} /> {title}
           </button>
         )}
-        <button className="crumb-arrow" onClick={(e) => showChildren(e, "")} aria-label="Sections of the book"><ChevronRight size={14} /></button>
+        <button className="crumb-arrow" onClick={(e) => showChildren(e, "")} aria-label={t("Sections of the book")}><ChevronRight size={14} /></button>
         {parts.map((_, i) => {
           const path = parts.slice(0, i + 1).join("/");
           const node = findNode(tree, path);
@@ -113,7 +114,7 @@ export function Crumbs({ reopen = true }: { reopen?: boolean }) {
                   {displayTitle(path, node.title)}
                 </button>
               )}
-            <button className="crumb-arrow" onClick={(e) => showChildren(e, path)} aria-label="Folders inside"><ChevronRight size={14} /></button>
+            <button className="crumb-arrow" onClick={(e) => showChildren(e, path)} aria-label={t("Folders inside")}><ChevronRight size={14} /></button>
             </span>
           );
         })}

@@ -31,6 +31,7 @@ import { SpellCheck, spellKey, type MisspelledWord, type SpellStorage } from "./
 import { Toolbar } from "./Toolbar";
 import { ContextMenu, type MenuItem } from "../components/ContextMenu";
 import { Crumbs } from "../components/Crumbs";
+import { t } from "../i18n";
 
 const NOTE_SECTIONS = ["Notes", "Places", "Research"];
 
@@ -79,7 +80,7 @@ function DocumentTitle({ path }: { path: string }) {
       onFocus={() => setTitleEdit(path)}
       value={draft}
       spellCheck={false}
-      aria-label="Document title"
+      aria-label={t("Document title")}
       onChange={(e) => setDraft(e.target.value)}
       onBlur={commit}
       onKeyDown={(e) => {
@@ -134,7 +135,7 @@ export function DocumentEditor({ path }: { path: string }) {
         TextStyleKit.configure({ lineHeight: false }),
         TextAlign.configure({ types: ["heading", "paragraph"] }),
         ParagraphFormat,
-        Placeholder.configure({ placeholder: "Start writing…" }),
+        Placeholder.configure({ placeholder: t("Start writing…") }),
         CharacterMentions,
         CommentMark,
         WikiLink,
@@ -204,7 +205,7 @@ export function DocumentEditor({ path }: { path: string }) {
     storage.suggest = (query) => {
       const found = searchEntries(resolver.entries.values(), query, 7).map(({ label, hint, target }) => ({ label, hint, target }));
       const typed = query.trim();
-      if (typed && !resolver.resolve(typed)) found.push({ label: typed, hint: "Create new note", target: typed });
+      if (typed && !resolver.resolve(typed)) found.push({ label: typed, hint: t("Create new note"), target: typed });
       return found;
     };
     storage.version += 1;
@@ -281,8 +282,8 @@ export function DocumentEditor({ path }: { path: string }) {
             label: s,
             onSelect: () => editor?.chain().focus().insertContentAt({ from: info.from, to: info.to }, s).run(),
           }))
-        : [{ label: "No suggestions", onSelect: () => undefined }]),
-      { label: `Add “${info.word}” to the dictionary`, separatorBefore: true, onSelect: () => addToDictionary(info.word.replace(/’/g, "'")) },
+        : [{ label: t("No suggestions"), onSelect: () => undefined }]),
+      { label: t("Add “{word}” to the dictionary", { word: info.word }), separatorBefore: true, onSelect: () => addToDictionary(info.word.replace(/’/g, "'")) },
     ];
   };
 
@@ -325,15 +326,15 @@ export function DocumentEditor({ path }: { path: string }) {
     const entry = path ? resolver.entries.get(path) : undefined;
     const rect = link.getBoundingClientRect();
     const next: Preview = { x: rect.left, y: rect.bottom + 6, title: entry?.title ?? target, hint: "", excerpt: "" };
-    if (!path || !entry) next.hint = "Doesn't exist yet. Click to create it.";
+    if (!path || !entry) next.hint = t("Doesn't exist yet. Click to create it.");
     else if (entry.kind === "character") {
       const c = useStore.getState().characters.find((x) => x.id === path);
-      next.hint = "Character";
+      next.hint = t("Character");
       next.excerpt = c?.summary || c?.appearance || "";
     } else if (entry.kind === "document") {
-      next.hint = "Note";
+      next.hint = t("Note");
       next.excerpt = excerptAround(htmlToText(useStore.getState().docs[path] ?? ""), "", 110);
-    } else next.hint = "Image";
+    } else next.hint = t("Image");
     if (preview?.title !== next.title || preview.x !== next.x) setPreview(next);
   };
 
@@ -372,10 +373,10 @@ export function DocumentEditor({ path }: { path: string }) {
             <div className="note-bar">
               <Crumbs reopen={!showToolbar} />
               <span className="note-actions">
-                <button className={`icon-btn small${linksPanel ? " on" : ""}`} onClick={toggleLinksPanel} title="Backlinks, tags and outline" aria-label="Toggle connections panel" aria-pressed={linksPanel}>
+                <button className={`icon-btn small${linksPanel ? " on" : ""}`} onClick={toggleLinksPanel} title={t("Backlinks, tags and outline")} aria-label={t("Toggle connections panel")} aria-pressed={linksPanel}>
                   <PanelRight size={15} />
                 </button>
-                <button className={`icon-btn small${formatting ? " on" : ""}`} onClick={toggleFormatting} title="Show or hide the formatting bar" aria-label="Formatting bar" aria-pressed={formatting}>
+                <button className={`icon-btn small${formatting ? " on" : ""}`} onClick={toggleFormatting} title={t("Show or hide the formatting bar")} aria-label={t("Formatting bar")} aria-pressed={formatting}>
                   <Type size={15} />
                 </button>
               </span>

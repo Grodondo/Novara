@@ -9,6 +9,7 @@ import { parentOf } from "../lib/tree";
 import { Avatar } from "./Avatar";
 import { Crumbs } from "./Crumbs";
 import { useImageUrl } from "./useImageUrl";
+import { t } from "../i18n";
 
 const CARD_COLORS = [undefined, "#c0392b", "#d68b1f", "#2f9e6b", "#3b82c4", "#8e5cc7"];
 const MIN_W = 140;
@@ -52,7 +53,7 @@ function PageBody({ card, resolve }: { card: CanvasCard; resolve: ReturnType<typ
   }, [entry, path, boards]);
   const imageUrl = useImageUrl(entry?.kind === "image" ? path! : mapImage);
 
-  if (!entry || !path) return <p className="cv-missing">“{card.target}” isn’t in the book (yet).</p>;
+  if (!entry || !path) return <p className="cv-missing">{t("“{name}” isn’t in the book (yet).", { name: card.target ?? "" })}</p>;
   if (imageUrl) return <img className="cv-pic" src={imageUrl} alt={entry.title} draggable={false} />;
   if (entry.kind === "character") {
     const c = characters.find((x) => x.id === path);
@@ -61,7 +62,7 @@ function PageBody({ card, resolve }: { card: CanvasCard; resolve: ReturnType<typ
         <Avatar character={c} size={34} />
         <div>
           <strong>{c.name}</strong>
-          <small>{[c.role, c.age && `Age ${c.age}`].filter(Boolean).join(" · ")}</small>
+          <small>{[c.role, c.age && t("Age {age}", { age: c.age })].filter(Boolean).join(" · ")}</small>
         </div>
         <p>{c.summary || c.personality || c.appearance}</p>
       </div>
@@ -69,9 +70,9 @@ function PageBody({ card, resolve }: { card: CanvasCard; resolve: ReturnType<typ
   }
   if (entry.kind === "document") {
     const html = docs[path] ?? "";
-    return html ? <div className="cv-note prose-mini" dangerouslySetInnerHTML={{ __html: html }} /> : <p className="cv-missing">Empty page</p>;
+    return html ? <div className="cv-note prose-mini" dangerouslySetInnerHTML={{ __html: html }} /> : <p className="cv-missing">{t("Empty page")}</p>;
   }
-  if (entry.kind === "canvas") return <p className="cv-missing">Another canvas</p>;
+  if (entry.kind === "canvas") return <p className="cv-missing">{t("Another canvas")}</p>;
   return <p className="cv-missing">{entry.title}</p>;
 }
 
@@ -374,7 +375,7 @@ export function CanvasView({ path }: { path: string }) {
                       autoFocus
                       className="cv-text-edit"
                       defaultValue={card.text}
-                      placeholder="Type here. [[Links]] to pages work too."
+                      placeholder={t("Type here. [[Links]] to pages work too.")}
                       onBlur={(e) => {
                         patchCard(card.id, { text: e.target.value });
                         setEditing(null);
@@ -387,7 +388,7 @@ export function CanvasView({ path }: { path: string }) {
                   ) : card.text ? (
                     <p className="cv-words">{renderWithLinks(card.text)}</p>
                   ) : (
-                    <p className="cv-missing">Double-click to write</p>
+                    <p className="cv-missing">{t("Double-click to write")}</p>
                   )
                 ) : (
                   <PageBody card={card} resolve={resolver} />
@@ -399,7 +400,7 @@ export function CanvasView({ path }: { path: string }) {
                     <span
                       key={side}
                       className={`cv-handle ${side}`}
-                      title="Drag to connect"
+                      title={t("Drag to connect")}
                       onPointerDown={(e) => {
                         e.stopPropagation();
                         begin({ type: "link", from: card.id, x: card.x + card.w / 2, y: card.y + card.h / 2 });
@@ -422,9 +423,9 @@ export function CanvasView({ path }: { path: string }) {
         {selectedCard && !editing && !drag && (
           <div className="cv-card-tools" style={{ left: selectedCard.x + selectedCard.w / 2, top: selectedCard.y, transform: `translate(-50%, -100%) scale(${1 / k})` }} onPointerDown={(e) => e.stopPropagation()}>
             {CARD_COLORS.map((c) => (
-              <button key={c ?? "none"} className={`cv-swatch${selectedCard.color === c ? " on" : ""}`} style={{ background: c ?? "var(--raise)" }} title={c ? "Colour" : "No colour"} onClick={() => patchCard(selectedCard.id, { color: c })} />
+              <button key={c ?? "none"} className={`cv-swatch${selectedCard.color === c ? " on" : ""}`} style={{ background: c ?? "var(--raise)" }} title={c ? t("Colour") : t("No colour")} onClick={() => patchCard(selectedCard.id, { color: c })} />
             ))}
-            <button className="cv-tool small" title="Delete" aria-label="Delete card" onClick={removeSelected}>
+            <button className="cv-tool small" title={t("Delete")} aria-label={t("Delete card")} onClick={removeSelected}>
               <Trash2 size={15} />
             </button>
           </div>
@@ -433,25 +434,25 @@ export function CanvasView({ path }: { path: string }) {
 
       <div className="cv-right" onPointerDown={(e) => e.stopPropagation()}>
         <div className="cv-group">
-          {tool("Zoom in", <Plus size={17} />, () => zoomAt(1.25))}
-          {tool("Reset zoom", <ScanSearch size={17} />, () => setView({ ...data.view, k: 1 }))}
-          {tool("Zoom to fit", <Maximize size={17} />, fit)}
-          {tool("Zoom out", <Minus size={17} />, () => zoomAt(0.8))}
+          {tool(t("Zoom in"), <Plus size={17} />, () => zoomAt(1.25))}
+          {tool(t("Reset zoom"), <ScanSearch size={17} />, () => setView({ ...data.view, k: 1 }))}
+          {tool(t("Zoom to fit"), <Maximize size={17} />, fit)}
+          {tool(t("Zoom out"), <Minus size={17} />, () => zoomAt(0.8))}
         </div>
       </div>
 
       <div className="cv-bottom" onPointerDown={(e) => e.stopPropagation()}>
-        {tool("Add a text card (or double-click the canvas)", <StickyNote size={19} />, () => {
+        {tool(t("Add a text card (or double-click the canvas)"), <StickyNote size={19} />, () => {
           const card = addCard({ kind: "text", text: "" });
           setEditing(card.id);
         })}
-        {tool("Add a page, character, place or map from the book", <FilePlus2 size={19} />, () => setPicker(!picker), picker)}
-        {tool("Add a picture", <ImagePlus size={19} />, () => void addPicture())}
+        {tool(t("Add a page, character, place or map from the book"), <FilePlus2 size={19} />, () => setPicker(!picker), picker)}
+        {tool(t("Add a picture"), <ImagePlus size={19} />, () => void addPicture())}
         {picker && (
           <div className="cv-picker">
             <div className="cv-picker-head">
-              <input autoFocus value={query} placeholder="Find a page, character, map…" onChange={(e) => setQuery(e.target.value)} />
-              <button className="cv-tool small" onClick={() => setPicker(false)} aria-label="Close">
+              <input autoFocus value={query} placeholder={t("Find a page, character, map…")} onChange={(e) => setQuery(e.target.value)} />
+              <button className="cv-tool small" onClick={() => setPicker(false)} aria-label={t("Close")}>
                 <X size={15} />
               </button>
             </div>
@@ -470,7 +471,7 @@ export function CanvasView({ path }: { path: string }) {
                   </button>
                 </li>
               ))}
-              {results.length === 0 && <li className="cv-picker-empty">Nothing found.</li>}
+              {results.length === 0 && <li className="cv-picker-empty">{t("Nothing found.")}</li>}
             </ul>
           </div>
         )}
@@ -478,10 +479,8 @@ export function CanvasView({ path }: { path: string }) {
 
       {data.cards.length === 0 && (
         <p className="cv-empty">
-          An empty canvas. Double-click anywhere to write a card,
-          <br />
-          or use the buttons below to bring in pages, characters, maps and pictures.
-        </p>
+          {t("An empty canvas. Double-click anywhere to write a card,")} <br />
+          {t("or use the buttons below to bring in pages, characters, maps and pictures.")}</p>
       )}
       <span className="cv-count">
         {data.cards.length} {data.cards.length === 1 ? "card" : "cards"}

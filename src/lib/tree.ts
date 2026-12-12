@@ -1,4 +1,5 @@
 import type { NodeKind, TreeNode } from "./types";
+import { t } from "../i18n";
 
 export const ROOT_FOLDERS = ["Manuscript", "Characters", "Places", "Notes", "Research"] as const;
 
@@ -20,8 +21,22 @@ export function parentOf(path: string): string {
 
 export const isRootFolder = (path: string) => (ROOT_FOLDERS as readonly string[]).includes(path);
 
-/** What to show for an item's name. The "Places" folder is presented as "Places and maps". */
-export const displayTitle = (path: string, title: string) => (path === "Places" ? "Places and maps" : title);
+/** What to show for an item's name. The fixed folders and character cards keep English names on disk but are shown in the app's language; "Places" is presented as "Places and maps". */
+export function displayTitle(path: string, title: string): string {
+  switch (path) {
+    case "Manuscript":
+      return t("Manuscript");
+    case "Characters":
+      return t("Characters");
+    case "Places":
+      return t("Places and maps");
+    case "Notes":
+      return t("Notes");
+    case "Research":
+      return t("Research");
+  }
+  return title === "Character card" && path.endsWith("/Character card") ? t("Character card") : title;
+}
 
 /** Maps `p` to its new location after `from` was renamed or moved to `to`. */
 export function rebase(p: string, from: string, to: string): string {
@@ -134,7 +149,7 @@ export function onlyWritten(node: TreeNode): boolean {
   return (node.kind === "folder" || node.kind === "document") && (node.children ?? []).every(onlyWritten);
 }
 
-export const MANUSCRIPT_RULE = "The Manuscript only holds folders and documents. Characters, places, notes and pictures have their own sections (pictures can go inside a page with Insert → Image).";
+export const MANUSCRIPT_RULE = t("The Manuscript only holds folders and documents. Characters, places, notes and pictures have their own sections (pictures can go inside a page with Insert → Image).");
 
 export type DropPosition = "before" | "after" | "inside";
 

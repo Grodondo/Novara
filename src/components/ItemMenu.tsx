@@ -3,6 +3,7 @@ import { useStore } from "../lib/store";
 import { cardOf, findNode, isRootFolder, parentOf } from "../lib/tree";
 import type { TreeNode } from "../lib/types";
 import { ContextMenu, type MenuItem } from "./ContextMenu";
+import { t } from "../i18n";
 
 /** The folder that stands for an item: a map or a character card lives in a folder named after it, and that folder is what is renamed or deleted. */
 export function targetOf(tree: TreeNode[], node: TreeNode): TreeNode {
@@ -20,10 +21,10 @@ export function itemMenuItems(node: TreeNode): MenuItem[] {
   const card = cardOf(target) ?? (target.kind === "character" ? target : undefined);
   const character = card ? useStore.getState().characters.find((c) => c.id === card.path) : undefined;
   const name = character?.name ?? target.title;
-  const items: MenuItem[] = [{ label: "Open", onSelect: () => open(node.path) }];
-  if (!isRootFolder(target.path)) items.push({ label: "Rename…", onSelect: () => openDialog({ kind: "rename", path: target.path }) });
-  items.push({ label: "Copy name", onSelect: () => void navigator.clipboard?.writeText(name) });
-  if (!isRootFolder(target.path)) items.push({ label: "Delete", danger: true, separatorBefore: true, onSelect: () => void remove(target.path) });
+  const items: MenuItem[] = [{ label: t("Open"), onSelect: () => open(node.path) }];
+  if (!isRootFolder(target.path)) items.push({ label: t("Rename…"), onSelect: () => openDialog({ kind: "rename", path: target.path }) });
+  items.push({ label: t("Copy name"), onSelect: () => void navigator.clipboard?.writeText(name) });
+  if (!isRootFolder(target.path)) items.push({ label: t("Delete"), danger: true, separatorBefore: true, onSelect: () => void remove(target.path) });
   return items;
 }
 

@@ -1,6 +1,7 @@
 import { fsApi } from "./api";
 import { loadImageUrl } from "./images";
 import { extensionOf } from "./tree";
+import { t } from "../i18n";
 
 /** Longest side kept for a cover: sharp on a big shelf, small enough to load a whole library quickly. */
 const MAX_SIDE = 1600;
@@ -15,7 +16,7 @@ function decode(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error("That picture could not be read."));
+    img.onerror = () => reject(new Error(t("That picture could not be read.")));
     img.src = url;
   });
 }
@@ -50,7 +51,7 @@ export async function importCover(root: string, source: string, previous?: strin
       ctx.fillRect(0, 0, width, height);
       ctx.drawImage(img, 0, 0, width, height);
       const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
-      if (!blob) throw new Error("That picture could not be saved as a cover.");
+      if (!blob) throw new Error(t("That picture could not be saved as a cover."));
       const name = coverName("jpg");
       await fsApi.writeBinary(root, name, new Uint8Array(await blob.arrayBuffer()));
       if (previous) await fsApi.remove(root, previous).catch(() => undefined);
