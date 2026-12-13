@@ -53,7 +53,7 @@ export function TitleBar() {
   const saveState = useStore((s) => s.saveState);
   const { openDialog, closeBook } = useStore.getState();
 
-  // Ctrl+Shift+\ shows or hides the sidebar, Ctrl+O opens the quick switcher, from anywhere.
+  // Ctrl+Shift+\ shows or hides the sidebar, Ctrl+O opens the quick switcher, Ctrl+Shift+K/Y the calendar and timeline, from anywhere.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey)) return;
@@ -67,6 +67,12 @@ export function TitleBar() {
       } else if (e.shiftKey && !e.altKey && e.key.toLowerCase() === "o" && state.root) {
         e.preventDefault();
         state.openOverview();
+      } else if (e.shiftKey && !e.altKey && e.key.toLowerCase() === "k" && state.root) {
+        e.preventDefault();
+        state.openCalendar();
+      } else if (e.shiftKey && !e.altKey && e.key.toLowerCase() === "y" && state.root) {
+        e.preventDefault();
+        state.openTimeline();
       } else if (!e.shiftKey && !e.altKey && e.key.toLowerCase() === "o" && state.root) {
         e.preventDefault();
         state.openDialog({ kind: "switcher" });

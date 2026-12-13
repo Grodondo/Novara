@@ -1,4 +1,4 @@
-import { Network, PanelLeftClose } from "lucide-react";
+import { CalendarDays, ChartGantt, Network, PanelLeftClose } from "lucide-react";
 import { NARROW_QUERY } from "../lib/useNarrow";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { pickImage } from "../lib/api";
@@ -140,7 +140,7 @@ export function Sidebar() {
   const words = useStore((s) => s.words);
   const view = useStore((s) => s.view);
   const width = useStore((s) => s.sidebarWidth);
-  const { createItem, createCharacter, createCanvas, addImage, setRenaming, remove, move, setSidebarWidth, toggle, toggleSidebar, openOverview, openRoot, openDialog } = useStore.getState();
+  const { createItem, createCharacter, createCanvas, addImage, setRenaming, remove, move, setSidebarWidth, toggle, toggleSidebar, openOverview, openCalendar, openTimeline, openRoot, openDialog } = useStore.getState();
 
   const totals = useMemo(() => totalsByPath(tree, words), [tree, words]);
   const [menu, setMenu] = useState<{ x: number; y: number; path: string } | null>(null);
@@ -294,7 +294,7 @@ export function Sidebar() {
       style={{ width }}
       tabIndex={0}
       onKeyDown={(e) => {
-        if (e.target instanceof HTMLInputElement ||         view.kind === "none" || view.kind === "overview" || view.path === "") return;
+        if (e.target instanceof HTMLInputElement || view.kind === "none" || view.kind === "overview" || view.kind === "calendar" || view.kind === "timeline" || view.path === "") return;
         if (e.key === "F2" && !isRootFolder(view.path)) setRenaming(view.path);
         if (e.key === "Delete") void remove(view.path);
       }}
@@ -313,6 +313,12 @@ export function Sidebar() {
         <span className="sidebar-header-tools">
           <button className="icon-btn small" onClick={openOverview} title={t("Book overview: everything on one canvas (Ctrl+Shift+O)")} aria-label={t("Book overview")}>
             <Network size={16} strokeWidth={1.9} />
+          </button>
+          <button className="icon-btn small" onClick={openCalendar} title={t("The world’s calendar (Ctrl+Shift+K)")} aria-label={t("Calendar")}>
+            <CalendarDays size={16} strokeWidth={1.9} />
+          </button>
+          <button className="icon-btn small" onClick={openTimeline} title={t("The world’s timeline (Ctrl+Shift+Y)")} aria-label={t("Timeline")}>
+            <ChartGantt size={16} strokeWidth={1.9} />
           </button>
           <button className="icon-btn small" onClick={toggleSidebar} title={t("Hide the sidebar (Ctrl+Shift+\\)")} aria-label={t("Hide sidebar")}>
             <PanelLeftClose size={17} strokeWidth={1.9} />

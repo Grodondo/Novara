@@ -55,6 +55,7 @@ The first time you open Novara, a short tour and a ready-made sample book ("The 
 **Organise**
 - Manuscript, Characters, Places, Notes and Research, laid out like Windows folders with tiles or lists, drag-and-drop and right-click menus.
 - A corkboard of index cards for your scenes, and a whole-book overview that draws how everything connects.
+- A calendar and a timeline for your world's history: events, eras and the story's "today". Use Earth's calendar or invent your own months and weekdays.
 - Link anything with `[[double brackets]]`, like in Obsidian, with backlinks and a connections panel.
 
 **Share**

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowUp, BookOpen, ChevronRight, PanelLeftOpen } from "lucide-react";
 import { useStore } from "../lib/store";
 import { displayTitle, findNode } from "../lib/tree";
-import type { TreeNode } from "../lib/types";
+import { CALENDAR_PATH, TIMELINE_PATH, type TreeNode } from "../lib/types";
 import { ContextMenu, type MenuItem } from "./ContextMenu";
 import { t } from "../i18n";
 
@@ -30,7 +30,9 @@ export function Crumbs({ reopen = true }: { reopen?: boolean }) {
   }, [editing]);
   if (view.kind === "none") return null;
 
-  const location = () => (root ?? "").replace(/[\\/]+$/, "") + (view.path ? SEP + view.path.split("/").join(SEP) : "");
+  // The calendar and timeline are not files: their step is just a name.
+  const virtual = view.path === CALENDAR_PATH ? t("Calendar") : view.path === TIMELINE_PATH ? t("Timeline") : null;
+  const location = () => (root ?? "").replace(/[\\/]+$/, "") + (view.path && !virtual ? SEP + view.path.split("/").join(SEP) : "");
   const edit = () => {
     setText(location());
     setEditing(true);
@@ -108,13 +110,13 @@ export function Crumbs({ reopen = true }: { reopen?: boolean }) {
           return (
             <span key={path} className="crumb-wrap">
               {last || !node ? (
-                <span className="crumb current">{node ? displayTitle(path, node.title) : path}</span>
+                <span className="crumb current">{node ? displayTitle(path, node.title) : (virtual ?? path)}</span>
               ) : (
                 <button className="crumb" onClick={() => open(path)}>
                   {displayTitle(path, node.title)}
                 </button>
               )}
-            <button className="crumb-arrow" onClick={(e) => showChildren(e, path)} aria-label={t("Folders inside")}><ChevronRight size={14} /></button>
+            {!virtual && <button className="crumb-arrow" onClick={(e) => showChildren(e, path)} aria-label={t("Folders inside")}><ChevronRight size={14} /></button>}
             </span>
           );
         })}

@@ -146,9 +146,12 @@ export interface Character {
 
 export type View =
   | { kind: "none" }
-  /** The whole-book overview has no file; its path is a placeholder. */
-  | { kind: "document" | "character" | "folder" | "image" | "canvas" | "map" | "overview"; path: string };
+  /** The whole-book overview, the calendar and the timeline have no item in the tree; their path is a placeholder. */
+  | { kind: "document" | "character" | "folder" | "image" | "canvas" | "map" | "overview" | "calendar" | "timeline"; path: string };
 
 export const OVERVIEW_PATH = "@overview";
+/** The world's calendar and timeline are views of one hidden file, not items in the tree. */
+export const CALENDAR_PATH = "@calendar";
+export const TIMELINE_PATH = "@timeline";
 
 export type { ThemeMode } from "./themes";

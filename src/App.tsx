@@ -5,6 +5,8 @@ import { LinksPanel } from "./components/LinksPanel";
 import { CanvasView } from "./components/CanvasView";
 import { MapView } from "./components/MapView";
 import { OverviewView } from "./components/OverviewView";
+import { CalendarView } from "./components/CalendarView";
+import { TimelineView } from "./components/TimelineView";
 import { NewMapDialog } from "./components/NewMapDialog";
 import { FindDialog } from "./components/FindDialog";
 import { RenameDialog } from "./components/RenameDialog";
@@ -38,7 +40,7 @@ import { useStore } from "./lib/store";
 import { htmlLang, languageOf } from "./lib/languages";
 import { t, takeReopen } from "./i18n";
 import { UpdateNotice } from "./components/UpdateNotice";
-import { OVERVIEW_PATH } from "./lib/types";
+import { CALENDAR_PATH, OVERVIEW_PATH, TIMELINE_PATH } from "./lib/types";
 
 /** Sections that open as a hub (search, tags) instead of a plain folder listing. */
 const HUBS = ["Notes", "Research", "Places"];
@@ -83,6 +85,8 @@ function Workspace() {
           {view.kind === "canvas" && <CanvasView key={view.path} path={view.path} />}
           {view.kind === "map" && <MapView key={view.path} path={view.path} />}
           {view.kind === "overview" && <OverviewView />}
+          {view.kind === "calendar" && <CalendarView />}
+          {view.kind === "timeline" && <TimelineView />}
           {view.kind === "none" && <div className="empty-state">{t("Select something in the sidebar to begin.")}</div>}
         </main>
         {view.kind === "document" && linksPanel && <LinksPanel key={view.path} path={view.path} />}
@@ -118,6 +122,8 @@ export default function App() {
     s.openBook(reopen.book)
       .then(() => {
         if (reopen.path === OVERVIEW_PATH) useStore.getState().openOverview();
+        else if (reopen.path === CALENDAR_PATH) useStore.getState().openCalendar();
+        else if (reopen.path === TIMELINE_PATH) useStore.getState().openTimeline();
         else if (reopen.path !== undefined) useStore.getState().open(reopen.path);
       })
       .catch((e) => s.notify(String(e?.message ?? e)));

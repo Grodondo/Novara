@@ -36,7 +36,8 @@ import { generateLand, type LandPreset } from "./mapGenerate";
 import { drawingToImage } from "./mapRender";
 import { AUTO_EVERY_MS, listSnapshots, takeSnapshot } from "./history";
 import { fileToHtml, splitByHeading } from "./importBook";
-import { OVERVIEW_PATH, type Character, type NodeKind, type ProjectMeta, type ThemeMode, type TitleStyle, type TreeNode, type View } from "./types";
+import { emptyWorld, parseWorld, serializeWorld, WORLD_FILE, type WorldData } from "./world";
+import { CALENDAR_PATH, OVERVIEW_PATH, TIMELINE_PATH, type Character, type NodeKind, type ProjectMeta, type ThemeMode, type TitleStyle, type TreeNode, type View } from "./types";
 import { t } from "../i18n";
 
 const CLICK_KEY = "click-names-opens-character";
@@ -114,6 +115,8 @@ interface State {
   words: Record<string, number>;
   /** Canvas and map files as raw JSON, by path. */
   boards: Record<string, string>;
+  /** The world's calendar, events and eras. */
+  world: WorldData;
   characters: Character[];
   matcher: MentionMatcher | null;
   dictionary: string[];
@@ -145,6 +148,10 @@ interface State {
   notify: (message: string) => void;
   open: (path: string) => void;
   openOverview: () => void;
+  openCalendar: () => void;
+  openTimeline: () => void;
+  /** Changes the world's calendar, events or eras and saves them (debounced). */
+  setWorld: (fn: (world: WorldData) => WorldData) => void;
   /** The top of the book: its sections as tiles. */
   openRoot: () => void;
   goBack: () => void;
@@ -254,6 +261,7 @@ export const useStore = create<State>((set, get) => {
 
   const load = async (root: string) => {
     const loaded = await project.loadProject(root);
+    const world = parseWorld(await fsApi.readText(root, WORLD_FILE).catch(() => null));
     rememberBook({ path: root, title: loaded.meta.title, author: loaded.meta.author, words: totalWords(loaded.words) });
     const view = firstDocument(loaded.tree);
     const expanded = loadExpanded(root, loaded.tree);
@@ -265,6 +273,7 @@ export const useStore = create<State>((set, get) => {
       docs: loaded.docs,
       words: loaded.words,
       boards: loaded.boards,
+      world,
       characters: loaded.characters,
       matcher: buildMatcher(loaded.characters),
       dictionary: loaded.dictionary,
@@ -327,6 +336,7 @@ export const useStore = create<State>((set, get) => {
     revision: 0,
     words: {},
     boards: {},
+    world: emptyWorld(),
     characters: [],
     matcher: null,
     dictionary: [],
@@ -387,6 +397,7 @@ export const useStore = create<State>((set, get) => {
         docs: {},
         words: {},
         boards: {},
+        world: emptyWorld(),
         characters: [],
         matcher: null,
         dictionary: [],
@@ -434,7 +445,7 @@ export const useStore = create<State>((set, get) => {
       const remaining = [...history];
       while (remaining.length) {
         const previous = remaining.pop()!;
-        if (previous.kind === "none" || previous.kind === "overview" || previous.path === "" || findNode(tree, previous.path)) {
+        if (previous.kind === "none" || previous.kind === "overview" || previous.kind === "calendar" || previous.kind === "timeline" || previous.path === "" || findNode(tree, previous.path)) {
           set({ view: previous, history: remaining });
           return;
         }
@@ -451,6 +462,23 @@ export const useStore = create<State>((set, get) => {
     openOverview: () => {
       if (get().view.kind === "overview") return;
       set((s) => ({ view: { kind: "overview", path: OVERVIEW_PATH }, history: s.view.kind === "none" ? s.history : [...s.history, s.view].slice(-30) }));
+    },
+
+    openCalendar: () => {
+      if (get().view.kind === "calendar") return;
+      set((s) => ({ view: { kind: "calendar", path: CALENDAR_PATH }, history: s.view.kind === "none" ? s.history : [...s.history, s.view].slice(-30) }));
+    },
+
+    openTimeline: () => {
+      if (get().view.kind === "timeline") return;
+      set((s) => ({ view: { kind: "timeline", path: TIMELINE_PATH }, history: s.view.kind === "none" ? s.history : [...s.history, s.view].slice(-30) }));
+    },
+
+    setWorld: (fn) => {
+      const { root } = get();
+      if (!root) return;
+      set((s) => ({ world: fn(s.world) }));
+      schedule("world", () => fsApi.writeText(root, WORLD_FILE, serializeWorld(get().world)));
     },
 
     toggle: (path) => {
@@ -1008,6 +1036,11 @@ export const useStore = create<State>((set, get) => {
         if (key.startsWith("doc:")) {
           const path = key.slice(4);
           writes.push(project.saveDocument(root, path, docs[path] ?? ""));
+        } else if (key === "world") {
+          writes.push(fsApi.writeText(root, WORLD_FILE, serializeWorld(get().world)));
+        } else if (key.startsWith("board:")) {
+          const path = key.slice(6);
+          writes.push(fsApi.writeText(root, path, get().boards[path] ?? ""));
         } else {
           const character = characters.find((c) => c.id === key.slice(5));
           if (character) writes.push(project.saveCharacter(root, character));

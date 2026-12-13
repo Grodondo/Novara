@@ -133,6 +133,8 @@ function buildMenus(): { label: string; items: MenuEntry[] }[] {
         { label: t("Show sidebar"), checked: s.sidebarOpen, shortcut: "Ctrl+Shift+\\", onSelect: s.toggleSidebar },
         { label: t("Show connections panel"), checked: s.linksPanel, onSelect: s.toggleLinksPanel },
         { label: t("Book overview"), shortcut: "Ctrl+Shift+O", separatorBefore: true, checked: s.view.kind === "overview", onSelect: s.openOverview },
+        { label: t("Calendar"), shortcut: "Ctrl+Shift+K", checked: s.view.kind === "calendar", onSelect: s.openCalendar },
+        { label: t("Timeline"), shortcut: "Ctrl+Shift+Y", checked: s.view.kind === "timeline", onSelect: s.openTimeline },
         { label: t("Go to…"), shortcut: "Ctrl+O", onSelect: () => s.openDialog({ kind: "switcher" }) },
       ],
     },

@@ -1,0 +1,253 @@
+{
+  "version": 1,
+  "calendar": {
+    "kind": "custom",
+    "months": [
+      {
+        "name": "Thaw",
+        "days": 30
+      },
+      {
+        "name": "Seedfall",
+        "days": 30
+      },
+      {
+        "name": "Brine",
+        "days": 31
+      },
+      {
+        "name": "Highsalt",
+        "days": 31
+      },
+      {
+        "name": "Gullmoon",
+        "days": 30
+      },
+      {
+        "name": "Harvest",
+        "days": 30
+      },
+      {
+        "name": "Ashing",
+        "days": 30
+      },
+      {
+        "name": "Fogtide",
+        "days": 31
+      },
+      {
+        "name": "Longdark",
+        "days": 32
+      }
+    ],
+    "weekdays": [
+      "Rakeday",
+      "Netday",
+      "Tideday",
+      "Bellday",
+      "Ledgerday",
+      "Restday"
+    ],
+    "era": "AG",
+    "beforeEra": "BG"
+  },
+  "today": {
+    "year": 29,
+    "month": 7,
+    "day": 3
+  },
+  "eras": [
+    {
+      "id": "era-free",
+      "name": "The Free Coast",
+      "start": -180,
+      "end": -1,
+      "color": "#2f9e6b"
+    },
+    {
+      "id": "era-guild",
+      "name": "The Guild Years",
+      "start": 0,
+      "color": "#d68b1f"
+    }
+  ],
+  "events": [
+    {
+      "id": "w-lantern",
+      "title": "The lantern at Lantern Reach is first lit",
+      "text": "It has burned for two hundred years.",
+      "start": {
+        "year": -171
+      },
+      "color": "#d68b1f",
+      "links": [
+        "Lantern Reach"
+      ]
+    },
+    {
+      "id": "w-guild",
+      "title": "The Salt Guild is founded",
+      "text": "To “standardise” salt prices. Every sack must now carry a stamped weight.",
+      "start": {
+        "year": 0,
+        "month": 0,
+        "day": 1
+      },
+      "color": "#c0392b",
+      "links": [
+        "Salt guild rules"
+      ]
+    },
+    {
+      "id": "w-voss",
+      "title": "Isidro Voss joins the customs service",
+      "text": "",
+      "start": {
+        "year": 2
+      },
+      "color": "#c0392b",
+      "links": [
+        "Isidro Voss"
+      ]
+    },
+    {
+      "id": "w-drown",
+      "title": "Elena’s father drowns",
+      "text": "Captain Voss signs the report.",
+      "start": {
+        "year": 11,
+        "month": 8,
+        "day": 14
+      },
+      "color": "#6b6f76",
+      "links": [
+        "Elena Marsh",
+        "Old Tobin"
+      ]
+    },
+    {
+      "id": "w-captain",
+      "title": "Voss becomes harbour captain",
+      "text": "",
+      "start": {
+        "year": 12,
+        "month": 2
+      },
+      "color": "#c0392b",
+      "links": [
+        "Isidro Voss",
+        "The Harbour"
+      ]
+    },
+    {
+      "id": "w-mara",
+      "title": "Mara Quill is thrown out of the Guild’s map school",
+      "text": "She drew a road they wanted left off the map.",
+      "start": {
+        "year": 21,
+        "month": 4
+      },
+      "color": "#2f9e6b",
+      "links": [
+        "Mara Quill"
+      ]
+    },
+    {
+      "id": "w-wren",
+      "title": "Wren is first seen on the docks",
+      "text": "",
+      "start": {
+        "year": 26
+      },
+      "color": "#8e5cc7",
+      "links": [
+        "Wren",
+        "The Harbour"
+      ]
+    },
+    {
+      "id": "w-bell",
+      "title": "The bell rings six; the lighter drifts in",
+      "text": "Chapter 1. Elena finds Wren under the thwart.",
+      "start": {
+        "year": 29,
+        "month": 7,
+        "day": 3
+      },
+      "color": "#3b82c4",
+      "links": [
+        "Elena Marsh",
+        "Old Tobin",
+        "Wren",
+        "The Harbour"
+      ]
+    },
+    {
+      "id": "w-ledger",
+      "title": "Elena reads the ledger",
+      "text": "",
+      "start": {
+        "year": 29,
+        "month": 7,
+        "day": 3
+      },
+      "color": "#3b82c4",
+      "links": [
+        "Elena Marsh",
+        "Old Tobin"
+      ]
+    },
+    {
+      "id": "w-mill",
+      "title": "Mara shows Elena the Salt Road",
+      "text": "",
+      "start": {
+        "year": 29,
+        "month": 7,
+        "day": 6
+      },
+      "color": "#2f9e6b",
+      "links": [
+        "Mara Quill",
+        "Elena Marsh",
+        "The Old Mill"
+      ]
+    },
+    {
+      "id": "w-road",
+      "title": "The journey along the Salt Road",
+      "text": "Hunted by the Captain’s men the whole way.",
+      "start": {
+        "year": 29,
+        "month": 7,
+        "day": 7
+      },
+      "color": "#2f9e6b",
+      "links": [
+        "Elena Marsh",
+        "Mara Quill",
+        "Wren"
+      ],
+      "end": {
+        "year": 29,
+        "month": 7,
+        "day": 19
+      }
+    },
+    {
+      "id": "w-reach",
+      "title": "Arrival at Lantern Reach",
+      "text": "",
+      "start": {
+        "year": 29,
+        "month": 7,
+        "day": 20
+      },
+      "color": "#d68b1f",
+      "links": [
+        "Sister Aldith",
+        "Lantern Reach"
+      ]
+    }
+  ]
+}

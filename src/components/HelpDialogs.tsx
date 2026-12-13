@@ -27,6 +27,8 @@ const SHORTCUTS: [string, [string, string][]][] = [
       [t("Clear formatting (back to default text)"), "Ctrl+\\"],
       [t("Open any note, scene or character"), "Ctrl+O"],
       [t("Book overview: everything on one canvas"), "Ctrl+Shift+O"],
+      [t("The world’s calendar"), "Ctrl+Shift+K"],
+      [t("The world’s timeline"), "Ctrl+Shift+Y"],
       [t("Find and replace"), "Ctrl+Shift+F"],
       [t("Link to another note or character"), t("Type [[")],
       [t("Rename the selected item"), "F2"],
