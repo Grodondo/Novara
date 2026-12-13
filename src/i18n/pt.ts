@@ -510,6 +510,7 @@ const pt: Record<string, string> = {
   "Nothing to show yet. Write a scene or create a character and it will appear here.": "Nada para mostrar ainda. Escreva uma cena ou crie um personagem e ele aparecerá aqui.",
   "Nothing yet. Start typing.": "Nada ainda. Comece a digitar.",
   "Novara includes the following fonts, spelling dictionaries and libraries. Thank you to their authors.": "O Novara inclui as seguintes fontes, dicionários ortográficos e bibliotecas. Obrigado aos seus autores.",
+  "Novara on GitHub": "Novara no GitHub",
   "Novara {version} is available": "Novara {version} está disponível",
   "Novel": "Romance",
   "Number chapters": "Numerar capítulos",

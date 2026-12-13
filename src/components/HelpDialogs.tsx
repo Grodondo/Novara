@@ -3,6 +3,7 @@ import { useStore } from "../lib/store";
 import { Modal } from "./Modal";
 import { t } from "../i18n";
 import { APP_VERSION } from "../lib/updates";
+import { openExternal, REPO_URL } from "../lib/external";
 import { useEffect, useState } from "react";
 
 const SHORTCUTS: [string, [string, string][]][] = [
@@ -70,6 +71,10 @@ export function AboutDialog() {
           <p>{t("A writing app for books that keeps everything on your computer. No account, no cloud.")}</p>
           <p className="muted small">{t("Your book is a plain folder of files you can open in Windows Explorer, back up or put under version control. Open source under the Apache-2.0 license.")}</p>
           <p className="about-links">
+            <button className="link-btn" onClick={() => void openExternal(REPO_URL)}>
+              {t("Novara on GitHub")}
+            </button>
+            {" · "}
             <button className="link-btn" onClick={() => openDialog({ kind: "licenses" })}>
               {t("Third-party licenses")}
             </button>

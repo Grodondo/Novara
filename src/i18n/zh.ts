@@ -510,6 +510,7 @@ const zh: Record<string, string> = {
   "Nothing to show yet. Write a scene or create a character and it will appear here.": "暂无内容。写一个场景或创建一个角色，它就会出现在这里。",
   "Nothing yet. Start typing.": "还没有内容。开始输入吧。",
   "Novara includes the following fonts, spelling dictionaries and libraries. Thank you to their authors.": "Novara 包含以下字体、拼写词典和程序库。感谢它们的作者。",
+  "Novara on GitHub": "Novara 的 GitHub 页面",
   "Novara {version} is available": "Novara {version} 已发布",
   "Novel": "小说",
   "Number chapters": "章节编号",

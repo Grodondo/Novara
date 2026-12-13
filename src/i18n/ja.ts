@@ -510,6 +510,7 @@ const ja: Record<string, string> = {
   "Nothing to show yet. Write a scene or create a character and it will appear here.": "表示するものはまだありません。シーンを書いたり登場人物を作成したりすると、ここに表示されます。",
   "Nothing yet. Start typing.": "まだ何もありません。入力を始めましょう。",
   "Novara includes the following fonts, spelling dictionaries and libraries. Thank you to their authors.": "Novara には次のフォント、スペル辞書、ライブラリが含まれています。作者の皆さんに感謝します。",
+  "Novara on GitHub": "GitHub の Novara",
   "Novara {version} is available": "Novara {version} が利用可能です",
   "Novel": "小説",
   "Number chapters": "章に番号を付ける",

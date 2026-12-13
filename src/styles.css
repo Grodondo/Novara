@@ -380,6 +380,16 @@ input[type="color"] {
   color: var(--danger);
   font-weight: 600;
 }
+/* GitHub link beside Export: an icon only, centred on the Export pill. */
+.titlebar > .titlebar-github {
+  width: 30px;
+  height: 30px;
+  margin-top: 4px;
+  color: var(--muted);
+}
+.titlebar > .titlebar-github:hover:not(:disabled) {
+  color: var(--ink);
+}
 .titlebar-export {
   background: var(--accent);
   border-color: var(--accent);

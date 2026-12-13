@@ -1,0 +1,942 @@
+/* Novara website. The page borrows the app's own typefaces (Literata for books, Source Sans 3 for the interface)
+   and its sample novel, The Salt Road: the hero is a page of that book with live character names. */
+
+@font-face {
+  font-family: "Literata";
+  src: url("fonts/literata.woff2") format("woff2-variations");
+  font-weight: 200 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Literata";
+  src: url("fonts/literata-italic.woff2") format("woff2-variations");
+  font-weight: 200 900;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Source Sans 3";
+  src: url("fonts/source-sans-3.woff2") format("woff2-variations");
+  font-weight: 200 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --fog: #e7ece9; /* the page: cool harbour fog, not cream */
+  --paper: #fcfcfa; /* a manuscript page */
+  --ink: #142a31; /* deep sea ink, for text and the dark band */
+  --ink-soft: #4a5f66;
+  --line: #c6d1cd;
+  --lantern: #c44516; /* the logo's orange, darkened so white text on it stays readable */
+  --lantern-light: #f2a072; /* the same orange on the dark band */
+  --band-text: #dce5e2;
+  --band-soft: #9fb3b0;
+
+  /* Character colours, the same ones the sample book gives its cast. */
+  --elena: #2f5d8a;
+  --voss: #a33b32;
+  --tobin: #8a6914; /* the app's #a8801f, darkened for readable text */
+  --wren: #7d4f7d;
+
+  --book: "Literata", Georgia, "Times New Roman", serif;
+  --ui: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, "SF Mono", monospace;
+  --measure: 34rem;
+  --shadow: 0 10px 30px rgb(20 42 49 / 0.18), 0 1px 3px rgb(20 42 49 / 0.12);
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --gutter: clamp(16px, 4vw, 48px);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--fog);
+  color: var(--ink);
+  font: 400 1.125rem/1.55 var(--ui);
+  -webkit-font-smoothing: antialiased;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--book);
+  font-weight: 600;
+  margin: 0;
+  text-wrap: balance;
+}
+
+h2 {
+  font-size: clamp(1.9rem, 3.4vw, 2.6rem);
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--lantern);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+
+.skip {
+  position: absolute;
+  left: 12px;
+  top: -60px;
+  padding: 8px 14px;
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 6px;
+  z-index: 10;
+}
+.skip:focus {
+  top: 12px;
+}
+
+/* ---------- Header ---------- */
+.site-head {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  /* Full width so the background can stretch; the content still lines up with the 1200px column. */
+  padding: 16px max(var(--gutter), calc((100% - 1200px) / 2 + var(--gutter)));
+  border-bottom: 1px solid transparent;
+  transition: background-color 0.25s, border-color 0.25s, padding 0.25s, color 0.25s;
+}
+.site-head.scrolled {
+  padding-block: 10px;
+  background: rgb(231 236 233 / 0.86);
+  border-bottom-color: var(--line);
+  -webkit-backdrop-filter: blur(12px) saturate(1.2);
+  backdrop-filter: blur(12px) saturate(1.2);
+}
+.site-head.scrolled.dark {
+  background: rgb(20 42 49 / 0.88);
+  border-bottom-color: rgb(255 255 255 / 0.1);
+  color: #fff;
+}
+.site-head.dark nav a {
+  color: var(--band-soft);
+}
+.site-head.dark nav a:hover,
+.site-head.dark .gh {
+  color: #fff;
+}
+section[id] {
+  scroll-margin-top: 64px;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  font: italic 500 1.35rem var(--book);
+}
+.site-head nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 2.5vw, 28px);
+  font-size: 1rem;
+}
+.site-head nav a {
+  text-decoration: none;
+  color: var(--ink-soft);
+}
+.site-head nav a:hover {
+  color: var(--ink);
+}
+.site-head nav .nav-download {
+  padding: 6px 14px;
+  border-radius: 7px;
+  background: var(--lantern);
+  color: #fff;
+  font-weight: 600;
+  transition: background-color 0.15s;
+}
+.site-head nav .nav-download:hover {
+  background: #a93a12;
+  color: #fff;
+}
+.site-head.dark nav .nav-download {
+  color: #fff;
+}
+.site-head .gh {
+  display: inline-grid;
+  place-items: center;
+  color: var(--ink);
+}
+
+/* ---------- Buttons ---------- */
+.button {
+  transition: background-color 0.15s, border-color 0.15s, transform 0.15s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 10px 20px;
+  border: 1.5px solid var(--ink);
+  border-radius: 8px;
+  font: 600 1rem/1.2 var(--ui);
+  text-decoration: none;
+  text-align: center;
+  color: var(--ink);
+  background: transparent;
+}
+.button:hover {
+  background: rgb(20 42 49 / 0.06);
+}
+.button.primary {
+  background: var(--lantern);
+  border-color: var(--lantern);
+  color: #fff;
+}
+.button:active {
+  transform: translateY(1px);
+}
+.button.primary:hover {
+  background: #a93a12;
+  border-color: #a93a12;
+}
+
+/* ---------- Hero: a page of the sample novel ---------- */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  /* The tilted sheets behind the page may poke past the screen edge on phones. */
+  overflow-x: clip;
+  gap: clamp(32px, 5vw, 72px);
+  align-items: center;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: clamp(24px, 5vw, 64px) var(--gutter) clamp(56px, 8vw, 104px);
+}
+.hero h1 {
+  font-size: clamp(2.6rem, 5.2vw, 4.25rem);
+  line-height: 1;
+  letter-spacing: -0.025em;
+  font-variation-settings: "opsz" 72;
+}
+.lede {
+  max-width: var(--measure);
+  margin: 24px 0 0;
+  font-size: 1.2rem;
+  color: var(--ink-soft);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 32px;
+}
+.hero-note {
+  margin: 14px 0 0;
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+}
+
+.manuscript {
+  margin: 0;
+  position: relative;
+}
+/* Two sheets peeking out underneath: the rest of the manuscript. */
+.manuscript::before,
+.manuscript::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(100% - 4.5rem);
+  background: var(--paper);
+  border-radius: 3px;
+  box-shadow: 0 1px 2px rgb(20 42 49 / 0.12);
+}
+.manuscript::before {
+  transform: rotate(2.2deg) translate(10px, 6px);
+  opacity: 0.55;
+}
+.manuscript::after {
+  transform: rotate(-1.2deg) translate(-6px, 4px);
+  opacity: 0.8;
+}
+.page {
+  position: relative;
+  z-index: 1;
+  padding: clamp(28px, 4vw, 52px) clamp(24px, 4.5vw, 60px);
+  background: var(--paper);
+  border-radius: 3px;
+  box-shadow:
+    0 1px 2px rgb(20 42 49 / 0.14),
+    0 18px 40px -18px rgb(20 42 49 / 0.35);
+  font: 400 1.04rem/1.72 var(--book);
+}
+.page p {
+  margin: 0 0 0.9em;
+}
+.page p:last-of-type {
+  margin-bottom: 0;
+}
+.page .page-head {
+  margin-bottom: 1.6em;
+  font-size: 0.85rem;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+.page .break {
+  text-align: center;
+  color: var(--ink-soft);
+  margin: 1.1em 0;
+}
+.page .link {
+  all: unset;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--voss);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+  color: var(--voss);
+}
+
+/* Character names, coloured the way Novara colours them in the text. */
+.name {
+  all: unset;
+  color: var(--c);
+  cursor: pointer;
+  border-radius: 3px;
+  box-shadow: 0 0 0 2px transparent;
+  transition: background 0.12s;
+}
+.name[data-who="elena"] {
+  --c: var(--elena);
+}
+.name[data-who="voss"] {
+  --c: var(--voss);
+}
+.name[data-who="tobin"] {
+  --c: var(--tobin);
+}
+.name[data-who="wren"] {
+  --c: var(--wren);
+}
+.name:hover,
+.name[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--c) 13%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--c) 13%, transparent);
+}
+.name:focus-visible {
+  outline: 2px solid var(--c);
+  outline-offset: 2px;
+}
+
+/* Hovering a place shows the start of its page, as the app does. */
+.link-preview {
+  position: absolute;
+  z-index: 2;
+  width: min(290px, calc(100% - 24px));
+  padding: 12px 14px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  font: 400 0.9rem/1.45 var(--ui);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(4px);
+  transition: opacity 0.15s, transform 0.15s, visibility 0s 0.15s;
+}
+.link-preview.on {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity 0.15s, transform 0.15s;
+}
+.link-preview small {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.link-preview strong {
+  display: block;
+  font: 600 1.05rem/1.3 var(--book);
+}
+.link-preview p {
+  margin: 6px 0 0;
+  color: var(--ink-soft);
+}
+
+.manuscript figcaption {
+  position: relative;
+  z-index: 1;
+  max-width: 30rem;
+  margin: 22px 0 0;
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+}
+
+/* ---------- Tour: the dark band ---------- */
+.tour {
+  background: var(--ink);
+  color: var(--band-text);
+  padding: clamp(56px, 8vw, 104px) var(--gutter);
+}
+.tour-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+.tour h2 {
+  max-width: 22ch;
+  color: #fff;
+}
+/* A short list of features beside one app window. The window changes with the feature. */
+.showcase {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.5fr);
+  gap: clamp(28px, 4vw, 56px);
+  align-items: center;
+  margin-top: clamp(28px, 4vw, 44px);
+}
+.features {
+  display: flex;
+  flex-direction: column;
+}
+.features [role="tab"] {
+  all: unset;
+  position: relative;
+  display: block;
+  padding: 13px 0 13px 22px;
+  cursor: pointer;
+  color: var(--band-soft);
+  transition: color 0.2s;
+}
+/* The track down the left of the list, and each feature's share of it. */
+.features [role="tab"]::before,
+.features .bar {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 2px;
+  height: 100%;
+  background: rgb(255 255 255 / 0.12);
+}
+.features .bar {
+  height: 0;
+  background: var(--lantern-light);
+}
+.features [aria-selected="true"] .bar {
+  height: 100%;
+}
+.showcase.auto [aria-selected="true"] .bar {
+  animation: dwell 6.5s linear;
+}
+.showcase.paused [aria-selected="true"] .bar {
+  animation-play-state: paused;
+}
+@keyframes dwell {
+  from {
+    height: 0;
+  }
+}
+.features [role="tab"]:hover,
+.features [aria-selected="true"] {
+  color: #fff;
+}
+.features [role="tab"]:focus-visible {
+  outline: 2px solid var(--lantern-light);
+  outline-offset: 2px;
+}
+.features strong {
+  display: block;
+  font: 600 1.25rem/1.3 var(--book);
+}
+/* Only the chosen feature shows its line of text. */
+.features .more {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 0.35s var(--ease-out), opacity 0.3s;
+}
+.features .more > span {
+  overflow: hidden;
+  color: var(--band-text);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.features [aria-selected="true"] .more,
+html:not(.js) .features .more {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.features [aria-selected="true"] .more > span {
+  padding-top: 6px;
+}
+.screen {
+  position: relative;
+  aspect-ratio: 1919 / 1028;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.7);
+  background: #1e1f23;
+}
+.screen img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: left top;
+  opacity: 0;
+  transform: scale(1.03);
+  transition: opacity 0.6s ease, transform 0.9s var(--ease-out);
+}
+.screen img.on {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- Your files ---------- */
+.folder {
+  display: grid;
+  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  gap: clamp(32px, 5vw, 72px);
+  align-items: start;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: clamp(56px, 8vw, 104px) var(--gutter) clamp(48px, 7vw, 88px);
+}
+.folder-text > p {
+  max-width: var(--measure);
+  margin: 20px 0 0;
+}
+.facts {
+  list-style: none;
+  margin: 28px 0 0;
+  padding: 0;
+  max-width: var(--measure);
+}
+.facts li {
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.facts li:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.facts strong {
+  font-weight: 600;
+}
+/* A file listing really is monospace territory. */
+.tree {
+  margin: 0;
+  padding: 24px 28px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow-x: auto;
+  font: 0.9rem/1.75 var(--mono);
+  color: var(--ink-soft);
+}
+.tree .d {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* ---------- Download ---------- */
+.download {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: clamp(48px, 7vw, 88px) var(--gutter);
+  border-top: 1px solid var(--line);
+}
+.download-lede {
+  max-width: var(--measure);
+  margin: 16px 0 0;
+  color: var(--ink-soft);
+}
+.platforms {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 40px;
+}
+.platform {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 4px clamp(18px, 3vw, 36px);
+  border-left: 1px solid var(--line);
+}
+.platform:first-child {
+  padding-left: 0;
+  border-left: none;
+}
+.platform h3 {
+  font-size: 1.6rem;
+}
+.platform > p {
+  margin: 0 0 6px;
+  color: var(--ink-soft);
+}
+.platform .alt {
+  font-size: 1rem;
+}
+.platform .note {
+  margin: 8px 0 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+.platform.mine h3::after {
+  content: " (your system)";
+  font: 400 1rem var(--ui);
+  color: var(--ink-soft);
+}
+code {
+  font: 0.85em var(--mono);
+  background: rgb(20 42 49 / 0.07);
+  padding: 1px 5px;
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+.all-releases {
+  margin: 48px 0 0;
+  font-size: 1rem;
+  color: var(--ink-soft);
+}
+
+/* ---------- Footer ---------- */
+.site-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px 32px;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 28px var(--gutter) 40px;
+  border-top: 1px solid var(--line);
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+}
+.site-foot p {
+  margin: 0;
+}
+.nowrap {
+  white-space: nowrap;
+}
+.site-foot .foot-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+
+/* ---------- A character's details fanned out around their name (Novara's radial reveal) ---------- */
+.fan {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: radial-gradient(circle at var(--cx) var(--cy), rgb(231 236 233 / 0.5), rgb(231 236 233 / 0.86));
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  font-family: var(--ui);
+  animation: fade 0.18s ease-out;
+  outline: none;
+}
+.fan.closing {
+  opacity: 0;
+  transition: opacity 0.18s;
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+.fan-lines {
+  position: absolute;
+  inset: 0;
+}
+.fan-lines line {
+  stroke: var(--fan);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-dasharray: var(--len);
+  stroke-dashoffset: var(--len);
+  opacity: 0.7;
+  animation: draw 0.4s var(--ease-out) forwards;
+}
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.fan-center {
+  position: absolute;
+  z-index: 2;
+  transform: translate(-50%, -50%);
+  padding: 6px 16px;
+  border: 2px solid var(--fan);
+  border-radius: 999px;
+  background: #fff;
+  font: 600 15px var(--book);
+  white-space: nowrap;
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--fan) 18%, transparent), var(--shadow);
+  animation: pulse 2.4s ease-in-out infinite;
+}
+@keyframes pulse {
+  50% {
+    box-shadow: 0 0 0 11px color-mix(in srgb, var(--fan) 8%, transparent), var(--shadow);
+  }
+}
+.fan-card {
+  position: absolute;
+  z-index: 1;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 13px;
+  text-align: left;
+  font: 400 13.5px/1.4 var(--ui);
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--fan);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  animation: fan-out 0.42s var(--ease-out) backwards;
+}
+@keyframes fan-out {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) translate(var(--dx), var(--dy)) scale(0.2);
+  }
+}
+.fan-card small {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.fan-card p {
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.fan-card.tone-primary {
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-left-width: 1px;
+  border-top: 3px solid var(--fan);
+}
+.fan-card .avatar {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+}
+.fan-name {
+  font: 700 15px var(--book);
+}
+.fan-card.tone-image {
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+}
+.fan-card.tone-image img {
+  width: 96px;
+  height: 96px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+.fan-card.tone-action {
+  align-items: center;
+  justify-content: center;
+  border-color: transparent;
+  background: var(--fan);
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter 0.15s;
+}
+.fan-card.tone-action:hover {
+  filter: brightness(0.9);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+.chips em {
+  font-style: normal;
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fan) 12%, transparent);
+}
+.fan-close {
+  all: unset;
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-size: 26px;
+  line-height: 1;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.fan-close:hover {
+  background: rgb(20 42 49 / 0.08);
+  color: var(--ink);
+}
+.fan-close:focus-visible {
+  outline: 2px solid var(--lantern);
+}
+
+/* ---------- Motion: one opening sequence, then sections rising into view ---------- */
+.js .hero-text > *,
+.js .manuscript {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.8s var(--ease-out), transform 0.9s var(--ease-out);
+}
+.js .manuscript {
+  transform: translateY(28px) rotate(0.6deg);
+  transition-delay: 0.25s;
+}
+.js .hero-text > :nth-child(2) {
+  transition-delay: 0.08s;
+}
+.js .hero-text > :nth-child(3) {
+  transition-delay: 0.16s;
+}
+.js .hero-text > :nth-child(4) {
+  transition-delay: 0.22s;
+}
+.js .hero.ready .hero-text > *,
+.js .hero.ready .manuscript {
+  opacity: 1;
+  transform: none;
+}
+/* Then Novara reads the page: each name takes its character's colour, one after another. */
+.js .hero .name,
+.js .hero .link {
+  --d: calc(1s + var(--i, 0) * 0.11s);
+  color: var(--ink);
+  text-decoration-color: transparent;
+  transition: color 0.5s var(--d), text-decoration-color 0.5s var(--d), background-color 0.12s;
+}
+.js .hero.ready .name {
+  color: var(--c);
+  animation: recognise 1s ease-out var(--d) backwards;
+}
+.js .hero.ready .link {
+  color: var(--voss);
+  text-decoration-color: var(--voss);
+}
+@keyframes recognise {
+  0%,
+  100% {
+    background-color: transparent;
+    box-shadow: 0 0 0 2px transparent;
+  }
+  35% {
+    background-color: color-mix(in srgb, var(--c) 22%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 22%, transparent);
+  }
+}
+.js [data-reveal] {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.8s var(--ease-out), transform 0.9s var(--ease-out);
+  transition-delay: calc(var(--i, 0) * 0.09s);
+}
+.js [data-reveal].in {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- Narrow screens ---------- */
+@media (max-width: 900px) {
+  .hero,
+  .folder,
+  .showcase {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .screen {
+    order: -1;
+  }
+  .platforms {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
+  }
+  .platform,
+  .platform:first-child {
+    padding: 28px 0 0;
+    border-left: none;
+    border-top: 1px solid var(--line);
+  }
+}
+@media (max-width: 560px) {
+  .site-head nav a:not(.gh, .nav-download) {
+    display: none;
+  }
+  .actions .button {
+    flex: 1 1 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition-duration: 0.01s !important;
+    transition-delay: 0s !important;
+  }
+  .js .hero-text > *,
+  .js .manuscript,
+  .js [data-reveal],
+  .screen img {
+    transform: none;
+  }
+}
