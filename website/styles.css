@@ -44,6 +44,8 @@
   --ui: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
   --mono: ui-monospace, "Cascadia Mono", Consolas, "SF Mono", monospace;
   --measure: 34rem;
+  --shadow: 0 10px 30px rgb(20 42 49 / 0.18), 0 1px 3px rgb(20 42 49 / 0.12);
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --gutter: clamp(16px, 4vw, 48px);
 }
 
@@ -114,13 +116,39 @@ h2 {
 
 /* ---------- Header ---------- */
 .site-head {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 20px var(--gutter);
+  /* Full width so the background can stretch; the content still lines up with the 1200px column. */
+  padding: 16px max(var(--gutter), calc((100% - 1200px) / 2 + var(--gutter)));
+  border-bottom: 1px solid transparent;
+  transition: background-color 0.25s, border-color 0.25s, padding 0.25s, color 0.25s;
+}
+.site-head.scrolled {
+  padding-block: 10px;
+  background: rgb(231 236 233 / 0.86);
+  border-bottom-color: var(--line);
+  -webkit-backdrop-filter: blur(12px) saturate(1.2);
+  backdrop-filter: blur(12px) saturate(1.2);
+}
+.site-head.scrolled.dark {
+  background: rgb(20 42 49 / 0.88);
+  border-bottom-color: rgb(255 255 255 / 0.1);
+  color: #fff;
+}
+.site-head.dark nav a {
+  color: var(--band-soft);
+}
+.site-head.dark nav a:hover,
+.site-head.dark .gh {
+  color: #fff;
+}
+section[id] {
+  scroll-margin-top: 64px;
 }
 .brand {
   display: inline-flex;
@@ -150,6 +178,7 @@ h2 {
 
 /* ---------- Buttons ---------- */
 .button {
+  transition: background-color 0.15s, border-color 0.15s, transform 0.15s;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -170,6 +199,9 @@ h2 {
   background: var(--lantern);
   border-color: var(--lantern);
   color: #fff;
+}
+.button:active {
+  transform: translateY(1px);
 }
 .button.primary:hover {
   background: #a93a12;
@@ -264,6 +296,8 @@ h2 {
   margin: 1.1em 0;
 }
 .page .link {
+  all: unset;
+  cursor: pointer;
   text-decoration: underline;
   text-decoration-color: var(--voss);
   text-decoration-thickness: 1px;
@@ -302,48 +336,43 @@ h2 {
   outline-offset: 2px;
 }
 
-.card {
+/* Hovering a place shows the start of its page, as the app does. */
+.link-preview {
   position: absolute;
   z-index: 2;
-  width: min(300px, calc(100% - 32px));
-  padding: 16px 18px;
+  width: min(290px, calc(100% - 24px));
+  padding: 12px 14px;
   background: #fff;
-  border-left: 4px solid var(--c, var(--ink));
-  border-radius: 6px;
-  box-shadow:
-    0 2px 6px rgb(20 42 49 / 0.12),
-    0 16px 36px -12px rgb(20 42 49 / 0.35);
-  font: 400 0.95rem/1.45 var(--ui);
-  animation: card-in 0.16s ease-out;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  font: 400 0.9rem/1.45 var(--ui);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(4px);
+  transition: opacity 0.15s, transform 0.15s, visibility 0s 0.15s;
 }
-.card[hidden] {
-  display: none;
+.link-preview.on {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity 0.15s, transform 0.15s;
 }
-.card p {
-  margin: 0;
-}
-.card .card-name {
-  font: 600 1.2rem/1.2 var(--book);
-  color: var(--c);
-}
-.card .card-role {
-  margin-top: 2px;
-  color: var(--ink-soft);
-  font-size: 0.88rem;
-}
-.card .card-summary {
-  margin-top: 10px;
-}
-.card .card-aliases {
-  margin-top: 10px;
-  font-size: 0.88rem;
+.link-preview small {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: var(--ink-soft);
 }
-@keyframes card-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
+.link-preview strong {
+  display: block;
+  font: 600 1.05rem/1.3 var(--book);
+}
+.link-preview p {
+  margin: 6px 0 0;
+  color: var(--ink-soft);
 }
 
 .manuscript figcaption {
@@ -369,55 +398,58 @@ h2 {
   max-width: 22ch;
   color: #fff;
 }
-.tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 28px;
-  margin: 36px 0 0;
-  border-bottom: 1px solid rgb(255 255 255 / 0.14);
-}
-.tabs [role="tab"] {
-  all: unset;
-  position: relative;
-  padding: 10px 0 14px;
-  font: 600 1.05rem var(--ui);
-  color: var(--band-soft);
-  cursor: pointer;
-}
-.tabs [role="tab"]:hover {
-  color: var(--band-text);
-}
-.tabs [role="tab"][aria-selected="true"] {
-  color: #fff;
-}
-.tabs [role="tab"][aria-selected="true"]::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  height: 3px;
-  border-radius: 3px 3px 0 0;
-  background: var(--lantern-light);
-}
-.tabs [role="tab"]:focus-visible {
-  outline: 2px solid var(--lantern-light);
-  outline-offset: 2px;
-}
-.panel {
+/* Text on the left scrolls by; the window on the right stays put and changes to match. */
+.story {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
-  gap: clamp(24px, 4vw, 56px);
-  align-items: start;
-  margin-top: 36px;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 5fr);
+  gap: clamp(32px, 5vw, 72px);
+  margin-top: 24px;
 }
-.panel-text {
+.steps {
+  list-style: none;
   margin: 0;
+  padding: 0;
+}
+.step {
+  min-height: 72vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-left: 22px;
+  border-left: 2px solid rgb(255 255 255 / 0.1);
+  opacity: 0.38;
+  transition: opacity 0.4s, border-color 0.4s;
+}
+.step:first-child {
+  min-height: 60vh;
+}
+.step.active {
+  opacity: 1;
+  border-left-color: var(--lantern-light);
+}
+.step h3 {
+  color: #fff;
+  font-size: clamp(1.35rem, 2vw, 1.65rem);
+  line-height: 1.2;
+}
+.step p {
+  margin: 12px 0 0;
   max-width: 24rem;
-  font-size: 1.15rem;
+  font-size: 1.1rem;
   line-height: 1.6;
 }
-.window {
+.step-window {
+  display: none;
+}
+.stage {
+  position: sticky;
+  top: max(84px, calc(50vh - 21vw));
+  align-self: start;
+  margin-top: 6vh;
+}
+.stage-window,
+.step-window {
+  position: relative;
   aspect-ratio: 1919 / 1028;
   overflow: hidden;
   border-radius: 10px;
@@ -425,11 +457,40 @@ h2 {
   box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.7);
   background: #1e1f23;
 }
-.window img {
+.stage-window img,
+.step-window img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: left top;
+}
+.stage-window img {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: scale(1.035);
+  transition: opacity 0.6s ease, transform 0.9s var(--ease-out);
+}
+.stage-window img.on {
+  opacity: 1;
+  transform: none;
+}
+/* Without scripts, or on narrow screens, each step simply shows its own picture. */
+html:not(.js) .stage {
+  display: none;
+}
+html:not(.js) .story {
+  grid-template-columns: minmax(0, 1fr);
+}
+html:not(.js) .step {
+  min-height: 0;
+  opacity: 1;
+  padding: 0 0 48px;
+  border: none;
+}
+html:not(.js) .step-window {
+  display: block;
+  margin-top: 20px;
 }
 
 /* ---------- Your files ---------- */
@@ -554,22 +615,276 @@ code {
   font-size: 0.95rem;
   color: var(--ink-soft);
 }
-.site-foot p { margin: 0; }
+.site-foot p {
+  margin: 0;
+}
+.nowrap {
+  white-space: nowrap;
+}
 .site-foot .foot-links {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 24px;
 }
 
+/* ---------- A character's details fanned out around their name (Novara's radial reveal) ---------- */
+.fan {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: radial-gradient(circle at var(--cx) var(--cy), rgb(231 236 233 / 0.5), rgb(231 236 233 / 0.86));
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  font-family: var(--ui);
+  animation: fade 0.18s ease-out;
+  outline: none;
+}
+.fan.closing {
+  opacity: 0;
+  transition: opacity 0.18s;
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+.fan-lines {
+  position: absolute;
+  inset: 0;
+}
+.fan-lines line {
+  stroke: var(--fan);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-dasharray: var(--len);
+  stroke-dashoffset: var(--len);
+  opacity: 0.7;
+  animation: draw 0.4s var(--ease-out) forwards;
+}
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.fan-center {
+  position: absolute;
+  z-index: 2;
+  transform: translate(-50%, -50%);
+  padding: 6px 16px;
+  border: 2px solid var(--fan);
+  border-radius: 999px;
+  background: #fff;
+  font: 600 15px var(--book);
+  white-space: nowrap;
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--fan) 18%, transparent), var(--shadow);
+  animation: pulse 2.4s ease-in-out infinite;
+}
+@keyframes pulse {
+  50% {
+    box-shadow: 0 0 0 11px color-mix(in srgb, var(--fan) 8%, transparent), var(--shadow);
+  }
+}
+.fan-card {
+  position: absolute;
+  z-index: 1;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 13px;
+  text-align: left;
+  font: 400 13.5px/1.4 var(--ui);
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--fan);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  animation: fan-out 0.42s var(--ease-out) backwards;
+}
+@keyframes fan-out {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) translate(var(--dx), var(--dy)) scale(0.2);
+  }
+}
+.fan-card small {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.fan-card p {
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.fan-card.tone-primary {
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-left-width: 1px;
+  border-top: 3px solid var(--fan);
+}
+.fan-card .avatar {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+}
+.fan-name {
+  font: 700 15px var(--book);
+}
+.fan-card.tone-image {
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+}
+.fan-card.tone-image img {
+  width: 96px;
+  height: 96px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+.fan-card.tone-action {
+  align-items: center;
+  justify-content: center;
+  border-color: transparent;
+  background: var(--fan);
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter 0.15s;
+}
+.fan-card.tone-action:hover {
+  filter: brightness(0.9);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+.chips em {
+  font-style: normal;
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fan) 12%, transparent);
+}
+.fan-close {
+  all: unset;
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-size: 26px;
+  line-height: 1;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.fan-close:hover {
+  background: rgb(20 42 49 / 0.08);
+  color: var(--ink);
+}
+.fan-close:focus-visible {
+  outline: 2px solid var(--lantern);
+}
+
+/* ---------- Motion: one opening sequence, then sections rising into view ---------- */
+.js .hero-text > *,
+.js .manuscript {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.8s var(--ease-out), transform 0.9s var(--ease-out);
+}
+.js .manuscript {
+  transform: translateY(28px) rotate(0.6deg);
+  transition-delay: 0.25s;
+}
+.js .hero-text > :nth-child(2) {
+  transition-delay: 0.08s;
+}
+.js .hero-text > :nth-child(3) {
+  transition-delay: 0.16s;
+}
+.js .hero-text > :nth-child(4) {
+  transition-delay: 0.22s;
+}
+.js .hero.ready .hero-text > *,
+.js .hero.ready .manuscript {
+  opacity: 1;
+  transform: none;
+}
+/* Then Novara reads the page: each name takes its character's colour, one after another. */
+.js .hero .name,
+.js .hero .link {
+  --d: calc(1s + var(--i, 0) * 0.11s);
+  color: var(--ink);
+  text-decoration-color: transparent;
+  transition: color 0.5s var(--d), text-decoration-color 0.5s var(--d), background-color 0.12s;
+}
+.js .hero.ready .name {
+  color: var(--c);
+  animation: recognise 1s ease-out var(--d) backwards;
+}
+.js .hero.ready .link {
+  color: var(--voss);
+  text-decoration-color: var(--voss);
+}
+@keyframes recognise {
+  0%,
+  100% {
+    background-color: transparent;
+    box-shadow: 0 0 0 2px transparent;
+  }
+  35% {
+    background-color: color-mix(in srgb, var(--c) 22%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 22%, transparent);
+  }
+}
+.js [data-reveal] {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.8s var(--ease-out), transform 0.9s var(--ease-out);
+  transition-delay: calc(var(--i, 0) * 0.09s);
+}
+.js [data-reveal].in {
+  opacity: 1;
+  transform: none;
+}
+
 /* ---------- Narrow screens ---------- */
 @media (max-width: 900px) {
   .hero,
   .folder,
-  .panel {
+  .story {
     grid-template-columns: minmax(0, 1fr);
   }
-  .panel-text {
-    max-width: var(--measure);
+  .stage {
+    display: none;
+  }
+  .js .step,
+  .step {
+    min-height: 0;
+    opacity: 1;
+    padding: 0 0 56px;
+    border: none;
+  }
+  .js .step-window,
+  .step-window {
+    display: block;
+    margin-top: 20px;
   }
   .platforms {
     grid-template-columns: minmax(0, 1fr);
@@ -589,23 +904,23 @@ code {
   .actions .button {
     flex: 1 1 100%;
   }
-  .tabs {
-    flex-wrap: nowrap;
-    gap: 20px;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .tabs [role="tab"] {
-    flex: none;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
-  .card {
-    animation: none;
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition-duration: 0.01s !important;
+    transition-delay: 0s !important;
+  }
+  .js .hero-text > *,
+  .js .manuscript,
+  .js [data-reveal],
+  .stage-window img {
+    transform: none;
   }
 }
-.nowrap { white-space: nowrap; }
