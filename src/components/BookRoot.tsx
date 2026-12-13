@@ -5,7 +5,7 @@ import { totalsByPath } from "../lib/tree";
 import { Crumbs } from "./Crumbs";
 import { FolderTiles, Tile } from "./Tiles";
 import { formatYear } from "../lib/world";
-import { t } from "../i18n";
+import { plural, t } from "../i18n";
 
 /** The top of the book: its sections (Manuscript, Characters, Places, Notes, Research) as big tiles. */
 export function BookRoot() {
@@ -41,7 +41,7 @@ export function BookRoot() {
           />
           <Tile
             title={t("Timeline")}
-            meta={world.events.length ? t("{n} events", { n: world.events.length }) : t("The world’s history")}
+            meta={world.events.length ? plural(world.events.length, "{n} event", "{n} events") : t("The world’s history")}
             thumb={
               <span className="ms-thumb is-section" style={{ color: "#c0392b" }}>
                 <ChartGantt size={54} strokeWidth={1.2} />

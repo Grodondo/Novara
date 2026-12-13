@@ -501,7 +501,7 @@ export function sampleFiles(now = SAMPLE_DATE): SampleFile[] {
   add("Research/Salt pan sketch.svg", saltPanSketch());
 
   // The world's calendar and history (a hidden file, shown in the Calendar and the Timeline)
-  const ev = (id: string, title: string, start: object, extra: object = {}) => ({ id, title, text: "", start, color: "#3b82c4", links: [] as string[], ...extra });
+  const ev = (id: string, title: string, start: object, extra: object = {}) => ({ id, title, text: "", start, color: "#6f819a", links: [] as string[], ...extra });
   add(
     ".world.json",
     json({
@@ -525,22 +525,22 @@ export function sampleFiles(now = SAMPLE_DATE): SampleFile[] {
       },
       today: { year: 29, month: 7, day: 3 },
       eras: [
-        { id: "era-free", name: "The Free Coast", start: -180, end: -1, color: "#2f9e6b" },
-        { id: "era-guild", name: "The Guild Years", start: 0, color: "#d68b1f" },
+        { id: "era-free", name: "The Free Coast", start: -180, end: -1, color: "#7a9470" },
+        { id: "era-guild", name: "The Guild Years", start: 0, color: "#b39554" },
       ],
       events: [
-        ev("w-lantern", "The lantern at Lantern Reach is first lit", { year: -171 }, { links: ["Lantern Reach"], color: "#d68b1f", text: "It has burned for two hundred years." }),
-        ev("w-guild", "The Salt Guild is founded", { year: 0, month: 0, day: 1 }, { links: ["Salt guild rules"], color: "#c0392b", text: "To “standardise” salt prices. Every sack must now carry a stamped weight." }),
-        ev("w-voss", "Isidro Voss joins the customs service", { year: 2 }, { links: ["Isidro Voss"], color: "#c0392b" }),
-        ev("w-drown", "Elena’s father drowns", { year: 11, month: 8, day: 14 }, { links: ["Elena Marsh", "Old Tobin"], color: "#6b6f76", text: "Captain Voss signs the report." }),
-        ev("w-captain", "Voss becomes harbour captain", { year: 12, month: 2 }, { links: ["Isidro Voss", "The Harbour"], color: "#c0392b" }),
-        ev("w-mara", "Mara Quill is thrown out of the Guild’s map school", { year: 21, month: 4 }, { links: ["Mara Quill"], color: "#2f9e6b", text: "She drew a road they wanted left off the map." }),
-        ev("w-wren", "Wren is first seen on the docks", { year: 26 }, { links: ["Wren", "The Harbour"], color: "#8e5cc7" }),
-        ev("w-bell", "The bell rings six; the lighter drifts in", { year: 29, month: 7, day: 3 }, { links: ["Elena Marsh", "Old Tobin", "Wren", "The Harbour"], color: "#3b82c4", text: "Chapter 1. Elena finds Wren under the thwart." }),
-        ev("w-ledger", "Elena reads the ledger", { year: 29, month: 7, day: 3 }, { links: ["Elena Marsh", "Old Tobin"], color: "#3b82c4" }),
-        ev("w-mill", "Mara shows Elena the Salt Road", { year: 29, month: 7, day: 6 }, { links: ["Mara Quill", "Elena Marsh", "The Old Mill"], color: "#2f9e6b" }),
-        ev("w-road", "The journey along the Salt Road", { year: 29, month: 7, day: 7 }, { end: { year: 29, month: 7, day: 19 }, links: ["Elena Marsh", "Mara Quill", "Wren"], color: "#2f9e6b", text: "Hunted by the Captain’s men the whole way." }),
-        ev("w-reach", "Arrival at Lantern Reach", { year: 29, month: 7, day: 20 }, { links: ["Sister Aldith", "Lantern Reach"], color: "#d68b1f" }),
+        ev("w-lantern", "The lantern at Lantern Reach is first lit", { year: -171 }, { links: ["Lantern Reach"], color: "#b39554", text: "It has burned for two hundred years." }),
+        ev("w-guild", "The Salt Guild is founded", { year: 0, month: 0, day: 1 }, { links: ["Salt guild rules"], color: "#b0715f", text: "To “standardise” salt prices. Every sack must now carry a stamped weight." }),
+        ev("w-voss", "Isidro Voss joins the customs service", { year: 2 }, { links: ["Isidro Voss"], color: "#b0715f" }),
+        ev("w-drown", "Elena’s father drowns", { year: 11, month: 8, day: 14 }, { links: ["Elena Marsh", "Old Tobin"], color: "#8c877e", text: "Captain Voss signs the report." }),
+        ev("w-captain", "Voss becomes harbour captain", { year: 12, month: 2 }, { links: ["Isidro Voss", "The Harbour"], color: "#b0715f" }),
+        ev("w-mara", "Mara Quill is thrown out of the Guild’s map school", { year: 21, month: 4 }, { links: ["Mara Quill"], color: "#7a9470", text: "She drew a road they wanted left off the map." }),
+        ev("w-wren", "Wren is first seen on the docks", { year: 26 }, { links: ["Wren", "The Harbour"], color: "#927aa3" }),
+        ev("w-bell", "The bell rings six; the lighter drifts in", { year: 29, month: 7, day: 3 }, { links: ["Elena Marsh", "Old Tobin", "Wren", "The Harbour"], color: "#6f819a", text: "Chapter 1. Elena finds Wren under the thwart." }),
+        ev("w-ledger", "Elena reads the ledger", { year: 29, month: 7, day: 3 }, { links: ["Elena Marsh", "Old Tobin"], color: "#6f819a" }),
+        ev("w-mill", "Mara shows Elena the Salt Road", { year: 29, month: 7, day: 6 }, { links: ["Mara Quill", "Elena Marsh", "The Old Mill"], color: "#7a9470" }),
+        ev("w-road", "The journey along the Salt Road", { year: 29, month: 7, day: 7 }, { end: { year: 29, month: 7, day: 19 }, links: ["Elena Marsh", "Mara Quill", "Wren"], color: "#7a9470", text: "Hunted by the Captain’s men the whole way." }),
+        ev("w-reach", "Arrival at Lantern Reach", { year: 29, month: 7, day: 20 }, { links: ["Sister Aldith", "Lantern Reach"], color: "#b39554" }),
       ],
     }),
   );

@@ -63,7 +63,10 @@ export interface WorldData {
   eras: Era[];
 }
 
-export const EVENT_COLORS = ["#3b82c4", "#c0392b", "#2f9e6b", "#d68b1f", "#8e5cc7", "#117a86", "#6b6f76"];
+/** Quiet, ink-like colours that sit well on every theme: slate, clay, sage, ochre, heather, sea and stone. */
+export const EVENT_COLORS = ["#6f819a", "#b0715f", "#7a9470", "#b39554", "#927aa3", "#5f9290", "#8c877e"];
+/** The first, brighter palette, mapped onto the quiet one when a file is read. */
+const OLD_COLORS: Record<string, string> = Object.fromEntries(["#3b82c4", "#c0392b", "#2f9e6b", "#d68b1f", "#8e5cc7", "#117a86", "#6b6f76"].map((c, i) => [c, EVENT_COLORS[i]]));
 
 export const DEFAULT_CUSTOM_MONTHS: CustomMonth[] = Array.from({ length: 12 }, (_, i) => ({ name: `Month ${i + 1}`, days: 30 }));
 export const DEFAULT_WEEKDAYS = ["Day 1", "Day 2", "Day 3", "Day 4", "Day 5", "Day 6", "Day 7"];
@@ -79,7 +82,7 @@ export const emptyWorld = (): WorldData => ({
 
 const num = (v: unknown): number | undefined => (typeof v === "number" && Number.isFinite(v) ? Math.trunc(v) : undefined);
 const str = (v: unknown, fallback = "") => (typeof v === "string" ? v : fallback);
-const color = (v: unknown) => (typeof v === "string" && /^#[0-9a-f]{3,8}$/i.test(v) ? v : EVENT_COLORS[0]);
+const color = (v: unknown) => (typeof v === "string" && /^#[0-9a-f]{3,8}$/i.test(v) ? (OLD_COLORS[v.toLowerCase()] ?? v) : EVENT_COLORS[0]);
 
 function parseDate(raw: unknown): WorldDate | undefined {
   if (!raw || typeof raw !== "object") return undefined;
@@ -283,39 +286,4 @@ export const eventsInYear = (events: WorldEvent[], year: number) => events.filte
 
 export function eraOf(eras: Era[], year: number): Era | undefined {
   return eras.find((e) => year >= e.start && (e.end === undefined || year <= e.end));
-}
-
-// ---------------------------------------------------------------- timeline layout
-
-export interface Placed {
-  event: WorldEvent;
-  /** Start and end, in years. */
-  from: number;
-  to: number;
-  lane: number;
-}
-
-/**
- * Spreads events over as few rows as possible without overlaps. `labelYears` is how much room a
- * title needs, in years at the current zoom, so labels never run into the next event either.
- */
-export function layoutLanes(cal: WorldCalendar, events: WorldEvent[], labelYears: (e: WorldEvent) => number): Placed[] {
-  const lanes: number[] = [];
-  return sortEvents(cal, events).map((event) => {
-    const from = startPosition(cal, event.start);
-    const to = Math.max(from, event.end ? endPosition(cal, event.end) : from);
-    const right = Math.max(to, from + labelYears(event));
-    let lane = lanes.findIndex((edge) => edge <= from);
-    if (lane < 0) lane = lanes.push(right) - 1;
-    else lanes[lane] = right;
-    return { event, from, to, lane };
-  });
-}
-
-/** A round step between timeline ticks that leaves at least `minPx` between them. */
-export function tickStep(pxPerYear: number, minPx = 80): number {
-  for (let step = 1; ; step *= 10) {
-    for (const k of [1, 2, 5]) if (step * k * pxPerYear >= minPx) return step * k;
-    if (step > 1e9) return step;
-  }
 }

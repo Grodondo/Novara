@@ -1,347 +1,275 @@
-import { CalendarDays, List, Maximize, Minus, Plus, Search, Settings2 } from "lucide-react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { LocateFixed, Plus, Search } from "lucide-react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "../lib/store";
 import {
   endPosition,
   EVENT_COLORS,
   eraOf,
-  formatRange,
+  formatDate,
   formatYear,
-  layoutLanes,
-  monthCount,
   monthNames,
   sortEvents,
   startPosition,
-  tickStep,
+  type Era,
+  type WorldDate,
   type WorldEvent,
 } from "../lib/world";
-import { Crumbs } from "./Crumbs";
 import { EventDialog, newEventId } from "./WorldEvent";
 import { WorldSettings } from "./WorldSettings";
-import { currentLanguage, t } from "../i18n";
+import { clearWorldFocus, EventCard, peekWorldFocus, showOnCalendar, WorldHeader } from "./WorldShell";
+import { currentLanguage, plural, t } from "../i18n";
 
-const LANE = 34;
-const TOP = 46;
-const MIN_PPY = 0.002;
-const MAX_PPY = 40000;
-const labelPx = (title: string) => Math.min(260, title.length * 7 + 26);
-
-interface View {
-  /** Year at the left edge. */
+type Item = { kind: "event"; event: WorldEvent; pos: number; end: number } | { kind: "present"; date: WorldDate; pos: number; end: number };
+interface Group {
+  era?: Era;
   start: number;
-  /** Pixels per year. */
-  ppy: number;
-  /** Vertical scroll of the rows, in pixels. */
-  y: number;
+  items: Item[];
 }
 
-/** The whole history of the world on one line: eras as bands, events as points or spans, the story's present as a line. */
+/** The history of the world, read top to bottom like a chronicle and grouped into its eras, with a strip of the whole span above. */
 export function TimelineView() {
   const world = useStore((s) => s.world);
-  const openCalendar = useStore((s) => s.openCalendar);
   const { calendar, events, eras, today } = world;
   const locale = currentLanguage();
+  const months = monthNames(calendar, locale);
 
   const [query, setQuery] = useState("");
-  const [list, setList] = useState(() => localStorage.getItem("timeline-list") !== "false");
   const [editing, setEditing] = useState<{ event: WorldEvent; isNew: boolean } | null>(null);
   const [settings, setSettings] = useState(false);
-  const [width, setWidth] = useState(800);
-  const [height, setHeight] = useState(400);
-  const box = useRef<HTMLDivElement>(null);
-  const [view, setView] = useState<View | null>(null);
-  const viewRef = useRef(view);
-  viewRef.current = view;
+  const [flash, setFlash] = useState<string | null>(null);
+  const [visible, setVisible] = useState<[number, number] | null>(null);
+  const scroller = useRef<HTMLDivElement>(null);
 
+  const all = useMemo(() => sortEvents(calendar, events), [calendar, events]);
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const all = sortEvents(calendar, events);
     return q ? all.filter((e) => [e.title, e.text, ...e.links].some((s) => s.toLowerCase().includes(q))) : all;
-  }, [calendar, events, query]);
+  }, [all, query]);
 
-  useLayoutEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const measure = () => {
-      setWidth(el.clientWidth);
-      setHeight(el.clientHeight);
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [list]);
+  // Events (and the story's present) in order, gathered into the eras they fall in.
+  const groups = useMemo(() => {
+    const items: Item[] = shown.map((event) => {
+      const pos = startPosition(calendar, event.start);
+      return { kind: "event", event, pos, end: event.end ? Math.max(pos, endPosition(calendar, event.end)) : pos };
+    });
+    if (today && !query.trim()) {
+      const pos = startPosition(calendar, today);
+      const at = items.findIndex((i) => i.pos > pos);
+      items.splice(at < 0 ? items.length : at, 0, { kind: "present", date: today, pos, end: pos });
+    }
+    const out: Group[] = [];
+    for (const item of items) {
+      const era = eraOf(eras, Math.floor(item.pos));
+      const last = out[out.length - 1];
+      if (last && last.era?.id === era?.id) last.items.push(item);
+      else out.push({ era, start: era ? era.start : item.pos, items: [item] });
+    }
+    if (!query.trim()) for (const era of eras) if (!out.some((g) => g.era?.id === era.id)) out.push({ era, start: era.start, items: [] });
+    return out.sort((a, b) => a.start - b.start);
+  }, [shown, calendar, eras, today, query]);
 
-  /** Frames everything there is: every event, era and the story's present. */
-  const fit = () => {
+  // The span the strip covers: every event, era and the story's present.
+  const range = useMemo(() => {
     const points: number[] = [];
-    for (const e of events) points.push(startPosition(calendar, e.start), e.end ? endPosition(calendar, e.end) : startPosition(calendar, e.start));
-    for (const era of eras) points.push(era.start, (era.end ?? era.start) + 1);
+    for (const e of all) points.push(startPosition(calendar, e.start), e.end ? endPosition(calendar, e.end) : startPosition(calendar, e.start));
+    for (const era of eras) points.push(era.start, ...(era.end !== undefined ? [era.end + 1] : []));
     if (today) points.push(startPosition(calendar, today));
-    if (!points.length) points.push(0, 10);
+    if (!points.length) return null;
     let lo = Math.min(...points);
     let hi = Math.max(...points);
-    if (hi - lo < 2) (lo -= 1), (hi += 1);
-    const pad = (hi - lo) * 0.08;
-    const usable = Math.max(200, width - 260);
-    const ppy = Math.min(MAX_PPY, Math.max(MIN_PPY, usable / (hi - lo + pad * 2)));
-    setView({ start: lo - pad, ppy, y: 0 });
-  };
-  // Frame the history the first time it is shown (once the width is known).
+    if (hi - lo < 1) (lo -= 0.5), (hi += 0.5);
+    const pad = (hi - lo) * 0.02;
+    return { lo: lo - pad, hi: hi + pad };
+  }, [all, eras, today, calendar]);
+  const pct = (pos: number) => (range ? ((pos - range.lo) / (range.hi - range.lo)) * 100 : 0);
+
+  // Which stretch of history is on screen, drawn as a window on the strip.
   useEffect(() => {
-    if (!view && width > 0) fit();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [width]);
-
-  const v = view ?? { start: 0, ppy: 50, y: 0 };
-  const x = (year: number) => (year - v.start) * v.ppy;
-  const yearAt = (px: number) => v.start + px / v.ppy;
-  const viewEnd = yearAt(width);
-
-  const placed = useMemo(
-    () =>
-      layoutLanes(calendar, shown, (e) => {
-        const from = startPosition(calendar, e.start);
-        const span = e.end ? Math.max(0, endPosition(calendar, e.end) - from) : 0;
-        const label = labelPx(e.title) / v.ppy;
-        return span * v.ppy > labelPx(e.title) + 12 ? span : span + label + 8 / v.ppy;
-      }),
-    [calendar, shown, v.ppy],
-  );
-  const lanes = placed.reduce((n, p) => Math.max(n, p.lane + 1), 0);
-  const maxY = Math.max(0, TOP + lanes * LANE + 30 - height);
-
-  const zoomAt = (factor: number, px = width / 2) => {
-    const cur = viewRef.current;
-    if (!cur) return;
-    const ppy = Math.min(MAX_PPY, Math.max(MIN_PPY, cur.ppy * factor));
-    const anchor = cur.start + px / cur.ppy;
-    setView({ ...cur, ppy, start: anchor - px / ppy });
-  };
-
-  // Wheel zooms around the pointer; Shift+wheel (or a sideways swipe) pans.
-  useEffect(() => {
-    const el = box.current;
+    const el = scroller.current;
     if (!el) return;
-    const onWheel = (e: WheelEvent) => {
-      e.preventDefault();
-      const cur = viewRef.current;
-      if (!cur) return;
-      const r = el.getBoundingClientRect();
-      if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
-        const d = e.shiftKey ? e.deltaY : e.deltaX;
-        setView({ ...cur, start: cur.start + d / cur.ppy });
-      } else zoomAt(Math.exp(-e.deltaY * 0.0016), e.clientX - r.left);
-    };
-    el.addEventListener("wheel", onWheel, { passive: false });
-    return () => el.removeEventListener("wheel", onWheel);
-  });
-
-  const drag = useRef<{ sx: number; sy: number; start: number; y: number; moved: boolean } | null>(null);
-  const onPointerDown = (e: ReactPointerEvent) => {
-    if (e.button !== 0 || (e.target as HTMLElement).closest(".tl-event")) return;
-    drag.current = { sx: e.clientX, sy: e.clientY, start: v.start, y: v.y, moved: false };
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-  };
-  const onPointerMove = (e: ReactPointerEvent) => {
-    const d = drag.current;
-    if (!d) return;
-    const dx = e.clientX - d.sx;
-    const dy = e.clientY - d.sy;
-    if (Math.abs(dx) + Math.abs(dy) > 3) d.moved = true;
-    setView({ ppy: v.ppy, start: d.start - dx / v.ppy, y: Math.min(maxY, Math.max(0, d.y - dy)) });
-  };
-  const onPointerUp = () => {
-    drag.current = null;
-  };
-
-  const create = (year: number) => setEditing({ event: { id: newEventId(), title: "", text: "", start: { year }, color: EVENT_COLORS[0], links: [] }, isNew: true });
-  const edit = (event: WorldEvent) => setEditing({ event, isNew: false });
-  const goTo = (event: WorldEvent) => {
-    const from = startPosition(calendar, event.start);
-    const to = event.end ? endPosition(calendar, event.end) : from;
-    const p = placed.find((pl) => pl.event.id === event.id);
-    setView({ ppy: v.ppy, start: (from + to) / 2 - width / 2 / v.ppy, y: p ? Math.min(maxY, Math.max(0, TOP + p.lane * LANE - height / 2)) : v.y });
-  };
-
-  // Ruler: round years, and months once there is room for them.
-  const step = tickStep(v.ppy);
-  const ticks: number[] = [];
-  for (let year = Math.ceil(v.start / step) * step; year <= viewEnd && ticks.length < 400; year += step) ticks.push(year);
-  const count = monthCount(calendar);
-  const showMonths = v.ppy / count >= 46;
-  const monthTicks: { pos: number; label: string }[] = [];
-  if (showMonths) {
-    const names = monthNames(calendar, locale, "short");
-    for (let year = Math.floor(v.start); year <= viewEnd && monthTicks.length < 600; year++) {
-      for (let m = 1; m < count; m++) {
-        const pos = startPosition(calendar, { year, month: m });
-        if (pos >= v.start && pos <= viewEnd) monthTicks.push({ pos, label: names[m] });
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const box = el.getBoundingClientRect();
+      let lo = Infinity;
+      let hi = -Infinity;
+      for (const row of el.querySelectorAll<HTMLElement>("[data-pos]")) {
+        const r = row.getBoundingClientRect();
+        if (r.bottom < box.top + 120 || r.top > box.bottom) continue;
+        lo = Math.min(lo, Number(row.dataset.pos));
+        hi = Math.max(hi, Number(row.dataset.end));
       }
-    }
-  }
+      setVisible(Number.isFinite(lo) ? [lo, hi] : null);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(measure);
+    };
+    measure();
+    el.addEventListener("scroll", onScroll);
+    window.addEventListener("resize", onScroll);
+    return () => {
+      el.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      cancelAnimationFrame(frame);
+    };
+  }, [groups]);
 
-  const toggleList = () => {
-    localStorage.setItem("timeline-list", String(!list));
-    setList(!list);
+  const reveal = (id: string) => {
+    const row = scroller.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`);
+    if (!row) return;
+    row.scrollIntoView({ block: "center", behavior: "smooth" });
+    setFlash(id);
+    window.setTimeout(() => setFlash((f) => (f === id ? null : f)), 1800);
   };
+  // Arriving from the calendar's "On the timeline".
+  useLayoutEffect(() => {
+    const id = peekWorldFocus()?.eventId;
+    clearWorldFocus();
+    if (id) requestAnimationFrame(() => reveal(id));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /** Clicking the strip jumps to the event nearest that moment. */
+  const jump = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!range || !shown.length) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const pos = range.lo + ((e.clientX - r.left) / r.width) * (range.hi - range.lo);
+    let best = shown[0];
+    let gap = Infinity;
+    for (const ev of shown) {
+      const d = Math.abs(startPosition(calendar, ev.start) - pos);
+      if (d < gap) (gap = d), (best = ev);
+    }
+    reveal(best.id);
+  };
+
+  const create = (start: WorldDate) => setEditing({ event: { id: newEventId(), title: "", text: "", start, color: EVENT_COLORS[0], links: [] }, isNew: true });
+  const edit = (event: WorldEvent) => setEditing({ event, isNew: false });
+  const dayAndMonth = (d: WorldDate) => (d.month === undefined ? "" : d.day === undefined ? months[d.month] : `${d.day} ${months[d.month]}`);
 
   return (
-    <div className="timeline-page">
-      <div className="timeline-head">
-        <Crumbs />
-        <div className="world-head">
-          <div>
-            <h1 className="folder-title">{t("Timeline")}</h1>
-            <p className="muted">{t("The history of your world, from its first age to the last page. Double-click the line to add an event.")}</p>
-          </div>
-          <div className="world-head-tools">
-            <button onClick={openCalendar}>
-              <CalendarDays size={15} /> {t("Calendar")}
-            </button>
-            <button onClick={() => setSettings(true)}>
-              <Settings2 size={15} /> {t("Calendar settings")}
-            </button>
-            <button className="primary" onClick={() => create(today?.year ?? Math.round(yearAt(width / 2)))}>
-              <Plus size={15} /> {t("New event")}
-            </button>
-          </div>
-        </div>
-        <div className="tl-bar">
-          <label className="tl-search">
-            <Search size={14} />
-            <input value={query} placeholder={t("Show only events with…")} onChange={(e) => setQuery(e.target.value)} aria-label={t("Filter events")} />
-          </label>
-          <span className="cal-spacer" />
-          <div className="cv-group tl-zoom">
-            <button className="cv-tool" onClick={() => zoomAt(0.6)} title={t("Zoom out")} aria-label={t("Zoom out")}>
-              <Minus size={16} />
-            </button>
-            <button className="cv-tool" onClick={fit} title={t("Show everything")} aria-label={t("Show everything")}>
-              <Maximize size={15} />
-            </button>
-            <button className="cv-tool" onClick={() => zoomAt(1.6)} title={t("Zoom in")} aria-label={t("Zoom in")}>
-              <Plus size={16} />
-            </button>
-          </div>
-          <button className={`icon-btn${list ? " on" : ""}`} onClick={toggleList} title={t("Show the list of events")} aria-label={t("List of events")}>
-            <List size={17} />
-          </button>
-        </div>
-      </div>
+    <div className="page-scroll" ref={scroller}>
+      <div className="folder-page wide world-page">
+        <WorldHeader tab="timeline" onSettings={() => setSettings(true)} onNew={() => create(today ? { year: today.year } : { year: 1 })} />
 
-      <div className="tl-body">
-        <div
-          ref={box}
-          className="tl-canvas"
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onDoubleClick={(e) => {
-            if ((e.target as HTMLElement).closest(".tl-event")) return;
-            const r = box.current!.getBoundingClientRect();
-            create(Math.floor(yearAt(e.clientX - r.left)));
-          }}
-        >
-          {eras.map((era) => {
-            const left = x(era.start);
-            const right = era.end !== undefined ? x(era.end + 1) : width + 10;
-            if (right < 0 || left > width) return null;
-            return (
-              <div key={era.id} className="tl-era" style={{ left, width: Math.max(2, right - left), ["--era" as string]: era.color }}>
-                <span style={{ marginLeft: Math.max(0, -left) + 8 }}>{era.name}</span>
+        {events.length === 0 && eras.length === 0 ? (
+          <div className="chron-empty">
+            <p>{t("Your world’s history is empty.")}</p>
+            <p className="muted">{t("Add an event, or set up eras in the calendar settings, and they will appear here in order.")}</p>
+            <button className="primary" onClick={() => create(today ? { year: today.year } : { year: 1 })}>
+              <Plus size={15} /> {t("Add the first event")}
+            </button>
+          </div>
+        ) : (
+          <div className="chron-body">
+            {range && (
+              <div className="chron-strip-wrap">
+                <div className="chron-strip" onClick={jump} title={t("Click to jump there")} role="img" aria-label={t("The whole history")}>
+                  {eras.map((era) => {
+                    const left = pct(era.start);
+                    const right = pct(era.end !== undefined ? era.end + 1 : range.hi);
+                    return (
+                      <span key={era.id} className="chron-strip-era" style={{ left: `${left}%`, width: `${Math.max(0.5, right - left)}%`, ["--era" as string]: era.color }}>
+                        <em>{era.name}</em>
+                      </span>
+                    );
+                  })}
+                  {all.map((e) => {
+                    const from = pct(startPosition(calendar, e.start));
+                    const to = e.end ? pct(endPosition(calendar, e.end)) : from;
+                    const dim = query.trim() && !shown.includes(e);
+                    return <i key={e.id} className={`chron-strip-mark${dim ? " dim" : ""}`} style={{ left: `${from}%`, width: to - from > 0.6 ? `${to - from}%` : undefined, ["--event" as string]: e.color }} />;
+                  })}
+                  {today && <b className="chron-strip-today" style={{ left: `${pct(startPosition(calendar, today))}%` }} />}
+                  {visible && <span className="chron-strip-window" style={{ left: `${pct(visible[0])}%`, width: `max(4px, ${pct(visible[1]) - pct(visible[0])}%)` }} />}
+                </div>
+                <div className="chron-strip-ends">
+                  <span>{formatYear(calendar, Math.round(range.lo))}</span>
+                  <span>{formatYear(calendar, Math.round(range.hi))}</span>
+                </div>
               </div>
-            );
-          })}
-
-          <div className="tl-ruler">
-            {monthTicks.map((m) => (
-              <span key={m.pos} className="tl-tick month" style={{ left: x(m.pos) }}>
-                {m.label}
-              </span>
-            ))}
-            {ticks.map((year) => (
-              <span key={year} className="tl-tick" style={{ left: x(year) }}>
-                {formatYear(calendar, year)}
-              </span>
-            ))}
-          </div>
-          {ticks.map((year) => (
-            <i key={year} className="tl-grid" style={{ left: x(year) }} />
-          ))}
-
-          {today && x(startPosition(calendar, today)) >= 0 && x(startPosition(calendar, today)) <= width && (
-            <div className="tl-today" style={{ left: x(startPosition(calendar, today)) }}>
-              <span>{t("Story’s today")}</span>
-            </div>
-          )}
-
-          <div className="tl-rows" style={{ transform: `translateY(${-v.y}px)` }}>
-            {placed.map(({ event, from, to, lane }) => {
-              const left = x(from);
-              const span = Math.max(0, x(to) - left);
-              const ranged = Boolean(event.end) && span > 0;
-              if (left + span + labelPx(event.title) < -20 || left > width + 20) return null;
-              const inside = ranged && span > labelPx(event.title) + 12;
-              return (
-                <button
-                  key={event.id}
-                  className={`tl-event${ranged ? " ranged" : ""}${inside ? " inside" : ""}`}
-                  style={{ left, top: TOP + lane * LANE, ["--event" as string]: event.color, ["--span" as string]: `${Math.max(span, 6)}px` }}
-                  onClick={() => edit(event)}
-                  title={`${formatRange(calendar, event, locale)}${event.text ? `\n${event.text}` : ""}`}
-                >
-                  {ranged ? <i className="tl-bar-shape" /> : <i className="tl-dot" />}
-                  <span className="tl-label">{event.title || t("Untitled event")}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {events.length === 0 && (
-            <div className="tl-empty">
-              <p>{t("Your world’s history is empty.")}</p>
-              <p className="muted">{t("Add an event, or set up eras in the calendar settings, and they will appear here in order.")}</p>
-              <button className="primary" onClick={() => create(today?.year ?? 1)}>
-                <Plus size={15} /> {t("Add the first event")}
-              </button>
-            </div>
-          )}
-          {events.length > 0 && shown.length === 0 && <p className="tl-empty muted">{t("No events match.")}</p>}
-        </div>
-
-        {list && (
-          <aside className="tl-list">
-            {shown.length === 0 ? (
-              <p className="empty-hint">{events.length ? t("No events match.") : t("No events yet.")}</p>
-            ) : (
-              <ol>
-                {shown.map((e, i) => {
-                  const era = eraOf(eras, e.start.year);
-                  const prevEra = i > 0 ? eraOf(eras, shown[i - 1].start.year) : undefined;
-                  return (
-                    <li key={e.id}>
-                      {era && era !== prevEra && (
-                        <h4 className="tl-list-era" style={{ ["--era" as string]: era.color }}>
-                          {era.name}
-                        </h4>
-                      )}
-                      <button className="tl-list-item" style={{ ["--event" as string]: e.color }} onClick={() => goTo(e)} onDoubleClick={() => edit(e)}>
-                        <i />
-                        <span className="tl-list-date">{formatRange(calendar, e, locale)}</span>
-                        <strong>{e.title || t("Untitled event")}</strong>
-                        {e.links.length > 0 && <small>{e.links.join(", ")}</small>}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ol>
             )}
-            {shown.length > 0 && <p className="muted small tl-list-hint">{t("Click to find it on the line, double-click to edit.")}</p>}
-          </aside>
+
+            <div className="chron-tools">
+              <label className="chron-search">
+                <Search size={14} />
+                <input value={query} placeholder={t("Show only events with…")} onChange={(e) => setQuery(e.target.value)} aria-label={t("Filter events")} />
+              </label>
+              <span className="muted small">{plural(shown.length, "{n} event", "{n} events")}</span>
+            </div>
+
+            {shown.length === 0 && query.trim() ? (
+              <p className="chron-none muted">{t("No events match.")}</p>
+            ) : (
+              <div className="chronicle">
+                {groups.map((group, gi) => (
+                  <section key={group.era?.id ?? `none-${gi}`} className={`chron-group${group.era ? "" : " outside"}`} style={group.era ? { ["--era" as string]: group.era.color } : undefined}>
+                    {(group.era || eras.length > 0) && (
+                      <header className="chron-era">
+                        <h3>{group.era ? group.era.name : t("Outside any era")}</h3>
+                        {group.era && (
+                          <span>
+                            {formatYear(calendar, group.era.start)} – {group.era.end !== undefined ? formatYear(calendar, group.era.end) : t("now")}
+                          </span>
+                        )}
+                      </header>
+                    )}
+                    <ol>
+                      {group.items.map((item, i) => {
+                        const prev = group.items[i - 1];
+                        const years = prev ? Math.floor(item.pos) - Math.floor(prev.end) : 0;
+                        const sameYear = prev && Math.floor(prev.pos) === Math.floor(item.pos);
+                        const date = item.kind === "event" ? item.event.start : item.date;
+                        const gap = years >= 1 && <li className="chron-gap"><span>{plural(years, "{n} year later", "{n} years later")}</span></li>;
+                        if (item.kind === "present")
+                          return (
+                            <Fragment key="present">
+                              {gap}
+                              <li className="chron-item chron-present" data-pos={item.pos} data-end={item.end}>
+                                <div className="chron-when">
+                                  {!sameYear && <strong>{formatYear(calendar, date.year)}</strong>}
+                                  <small>{dayAndMonth(date)}</small>
+                                </div>
+                                <div className="chron-spine">
+                                  <i />
+                                </div>
+                                <p>
+                                  <LocateFixed size={14} /> {t("The story’s present")}
+                                  <span>{formatDate(calendar, date, locale)}</span>
+                                </p>
+                              </li>
+                            </Fragment>
+                          );
+                        const { event } = item;
+                        return (
+                          <Fragment key={event.id}>
+                            {gap}
+                            <li className={`chron-item${flash === event.id ? " flash" : ""}`} data-pos={item.pos} data-end={item.end} data-id={event.id}>
+                              <div className="chron-when">
+                                {!sameYear && <strong>{formatYear(calendar, date.year)}</strong>}
+                                <small>{dayAndMonth(date)}</small>
+                              </div>
+                              <div className="chron-spine" style={{ ["--event" as string]: event.color }}>
+                                <i />
+                              </div>
+                              <EventCard
+                                event={event}
+                                showDate={Boolean(event.end)}
+                                onEdit={() => edit(event)}
+                                action={event.start.month !== undefined ? { label: t("Show in the calendar"), onClick: () => showOnCalendar(event.start) } : undefined}
+                              />
+                            </li>
+                          </Fragment>
+                        );
+                      })}
+                    </ol>
+                  </section>
+                ))}
+              </div>
+            )}
+          </div>
         )}
       </div>
-
       {editing && <EventDialog event={editing.event} isNew={editing.isNew} onClose={() => setEditing(null)} />}
       {settings && <WorldSettings onClose={() => setSettings(false)} />}
     </div>

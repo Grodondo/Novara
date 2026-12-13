@@ -3,16 +3,15 @@ import {
   compareDates,
   dayNumber,
   daysInMonth,
+  EVENT_COLORS,
   emptyWorld,
   endPosition,
   eventsOnDay,
   formatDate,
   formatYear,
-  layoutLanes,
   parseWorld,
   serializeWorld,
   startPosition,
-  tickStep,
   weekdayOf,
   type WorldCalendar,
   type WorldEvent,
@@ -120,16 +119,8 @@ describe("placing events", () => {
     expect(eventsOnDay(salt, events, 1, 1, 3)).toEqual([]);
   });
 
-  it("puts events side by side only when they don't overlap", () => {
-    const events = [ev("a", { year: 0 }, { year: 10 }), ev("b", { year: 5 }), ev("c", { year: 12 }), ev("d", { year: 20 })];
-    const placed = layoutLanes(salt, events, () => 3);
-    const lane = Object.fromEntries(placed.map((p) => [p.event.id, p.lane]));
-    expect(lane).toEqual({ a: 0, b: 1, c: 0, d: 0 });
-  });
-
-  it("chooses round tick steps", () => {
-    expect(tickStep(100)).toBe(1);
-    expect(tickStep(30)).toBe(5);
-    expect(tickStep(0.5)).toBe(200);
+  it("moves colours from the first, brighter palette onto the quiet one", () => {
+    const world = parseWorld(JSON.stringify({ events: [{ id: "a", title: "A", start: { year: 1 }, color: "#C0392B" }, { id: "b", title: "B", start: { year: 2 }, color: "#123456" }] }));
+    expect(world.events.map((e) => e.color)).toEqual([EVENT_COLORS[1], "#123456"]);
   });
 });

@@ -1,4 +1,4 @@
-import { Trash2, X } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { buildResolver } from "../lib/links";
 import { searchEntries } from "../lib/search";
@@ -197,24 +197,5 @@ export function EventDialog({ event, isNew, onClose }: { event: WorldEvent; isNe
         </div>
       </div>
     </Modal>
-  );
-}
-
-/** One event as a compact line: colour, title, and the people and places in it. Clicking opens it. */
-export function EventChip({ event, onOpen, showDate }: { event: WorldEvent; onOpen: () => void; showDate?: string }) {
-  return (
-    <button className="event-chip" style={{ ["--event" as string]: event.color }} onClick={onOpen} title={event.text || event.title}>
-      <i />
-      <span>{event.title || t("Untitled event")}</span>
-      {showDate && <small>{showDate}</small>}
-    </button>
-  );
-}
-
-export function CloseButton({ onClick }: { onClick: () => void }) {
-  return (
-    <button className="icon-btn small" onClick={onClick} aria-label={t("Close")}>
-      <X size={16} />
-    </button>
   );
 }
