@@ -1,9 +1,9 @@
-import { ACCENTS, themeOf, type ThemeId, type ThemeMode } from "./themes";
+import { ACCENTS, THEMES, themeOf, type ThemeId, type ThemeMode } from "./themes";
 
 const THEME_KEY = "theme-mode";
 const ACCENT_KEY = "theme-accent";
 
-const isThemeId = (v: string | null): v is ThemeId => v === "light" || v === "sepia" || v === "sage" || v === "dark" || v === "midnight";
+const isThemeId = (v: string | null): v is ThemeId => THEMES.some((theme) => theme.id === v);
 
 export function getStoredTheme(): ThemeMode {
   const value = localStorage.getItem(THEME_KEY);

@@ -63,7 +63,7 @@ The first time you open Novara, a short tour and a ready-made sample book ("The 
 - A library of your books with real-looking covers.
 
 **Make it yours**
-- White, warm, sage, dark and midnight themes (dark by default), and accent colours.
+- White, warm, sage, slate, rose, dark, midnight, espresso and forest themes (dark by default), and accent colours.
 - Works on tablets and phones too: the sidebar becomes a drawer and pages fit the screen.
 - [Extensions](docs/EXTENSIONS.md): add commands such as translation, with permissions you approve, and connect MCP tools.
 

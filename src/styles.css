@@ -64,6 +64,44 @@
   color-scheme: light;
 }
 
+/* Slate: cool blue-grey, crisp like a winter morning */
+:root[data-theme="slate"] {
+  --app: #e8ecf1;
+  --canvas: #dce2ea;
+  --bar: #e1e6ed;
+  --page: #f8fafc;
+  --raise: #ffffff;
+  --ink: #1c2430;
+  --ink-2: #435063;
+  --muted: #637087;
+  --line: #cdd5df;
+  --accent: #2f5f9e;
+  --accent-soft: rgba(47, 95, 158, 0.12);
+  --hover: rgba(28, 36, 48, 0.06);
+  --shadow: 0 10px 30px rgba(28, 36, 48, 0.18), 0 1px 3px rgba(28, 36, 48, 0.12);
+  --page-shadow: 0 1px 3px rgba(28, 36, 48, 0.14), 0 0 0 1px rgba(28, 36, 48, 0.06);
+  color-scheme: light;
+}
+
+/* Rose: soft blush paper */
+:root[data-theme="rose"] {
+  --app: #f3e9ea;
+  --canvas: #e9dadc;
+  --bar: #eee2e3;
+  --page: #fdf8f8;
+  --raise: #fffbfb;
+  --ink: #2d2226;
+  --ink-2: #5a4950;
+  --muted: #7b6670;
+  --line: #e0cfd2;
+  --accent: #a3405f;
+  --accent-soft: rgba(163, 64, 95, 0.11);
+  --hover: rgba(70, 30, 40, 0.06);
+  --shadow: 0 10px 30px rgba(60, 25, 35, 0.17), 0 1px 3px rgba(60, 25, 35, 0.11);
+  --page-shadow: 0 1px 3px rgba(60, 25, 35, 0.14), 0 0 0 1px rgba(60, 25, 35, 0.06);
+  color-scheme: light;
+}
+
 /* Dark: neutral charcoal */
 :root[data-theme="dark"] {
   --app: #1b1c20;
@@ -103,6 +141,48 @@
   --danger: #e07a7a;
   --shadow: 0 12px 34px rgba(0, 0, 0, 0.6), 0 1px 3px rgba(0, 0, 0, 0.4);
   --page-shadow: 0 1px 4px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.04);
+  color-scheme: dark;
+}
+
+/* Espresso: warm dark brown, like writing by lamplight */
+:root[data-theme="espresso"] {
+  --app: #1c1714;
+  --canvas: #14100d;
+  --bar: #282019;
+  --page: #241d18;
+  --raise: #2e251f;
+  --ink: #ece2d0;
+  --ink-2: #c4b8a4;
+  --muted: #9a8d7a;
+  --line: #3d322a;
+  --accent: #e0a15e;
+  --accent-ink: #1a120a;
+  --accent-soft: rgba(224, 161, 94, 0.16);
+  --hover: rgba(255, 240, 220, 0.06);
+  --danger: #f0a99a;
+  --shadow: 0 12px 34px rgba(0, 0, 0, 0.6), 0 1px 3px rgba(0, 0, 0, 0.4);
+  --page-shadow: 0 1px 4px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 240, 220, 0.04);
+  color-scheme: dark;
+}
+
+/* Forest: deep evergreen */
+:root[data-theme="forest"] {
+  --app: #141b17;
+  --canvas: #0d1310;
+  --bar: #1d2621;
+  --page: #1b231e;
+  --raise: #232d27;
+  --ink: #dfe6dc;
+  --ink-2: #b3bfb1;
+  --muted: #87968a;
+  --line: #2f3b34;
+  --accent: #8fc79a;
+  --accent-ink: #0f1a12;
+  --accent-soft: rgba(143, 199, 154, 0.15);
+  --hover: rgba(230, 255, 235, 0.055);
+  --danger: #f0a9a0;
+  --shadow: 0 12px 34px rgba(0, 0, 0, 0.6), 0 1px 3px rgba(0, 0, 0, 0.4);
+  --page-shadow: 0 1px 4px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(230, 255, 235, 0.04);
   color-scheme: dark;
 }
 

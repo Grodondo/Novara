@@ -1,5 +1,5 @@
 import { t } from "../i18n";
-export type ThemeId = "light" | "sepia" | "sage" | "dark" | "midnight";
+export type ThemeId = "light" | "sepia" | "sage" | "slate" | "rose" | "dark" | "midnight" | "espresso" | "forest";
 export type ThemeMode = "auto" | ThemeId;
 
 export interface ThemeDef {
@@ -14,8 +14,12 @@ export const THEMES: ThemeDef[] = [
   { id: "light", label: t("White"), dark: false, swatch: ["#ffffff", "#f3f5f8", "#202124"] },
   { id: "sepia", label: t("Warm yellow"), dark: false, swatch: ["#f8f1e0", "#e7dfcd", "#2b2620"] },
   { id: "sage", label: t("Sage"), dark: false, swatch: ["#f6f8f3", "#e6ebe4", "#1f2a22"] },
+  { id: "slate", label: t("Slate"), dark: false, swatch: ["#f8fafc", "#e8ecf1", "#1c2430"] },
+  { id: "rose", label: t("Rose"), dark: false, swatch: ["#fdf8f8", "#f3e9ea", "#2d2226"] },
   { id: "dark", label: t("Dark"), dark: true, swatch: ["#26272b", "#1b1c20", "#e3e3e3"] },
   { id: "midnight", label: t("Midnight"), dark: true, swatch: ["#171d2c", "#0e121b", "#e4ddcb"] },
+  { id: "espresso", label: t("Espresso"), dark: true, swatch: ["#241d18", "#1c1714", "#ece2d0"] },
+  { id: "forest", label: t("Forest"), dark: true, swatch: ["#1b231e", "#141b17", "#dfe6dc"] },
 ];
 
 /** Accent colours offered in View → Theme. `null` keeps each theme's own accent. */

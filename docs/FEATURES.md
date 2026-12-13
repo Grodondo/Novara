@@ -56,7 +56,7 @@ Built with **Tauri 2 (Rust) + React + TypeScript + TipTap + Typst**. Licensed un
 
 **Updates** (Help → Check for updates): a few seconds after starting, Novara asks the latest GitHub release whether there is a newer version and offers *Install and restart*; your work is saved first. Nothing about you or your books is sent. Help → Check for updates automatically turns the start-up check off. Help → About shows the version and the third-party licenses.
 
-**Themes** (View → Theme): White, Warm yellow, Sage, Dark, Midnight, or match the system, plus accent colours.
+**Themes** (View → Theme): White, Warm yellow, Sage, Slate, Rose, Dark, Midnight, Espresso, Forest, or match the system, plus accent colours.
 
 **Spelling and autocorrect** (Book settings → Writing aids)
 - Offline spellcheck with bundled dictionaries (English US/UK, Spanish, French, German, Portuguese, Italian). **It follows the language of the book**, which you choose when you create the book (and can change in Book settings); the same language also drives autocorrect, quotation marks, and spell checking in the other text boxes. Right-click a word for suggestions or *Add to the dictionary*. Character names are never flagged.
