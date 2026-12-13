@@ -1,0 +1,51 @@
+name: Website
+
+# Publishes the website (website/) to GitHub Pages whenever it, the screenshots or the logo change on main.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "website/**"
+      - "docs/images/**"
+      - "branding/logo.png"
+      - "scripts/build-site.mjs"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deployment at a time; a newer push replaces a waiting one.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # Only for the fonts the site shares with the app.
+      - run: npm ci --ignore-scripts
+
+      - run: node scripts/build-site.mjs
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site-dist
+
+      - id: deployment
+        uses: actions/deploy-pages@v4

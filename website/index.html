@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Novara: write your book, keep it yours</title>
+    <meta name="description" content="Novara is a free, open-source app for writing books. Your manuscript, characters, maps and notes stay in a plain folder on your computer. No account, no cloud." />
+    <meta name="theme-color" content="#142a31" />
+    <link rel="icon" type="image/png" href="logo.png" />
+    <link rel="apple-touch-icon" href="logo.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Novara: write your book, keep it yours" />
+    <meta property="og:description" content="A free, open-source book-writing app. Characters that know their names, maps you can draw, and everything stays on your computer." />
+    <meta property="og:image" content="https://grodondo.github.io/Novara/images/editor.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="site-head">
+      <a class="brand" href="./" aria-label="Novara home">
+        <img src="logo.png" alt="" width="25" height="32" />
+        <span>Novara</span>
+      </a>
+      <nav aria-label="Sections">
+        <a href="#tour">Tour</a>
+        <a href="#folder">Your files</a>
+        <a href="#download">Download</a>
+        <a class="gh" href="https://github.com/Grodondo/Novara" aria-label="Novara on GitHub">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" /></svg>
+        </a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="hero">
+        <div class="hero-text">
+          <h1>Write your book.<br />Keep it yours.</h1>
+          <p class="lede">Novara is a free app for writing novels, with your characters, places, maps and notes beside every page. It works offline and saves everything in a folder on your computer. No account, no cloud.</p>
+          <div class="actions">
+            <a class="button primary" id="hero-download" href="https://github.com/Grodondo/Novara/releases/latest">Download Novara</a>
+            <a class="button" href="https://github.com/Grodondo/Novara">View the code on GitHub</a>
+          </div>
+          <p class="hero-note" id="hero-note">For Windows, macOS and Linux. Free and open source.</p>
+        </div>
+
+        <figure class="manuscript" aria-labelledby="manuscript-caption">
+          <div class="page" id="page">
+            <p class="page-head">Chapter 1. The Harbour Bell</p>
+            <p>The bell at the harbour rang six times, which was wrong. <button class="name" data-who="elena">Elena Marsh</button> stopped with the rake in her hands and counted the strokes again, the way she counted everything: gulls, lamps, the steps from the salt pans to the water. Six. The bell only rang six for a death or a customs inspection, and <span class="link">Saltmere</span> had not seen a customs inspection in years.</p>
+            <p>“<button class="name" data-who="elena">Ellie</button>!” <button class="name" data-who="tobin">Old Tobin</button> was waving from the end of the quay with the blanket-coloured cardigan flapping about him like a signal flag. “<button class="name" data-who="elena">Ellie</button>, leave the pans. There’s a boat in the fog and nobody’s steering it.”</p>
+            <p class="break" aria-hidden="true">⁂</p>
+            <p>The boat was a salt lighter, low and flat, drifting sideways toward the pilings. There was no one at the tiller, until <button class="name" data-who="elena">Elena</button> jumped the gap and found, wedged beneath the thwart, a small, furious face.</p>
+            <p>“Don’t you tell <button class="name" data-who="voss">the Captain</button>,” said <span class="nowrap"><button class="name" data-who="wren">Wren</button>.</span></p>
+
+            <div class="card" id="card" role="dialog" aria-modal="false" aria-labelledby="card-name" hidden>
+              <p class="card-name" id="card-name"></p>
+              <p class="card-role" id="card-role"></p>
+              <p class="card-summary" id="card-summary"></p>
+              <p class="card-aliases" id="card-aliases"></p>
+            </div>
+          </div>
+          <figcaption id="manuscript-caption">From <em>The Salt Road</em>, the sample book that comes with Novara. Point at a name: Novara recognises every character, nicknames included, and shows who they are.</figcaption>
+        </figure>
+      </section>
+
+      <section class="tour" id="tour" aria-labelledby="tour-title">
+        <div class="tour-inner">
+          <h2 id="tour-title">Everything for your story, one click from the page</h2>
+          <div class="tabs" role="tablist" aria-label="Parts of Novara">
+            <button role="tab" id="tab-write" aria-controls="panel" aria-selected="true" data-shot="editor" data-alt="The Novara editor with a chapter of The Salt Road open">Writing</button>
+            <button role="tab" id="tab-characters" aria-controls="panel" aria-selected="false" tabindex="-1" data-shot="characters" data-alt="A character's details fanned out over the text: portrait, role, backstory">Characters</button>
+            <button role="tab" id="tab-places" aria-controls="panel" aria-selected="false" tabindex="-1" data-shot="places" data-alt="The places of the book with their pictures and a map">Places</button>
+            <button role="tab" id="tab-maps" aria-controls="panel" aria-selected="false" tabindex="-1" data-shot="map-maker" data-alt="Drawing a coastline, mountains and towns in the map maker">Maps</button>
+            <button role="tab" id="tab-canvas" aria-controls="panel" aria-selected="false" tabindex="-1" data-shot="canvas" data-alt="A planning canvas with cards, characters and arrows">Canvases</button>
+          </div>
+          <div class="panel" id="panel" role="tabpanel" aria-labelledby="tab-write">
+            <p class="panel-text" id="panel-text">A page that feels like a word processor, with fonts, styles, comments in the margin, focus mode and daily word goals. Chapters and scenes sit in the sidebar, in the order you drag them.</p>
+            <div class="window">
+              <img id="panel-shot" src="images/editor.png" width="1280" height="796" alt="The Novara editor with a chapter of The Salt Road open" />
+            </div>
+          </div>
+          <template id="tour-texts">
+            <p data-for="tab-write">A page that feels like a word processor, with fonts, styles, comments in the margin, focus mode and daily word goals. Chapters and scenes sit in the sidebar, in the order you drag them.</p>
+            <p data-for="tab-characters">Every character has a card with a portrait, nicknames and backstory. Their names light up as you write, and clicking one shows who they are without leaving the page.</p>
+            <p data-for="tab-places">Keep each location with its pictures and maps. Link to it from any scene with [[double brackets]], and see every scene that mentions it.</p>
+            <p data-for="tab-maps">Paint coastlines, raise mountains, set climates and place towns, forts and names. Or bring a map you already have and pin your places onto it.</p>
+            <p data-for="tab-canvas">An endless board for plotting: cards, characters, places and pictures, joined with arrows. Sketch a timeline or work out who knows what.</p>
+          </template>
+        </div>
+      </section>
+
+      <section class="folder" id="folder" aria-labelledby="folder-title">
+        <div class="folder-text">
+          <h2 id="folder-title">Your book is a folder you own</h2>
+          <p>Novara saves your book as ordinary files: a page for every scene, a card for every character, your pictures as they are. Open them in any program, back them up however you like, or keep them under version control. Nothing is ever uploaded.</p>
+          <ul class="facts">
+            <li><strong>Works offline.</strong> No account to create and nothing to sign in to.</li>
+            <li><strong>Export anywhere.</strong> PDF ready to print, Word, EPUB for e-readers, HTML, Markdown or plain text, with your cover and maps.</li>
+            <li><strong>Speaks your language.</strong> The app comes in English, Spanish, French, German, Portuguese, Italian, Chinese and Japanese, with spell checking for six of them.</li>
+            <li><strong>Free and open source.</strong> Apache-2.0 licensed, with extensions you can write yourself.</li>
+          </ul>
+        </div>
+        <pre class="tree" aria-label="The files of a Novara book"><span class="d">The Salt Road.book/</span>
+  book.json
+  <span class="d">Manuscript/</span>
+    <span class="d">Chapter 1 - The Harbour Bell/</span>
+      Scene 1 - Arrival.html
+      Scene 2 - The Ledger.html
+  <span class="d">Characters/</span>
+    <span class="d">Elena Marsh/</span>
+      Character card.character.json
+      Voice and mannerisms.html
+      Travelling coat.svg
+  <span class="d">Places/</span>
+    <span class="d">Map of the Salt Coast/</span>
+    Saltmere.html
+  <span class="d">Notes/</span>
+    Story board.canvas.json
+  <span class="d">Research/</span></pre>
+      </section>
+
+      <section class="download" id="download" aria-labelledby="download-title">
+        <h2 id="download-title">Download Novara</h2>
+        <p class="download-lede" id="download-lede">Free, for Windows, macOS and Linux. Once installed, Novara tells you when a new version is ready.</p>
+        <div class="platforms">
+          <div class="platform" id="p-windows">
+            <h3>Windows</h3>
+            <p>Windows 10 and 11.</p>
+            <a class="button primary" data-asset="windows-setup" href="https://github.com/Grodondo/Novara/releases/latest">Installer (.exe)</a>
+            <a class="alt" data-asset="windows-portable" href="https://github.com/Grodondo/Novara/releases/latest">Portable version, no installation</a>
+            <p class="note">Windows may say “Windows protected your PC” because the installer is not signed yet. Choose More info, then Run anyway.</p>
+          </div>
+          <div class="platform" id="p-mac">
+            <h3>macOS</h3>
+            <p>macOS 10.15 or later.</p>
+            <a class="button primary" data-asset="mac-arm" href="https://github.com/Grodondo/Novara/releases/latest">Apple Silicon (.dmg)</a>
+            <a class="alt" data-asset="mac-intel" href="https://github.com/Grodondo/Novara/releases/latest">Intel Mac (.dmg)</a>
+            <p class="note">If macOS says the app is damaged or can’t be opened, run <code>xattr -cr /Applications/Novara.app</code> in Terminal once.</p>
+          </div>
+          <div class="platform" id="p-linux">
+            <h3>Linux</h3>
+            <p>64-bit, most distributions.</p>
+            <a class="button primary" data-asset="linux-appimage" href="https://github.com/Grodondo/Novara/releases/latest">AppImage</a>
+            <a class="alt" data-asset="linux-deb" href="https://github.com/Grodondo/Novara/releases/latest">Debian and Ubuntu (.deb)</a>
+            <a class="alt" data-asset="linux-rpm" href="https://github.com/Grodondo/Novara/releases/latest">Fedora and openSUSE (.rpm)</a>
+          </div>
+        </div>
+        <p class="all-releases">Looking for an older version or the release notes? See <a href="https://github.com/Grodondo/Novara/releases">all releases on GitHub</a>.</p>
+      </section>
+    </main>
+
+    <footer class="site-foot">
+      <p>Novara is free software under the <a href="https://github.com/Grodondo/Novara/blob/main/LICENSE">Apache-2.0 license</a>.</p>
+      <p class="foot-links"><a href="https://github.com/Grodondo/Novara">Source code</a><a href="https://github.com/Grodondo/Novara/issues">Report a problem or suggest an idea</a></p>
+    </footer>
+
+    <script src="main.js" defer></script>
+  </body>
+</html>
