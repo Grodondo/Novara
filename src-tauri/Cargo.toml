@@ -1,6 +1,6 @@
 [package]
 name = "novara"
-version = "1.0.0"
+version = "1.0.1"
 description = "Novara: a local-first, open-source book writing app."
 edition = "2021"
 license = "Apache-2.0"
