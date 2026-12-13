@@ -239,7 +239,8 @@ function openFan(button) {
     if (e.target === el || e.target.closest(".fan-lines") || e.target.closest(".fan-close")) closeFan(true);
     else if (e.target.closest(".tone-action")) {
       closeFan(false);
-      document.querySelector('.step[data-shot="characters"]')?.scrollIntoView({ behavior: reduceMotion.matches ? "auto" : "smooth", block: "center" });
+      choose(document.getElementById("f-characters"), false);
+      showcase.scrollIntoView({ behavior: reduceMotion.matches ? "auto" : "smooth", block: "center" });
     }
   });
   document.body.append(el);
@@ -278,25 +279,68 @@ link.addEventListener("click", () => (preview.classList.contains("on") ? hidePre
 link.addEventListener("mouseleave", hidePreview);
 link.addEventListener("blur", hidePreview);
 
-/* ---------- The tour: the screenshot follows the text as it scrolls by ---------- */
+/* ---------- The tour: one window, a few features, gently cycling until someone picks one ---------- */
 
-const steps = [...document.querySelectorAll(".step")];
-const stageImages = [...document.querySelectorAll(".stage-window img")];
-function activate(step) {
-  for (const s of steps) s.classList.toggle("active", s === step);
-  for (const img of stageImages) img.classList.toggle("on", img.dataset.shot === step.dataset.shot);
+const showcase = document.querySelector(".showcase");
+const features = [...showcase.querySelectorAll('[role="tab"]')];
+const screen = document.getElementById("screen");
+const screenImages = [...screen.querySelectorAll("img")];
+const pauses = new Set();
+
+function selectFeature(tab, focus) {
+  for (const t of features) {
+    const on = t === tab;
+    t.setAttribute("aria-selected", String(on));
+    t.tabIndex = on ? 0 : -1;
+  }
+  for (const img of screenImages) {
+    const on = img.dataset.shot === tab.dataset.shot;
+    img.classList.toggle("on", on);
+    img.toggleAttribute("aria-hidden", !on);
+  }
+  screen.setAttribute("aria-labelledby", tab.id);
+  if (focus) tab.focus();
 }
-const stepWatcher = new IntersectionObserver(
-  (entries) => {
-    const visible = entries.filter((e) => e.isIntersecting);
-    if (visible.length) activate(visible[visible.length - 1].target);
-  },
-  { rootMargin: "-45% 0px -45% 0px" },
-);
-steps.forEach((s) => stepWatcher.observe(s));
-activate(steps[0]);
-// The stage's pictures are lazy; fetch them once the page has settled so each change is instant.
-addEventListener("load", () => stageImages.forEach((img) => (img.loading = "eager")));
+
+/** Choosing a feature yourself stops the cycling for good. */
+function choose(tab, focus) {
+  showcase.classList.remove("auto");
+  selectFeature(tab, focus);
+}
+
+const pause = (why, on) => {
+  if (on) pauses.add(why);
+  else pauses.delete(why);
+  showcase.classList.toggle("paused", pauses.size > 0);
+};
+
+if (!reduceMotion.matches) showcase.classList.add("auto");
+// The active feature's bar fills up; when it is full, the next feature takes over.
+showcase.addEventListener("animationend", (e) => {
+  if (!e.target.classList.contains("bar") || !showcase.classList.contains("auto")) return;
+  const i = features.indexOf(e.target.parentElement);
+  selectFeature(features[(i + 1) % features.length], false);
+});
+showcase.addEventListener("mouseenter", () => pause("hover", true));
+showcase.addEventListener("mouseleave", () => pause("hover", false));
+showcase.addEventListener("focusin", () => pause("focus", true));
+showcase.addEventListener("focusout", () => pause("focus", false));
+document.addEventListener("visibilitychange", () => pause("hidden", document.hidden));
+new IntersectionObserver(([entry]) => pause("away", !entry.isIntersecting), { threshold: 0.4 }).observe(showcase);
+
+features.forEach((tab, i) => {
+  tab.addEventListener("click", () => choose(tab, false));
+  tab.addEventListener("keydown", (e) => {
+    const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+    if (step) choose(features[(i + step + features.length) % features.length], true);
+    else if (e.key === "Home") choose(features[0], true);
+    else if (e.key === "End") choose(features[features.length - 1], true);
+    else return;
+    e.preventDefault();
+  });
+});
+// The other screenshots are lazy; fetch them once the page has settled so each change is instant.
+addEventListener("load", () => screenImages.forEach((img) => (img.loading = "eager")));
 
 /* ---------- Downloads ---------- */
 

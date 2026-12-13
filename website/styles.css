@@ -170,6 +170,21 @@ section[id] {
 .site-head nav a:hover {
   color: var(--ink);
 }
+.site-head nav .nav-download {
+  padding: 6px 14px;
+  border-radius: 7px;
+  background: var(--lantern);
+  color: #fff;
+  font-weight: 600;
+  transition: background-color 0.15s;
+}
+.site-head nav .nav-download:hover {
+  background: #a93a12;
+  color: #fff;
+}
+.site-head.dark nav .nav-download {
+  color: #fff;
+}
 .site-head .gh {
   display: inline-grid;
   place-items: center;
@@ -398,57 +413,90 @@ section[id] {
   max-width: 22ch;
   color: #fff;
 }
-/* Text on the left scrolls by; the window on the right stays put and changes to match. */
-.story {
+/* A short list of features beside one app window. The window changes with the feature. */
+.showcase {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 5fr);
-  gap: clamp(32px, 5vw, 72px);
-  margin-top: 24px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.5fr);
+  gap: clamp(28px, 4vw, 56px);
+  align-items: center;
+  margin-top: clamp(28px, 4vw, 44px);
 }
-.steps {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.step {
-  min-height: 72vh;
+.features {
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  padding-left: 22px;
-  border-left: 2px solid rgb(255 255 255 / 0.1);
-  opacity: 0.38;
-  transition: opacity 0.4s, border-color 0.4s;
 }
-.step:first-child {
-  min-height: 60vh;
+.features [role="tab"] {
+  all: unset;
+  position: relative;
+  display: block;
+  padding: 13px 0 13px 22px;
+  cursor: pointer;
+  color: var(--band-soft);
+  transition: color 0.2s;
 }
-.step.active {
-  opacity: 1;
-  border-left-color: var(--lantern-light);
+/* The track down the left of the list, and each feature's share of it. */
+.features [role="tab"]::before,
+.features .bar {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 2px;
+  height: 100%;
+  background: rgb(255 255 255 / 0.12);
 }
-.step h3 {
+.features .bar {
+  height: 0;
+  background: var(--lantern-light);
+}
+.features [aria-selected="true"] .bar {
+  height: 100%;
+}
+.showcase.auto [aria-selected="true"] .bar {
+  animation: dwell 6.5s linear;
+}
+.showcase.paused [aria-selected="true"] .bar {
+  animation-play-state: paused;
+}
+@keyframes dwell {
+  from {
+    height: 0;
+  }
+}
+.features [role="tab"]:hover,
+.features [aria-selected="true"] {
   color: #fff;
-  font-size: clamp(1.35rem, 2vw, 1.65rem);
-  line-height: 1.2;
 }
-.step p {
-  margin: 12px 0 0;
-  max-width: 24rem;
-  font-size: 1.1rem;
-  line-height: 1.6;
+.features [role="tab"]:focus-visible {
+  outline: 2px solid var(--lantern-light);
+  outline-offset: 2px;
 }
-.step-window {
-  display: none;
+.features strong {
+  display: block;
+  font: 600 1.25rem/1.3 var(--book);
 }
-.stage {
-  position: sticky;
-  top: max(84px, calc(50vh - 21vw));
-  align-self: start;
-  margin-top: 6vh;
+/* Only the chosen feature shows its line of text. */
+.features .more {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 0.35s var(--ease-out), opacity 0.3s;
 }
-.stage-window,
-.step-window {
+.features .more > span {
+  overflow: hidden;
+  color: var(--band-text);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.features [aria-selected="true"] .more,
+html:not(.js) .features .more {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.features [aria-selected="true"] .more > span {
+  padding-top: 6px;
+}
+.screen {
   position: relative;
   aspect-ratio: 1919 / 1028;
   overflow: hidden;
@@ -457,40 +505,20 @@ section[id] {
   box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.7);
   background: #1e1f23;
 }
-.stage-window img,
-.step-window img {
+.screen img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: left top;
-}
-.stage-window img {
-  position: absolute;
-  inset: 0;
   opacity: 0;
-  transform: scale(1.035);
+  transform: scale(1.03);
   transition: opacity 0.6s ease, transform 0.9s var(--ease-out);
 }
-.stage-window img.on {
+.screen img.on {
   opacity: 1;
   transform: none;
-}
-/* Without scripts, or on narrow screens, each step simply shows its own picture. */
-html:not(.js) .stage {
-  display: none;
-}
-html:not(.js) .story {
-  grid-template-columns: minmax(0, 1fr);
-}
-html:not(.js) .step {
-  min-height: 0;
-  opacity: 1;
-  padding: 0 0 48px;
-  border: none;
-}
-html:not(.js) .step-window {
-  display: block;
-  margin-top: 20px;
 }
 
 /* ---------- Your files ---------- */
@@ -868,23 +896,11 @@ code {
 @media (max-width: 900px) {
   .hero,
   .folder,
-  .story {
+  .showcase {
     grid-template-columns: minmax(0, 1fr);
   }
-  .stage {
-    display: none;
-  }
-  .js .step,
-  .step {
-    min-height: 0;
-    opacity: 1;
-    padding: 0 0 56px;
-    border: none;
-  }
-  .js .step-window,
-  .step-window {
-    display: block;
-    margin-top: 20px;
+  .screen {
+    order: -1;
   }
   .platforms {
     grid-template-columns: minmax(0, 1fr);
@@ -898,7 +914,7 @@ code {
   }
 }
 @media (max-width: 560px) {
-  .site-head nav a:not(.gh) {
+  .site-head nav a:not(.gh, .nav-download) {
     display: none;
   }
   .actions .button {
@@ -920,7 +936,7 @@ code {
   .js .hero-text > *,
   .js .manuscript,
   .js [data-reveal],
-  .stage-window img {
+  .screen img {
     transform: none;
   }
 }

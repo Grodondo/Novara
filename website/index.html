@@ -28,7 +28,7 @@
       <nav aria-label="Sections">
         <a href="#tour">Tour</a>
         <a href="#folder">Your files</a>
-        <a href="#download">Download</a>
+        <a class="nav-download" href="#download">Download</a>
         <a class="gh" href="https://github.com/Grodondo/Novara" aria-label="Novara on GitHub">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" /></svg>
         </a>
@@ -69,42 +69,40 @@
       <section class="tour" id="tour" aria-labelledby="tour-title">
         <div class="tour-inner">
           <h2 id="tour-title" data-reveal>Everything for your story, one click from the page</h2>
-          <div class="story">
-            <ol class="steps">
-              <li class="step" data-shot="editor">
-                <h3>A page that feels like a word processor</h3>
-                <p>Fonts, styles, comments in the margin, focus mode and daily word goals. Chapters and scenes sit in the sidebar, in the order you drag them.</p>
-                <div class="step-window" data-reveal><img src="images/editor.png" width="1919" height="1028" alt="The Novara editor with a chapter of The Salt Road open" loading="lazy" /></div>
-              </li>
-              <li class="step" data-shot="characters">
-                <h3>Characters who know their names</h3>
-                <p>Every character has a card with a portrait, nicknames and backstory. Their names light up as you write, and clicking one fans out who they are without leaving the page.</p>
-                <div class="step-window" data-reveal><img src="images/characters.png" width="1280" height="796" alt="A character's details fanned out over the text: portrait, role, backstory" loading="lazy" /></div>
-              </li>
-              <li class="step" data-shot="places">
-                <h3>Every place one link away</h3>
-                <p>Keep each location with its pictures and maps. Link to it from any scene with [[double brackets]], and see every scene that mentions it.</p>
-                <div class="step-window" data-reveal><img src="images/places.png" width="1919" height="1032" alt="The places of the book with their pictures and a map" loading="lazy" /></div>
-              </li>
-              <li class="step" data-shot="map-maker">
-                <h3>Draw the map of your world</h3>
-                <p>Paint coastlines, raise mountains, set climates and place towns, forts and names. Or bring a map you already have and pin your places onto it.</p>
-                <div class="step-window" data-reveal><img src="images/map-maker.png" width="1919" height="1027" alt="Drawing a coastline, mountains and towns in the map maker" loading="lazy" /></div>
-              </li>
-              <li class="step" data-shot="canvas">
-                <h3>Plot it out on a canvas</h3>
-                <p>An endless board for plotting: cards, characters, places and pictures, joined with arrows. Sketch a timeline or work out who knows what.</p>
-                <div class="step-window" data-reveal><img src="images/canvas.png" width="1919" height="1029" alt="A planning canvas with cards, characters and arrows" loading="lazy" /></div>
-              </li>
-            </ol>
-            <div class="stage" aria-hidden="true">
-              <div class="stage-window">
-                <img src="images/editor.png" width="1919" height="1028" alt="" data-shot="editor" class="on" />
-                <img src="images/characters.png" width="1280" height="796" alt="" data-shot="characters" loading="lazy" />
-                <img src="images/places.png" width="1919" height="1032" alt="" data-shot="places" loading="lazy" />
-                <img src="images/map-maker.png" width="1919" height="1027" alt="" data-shot="map-maker" loading="lazy" />
-                <img src="images/canvas.png" width="1919" height="1029" alt="" data-shot="canvas" loading="lazy" />
-              </div>
+          <div class="showcase" data-reveal style="--i: 1">
+            <div class="features" role="tablist" aria-label="Parts of Novara" aria-orientation="vertical">
+              <button role="tab" id="f-editor" aria-controls="screen" aria-selected="true" data-shot="editor">
+                <strong>Writing</strong>
+                <span class="more"><span>A page that feels like a word processor, with comments in the margin, focus mode and daily word goals.</span></span>
+                <i class="bar" aria-hidden="true"></i>
+              </button>
+              <button role="tab" id="f-characters" aria-controls="screen" aria-selected="false" tabindex="-1" data-shot="characters">
+                <strong>Characters</strong>
+                <span class="more"><span>Names light up as you write. Click one and everything you know about that character fans out.</span></span>
+                <i class="bar" aria-hidden="true"></i>
+              </button>
+              <button role="tab" id="f-places" aria-controls="screen" aria-selected="false" tabindex="-1" data-shot="places">
+                <strong>Places</strong>
+                <span class="more"><span>Every location with its pictures and maps, linked from any scene with [[double brackets]].</span></span>
+                <i class="bar" aria-hidden="true"></i>
+              </button>
+              <button role="tab" id="f-map-maker" aria-controls="screen" aria-selected="false" tabindex="-1" data-shot="map-maker">
+                <strong>Maps</strong>
+                <span class="more"><span>Paint coastlines, raise mountains and place towns, or pin your places on a map you already have.</span></span>
+                <i class="bar" aria-hidden="true"></i>
+              </button>
+              <button role="tab" id="f-canvas" aria-controls="screen" aria-selected="false" tabindex="-1" data-shot="canvas">
+                <strong>Canvases</strong>
+                <span class="more"><span>An endless board for plotting, with cards, characters and pictures joined by arrows.</span></span>
+                <i class="bar" aria-hidden="true"></i>
+              </button>
+            </div>
+            <div class="screen" id="screen" role="tabpanel" aria-labelledby="f-editor">
+              <img src="images/editor.png" width="1919" height="1028" alt="The Novara editor with a chapter of The Salt Road open" data-shot="editor" class="on" />
+              <img src="images/characters.png" width="1280" height="796" alt="A character's details fanned out over the text: portrait, role, backstory" data-shot="characters" loading="lazy" aria-hidden="true" />
+              <img src="images/places.png" width="1919" height="1032" alt="The places of the book with their pictures and a map" data-shot="places" loading="lazy" aria-hidden="true" />
+              <img src="images/map-maker.png" width="1919" height="1027" alt="Drawing a coastline, mountains and towns in the map maker" data-shot="map-maker" loading="lazy" aria-hidden="true" />
+              <img src="images/canvas.png" width="1919" height="1029" alt="A planning canvas with cards, characters and arrows" data-shot="canvas" loading="lazy" aria-hidden="true" />
             </div>
           </div>
         </div>
