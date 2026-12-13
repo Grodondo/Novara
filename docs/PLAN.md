@@ -7,7 +7,7 @@ Local-only (no network by default) · one self-contained `.exe` · open plain-fi
 | Area | Choice |
 |---|---|
 | Shell | Tauri 2 (Rust), custom title bar (native frame on macOS) |
-| UI | React 18, TypeScript, Vite, Zustand, plain CSS variables (5 themes + accent colours) |
+| UI | React 18, TypeScript, Vite, Zustand, plain CSS variables (9 themes + accent colours) |
 | Fonts | Literata (book) and Source Sans 3 (interface), bundled locally; system fonts selectable in the editor |
 | Editor | TipTap 3 (ProseMirror): text style, colour, alignment, lists, plus our own paragraph indent and line spacing |
 | Documents | HTML files (lossless for all formatting, readable in any browser or Word) |
@@ -48,7 +48,7 @@ Local-only (no network by default) · one self-contained `.exe` · open plain-fi
 2b. Explorer-style organization on real folders, custom title bar ✅
 3. Proofing ✅ autocorrect, offline spellcheck, per-book dictionary
 4. Compile ✅ PDF (embedded Typst), DOCX, EPUB, HTML, Markdown, plain text
-5. **Google Docs-style editor** ✅ HTML documents, menu bar, formatting toolbar, zoom, 5 themes + accents, book text style
+5. **Google Docs-style editor** ✅ HTML documents, menu bar, formatting toolbar, zoom, 9 themes + accents, book text style
 6. **Character folders and radial reveal** ✅
 6b. **Notes system** ✅ wikilinks, connections panel, Notes/Places/Research hubs, quick switcher, daily notes
 6c. **Canvas, maps, sample book** ✅ Obsidian-style canvas, World Anvil-style pinned maps, enlargeable pictures and in-place rename on the radial card
